@@ -24,3 +24,9 @@ sqlparse==0.4.1
 stripe==2.60.0
 toml==0.10.2
 urllib3==1.26.6
+
+# Production deployment
+gunicorn
+dj-database-url
+psycopg2-binary
+whitenoise
