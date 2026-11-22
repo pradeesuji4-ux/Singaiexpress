@@ -1,27 +1,71 @@
-from .models import Product
-from rest_framework import status
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from rest_framework import status, permissions
 from rest_framework.views import APIView
-from .serializers import ProductSerializer
 from rest_framework.response import Response
-from rest_framework import authentication, permissions
-from rest_framework.decorators import permission_classes
+from .models import Product
+from .serializers import ProductSerializer
 
 
 class ProductView(APIView):
 
+    permission_classes = [permissions.AllowAny]
+
     def get(self, request):
         products = Product.objects.all()
-        serializer = ProductSerializer(products, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+
+        search = request.query_params.get("search")
+
+        if search:
+            products = products.filter(
+                Q(name__icontains=search) |
+                Q(description__icontains=search)
+            )
+
+        min_price = request.query_params.get("min_price")
+        max_price = request.query_params.get("max_price")
+
+        if min_price:
+            products = products.filter(price__gte=min_price)
+
+        if max_price:
+            products = products.filter(price__lte=max_price)
+
+        in_stock = request.query_params.get("in_stock")
+
+        if in_stock == "true":
+            products = products.filter(stock__gt=0)
+        elif in_stock == "false":
+            products = products.filter(stock=0)
+
+        serializer = ProductSerializer(
+            products,
+            many=True,
+            context={"request": request}
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
 
 
 class ProductDetailView(APIView):
 
+    permission_classes = [permissions.AllowAny]
+
     def get(self, request, pk):
-        product = Product.objects.get(id=pk)
-        serializer = ProductSerializer(product, many=False)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        product = get_object_or_404(Product, pk=pk)
+
+        serializer = ProductSerializer(
+            product,
+            context={"request": request}
+        )
+
+        return Response({
+            "success": True,
+            "product": serializer.data
+        }, status=status.HTTP_200_OK)
 
 
 class ProductCreateView(APIView):
@@ -29,23 +73,27 @@ class ProductCreateView(APIView):
     permission_classes = [permissions.IsAdminUser]
 
     def post(self, request):
-        user = request.user
-        data = request.data
+        serializer = ProductSerializer(
+            data=request.data,
+            context={"request": request}
+        )
 
-        product = {
-            "name": data["name"],
-            "description": data["description"],
-            "price": data["price"],
-            "stock": data["stock"],
-            "image": data["image"],
-        }
-
-        serializer = ProductSerializer(data=product, many=False)
         if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
-            return Response({"detail": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+            product = serializer.save()
+
+            return Response({
+                "success": True,
+                "message": "Product created successfully",
+                "product": ProductSerializer(
+                    product,
+                    context={"request": request}
+                ).data
+            }, status=status.HTTP_201_CREATED)
+
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProductDeleteView(APIView):
@@ -53,33 +101,70 @@ class ProductDeleteView(APIView):
     permission_classes = [permissions.IsAdminUser]
 
     def delete(self, request, pk):
-        try:
-            product = Product.objects.get(id=pk)
-            product.delete()
-            return Response({"detail": "Product successfully deleted."}, status=status.HTTP_204_NO_CONTENT)
-        except:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        product = get_object_or_404(Product, pk=pk)
+
+        product.delete()
+
+        return Response({
+            "success": True,
+            "message": "Product deleted successfully"
+        }, status=status.HTTP_200_OK)
 
 
 class ProductEditView(APIView):
-    
+
     permission_classes = [permissions.IsAdminUser]
 
     def put(self, request, pk):
-        data = request.data
-        product = Product.objects.get(id=pk)
-        
-        updated_product = {
-            "name": data["name"] if data["name"] else product.name,
-            "description": data["description"] if data["description"] else product.description,
-            "price": data["price"] if data["price"] else product.price,
-            "stock": data["stock"],
-            "image": data["image"] if data["image"] else product.image,
-        }
+        product = get_object_or_404(Product, pk=pk)
 
-        serializer = ProductSerializer(product, data=updated_product)
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            context={"request": request}
+        )
+
         if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        else:
-            return Response({"detail": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+            updated_product = serializer.save()
+
+            return Response({
+                "success": True,
+                "message": "Product updated successfully",
+                "product": ProductSerializer(
+                    updated_product,
+                    context={"request": request}
+                ).data
+            }, status=status.HTTP_200_OK)
+
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            partial=True,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+            updated_product = serializer.save()
+
+            return Response({
+                "success": True,
+                "message": "Product partially updated successfully",
+                "product": ProductSerializer(
+                    updated_product,
+                    context={"request": request}
+                ).data
+            }, status=status.HTTP_200_OK)
+
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+

@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+node_modules/
+build/
+*.sqlite3
+
+# Local database
+backend/db.sqlite3
+
+# Temporary editor files
+*.swp
+*.swo
