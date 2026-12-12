@@ -17,7 +17,7 @@ const ForgotPasswordPage = () => {
 
     try {
       const { data } = await axios.post(
-        'http://localhost:8000/account/password-reset/',
+        'https://singaiexpress.onrender.com/account/password-reset/',
         { email }
       )
 
