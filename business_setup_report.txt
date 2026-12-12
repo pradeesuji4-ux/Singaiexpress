@@ -1,0 +1,2713 @@
+===== BUSINESS SETUP PROJECT REPORT =====
+
+
+
+==================== backend/product/models.py ====================
+
+
+from django.db import models
+from django.core.validators import MinValueValidator
+from django.utils.text import slugify
+
+
+class Product(models.Model):
+
+    # Basic product information
+    name = models.CharField(
+        max_length=200,
+        db_index=True
+    )
+
+    slug = models.SlugField(
+        max_length=250,
+        unique=True,
+        blank=True,
+        null=True
+    )
+
+    sku = models.CharField(
+        max_length=100,
+        unique=True,
+        blank=True,
+        null=True
+    )
+
+    description = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    # Product price
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0.01)]
+    )
+
+    # Inventory
+    stock = models.PositiveIntegerField(
+        default=0
+    )
+
+    # Product image
+    image = models.ImageField(
+        upload_to="products/",
+        blank=True,
+        null=True
+    )
+
+    # Product status
+    is_active = models.BooleanField(
+        default=True,
+        db_index=True
+    )
+
+    # Timestamps
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+
+    category = models.ForeignKey(
+        "Category",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="products",
+        db_index=True,
+    )
+
+    class Meta:
+
+        ordering = ["-created_at"]
+
+        verbose_name = "Product"
+
+        verbose_name_plural = "Products"
+
+        indexes = [
+            models.Index(fields=["price"]),
+            models.Index(fields=["stock"]),
+            models.Index(fields=["is_active", "created_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+
+        if self.name:
+            self.name = self.name.strip()
+
+        if self.name and not self.slug:
+            base_slug = slugify(self.name)
+            slug = base_slug
+            counter = 1
+
+            while Product.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+
+            self.slug = slug
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def is_in_stock(self):
+        return self.stock > 0
+
+    @property
+    def stock_status(self):
+
+        if self.stock == 0:
+            return "Out of stock"
+
+        elif self.stock <= 5:
+            return "Low stock"
+
+        return "In stock"
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True)
+    description = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True, db_index=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        verbose_name = "Category"
+        verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return self.name
+
+
+
+
+==================== backend/product/serializers.py ====================
+
+
+from rest_framework import serializers
+from django.utils.text import slugify
+
+from .models import Product, Category
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(
+        source="category.name",
+        read_only=True,
+        allow_null=True,
+    )
+    category_slug = serializers.CharField(
+        source="category.slug",
+        read_only=True,
+        allow_null=True,
+    )
+
+
+    stock_status = serializers.ReadOnlyField()
+
+    is_in_stock = serializers.ReadOnlyField()
+
+    class Meta:
+
+        model = Product
+
+        fields = [
+            "id",
+            "category",
+            "category_name",
+            "category_slug",
+            "name",
+            "slug",
+            "sku",
+            "description",
+            "price",
+            "stock",
+            "image",
+            "is_active",
+            "stock_status",
+            "is_in_stock",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "stock_status",
+            "is_in_stock",
+            "created_at",
+            "updated_at",
+        ]
+
+    # Product name validation
+    def validate_name(self, value):
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Product name cannot be empty."
+            )
+
+        if len(value) < 2:
+            raise serializers.ValidationError(
+                "Product name must contain at least 2 characters."
+            )
+
+        if len(value) > 200:
+            raise serializers.ValidationError(
+                "Product name cannot exceed 200 characters."
+            )
+
+        return value
+
+    # SKU validation
+    def validate_sku(self, value):
+
+        if value is None:
+            return value
+
+        value = value.strip().upper()
+
+        if not value:
+            return None
+
+        return value
+
+    # Slug validation
+    def validate_slug(self, value):
+
+        if value is None:
+            return value
+
+        value = slugify(value.strip())
+
+        if not value:
+            raise serializers.ValidationError(
+                "Invalid product slug."
+            )
+
+        return value
+
+    # Price validation
+    def validate_price(self, value):
+
+        if value <= 0:
+            raise serializers.ValidationError(
+                "Price must be greater than zero."
+            )
+
+        return value
+
+    # Stock validation
+    def validate_stock(self, value):
+
+        if value < 0:
+            raise serializers.ValidationError(
+                "Stock cannot be negative."
+            )
+
+        return value
+
+    # Image validation
+    def validate_image(self, value):
+
+        if not value:
+            return value
+
+        max_size = 5 * 1024 * 1024
+
+        if value.size > max_size:
+            raise serializers.ValidationError(
+                "Image size cannot exceed 5 MB."
+            )
+
+        allowed_types = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+        ]
+
+        content_type = getattr(value, "content_type", None)
+
+        if content_type and content_type not in allowed_types:
+            raise serializers.ValidationError(
+                "Only JPG, PNG and WEBP images are allowed."
+            )
+
+        return value
+
+    # Additional validation
+    def validate(self, attrs):
+
+        name = attrs.get(
+            "name",
+            getattr(self.instance, "name", "")
+        )
+
+        slug = attrs.get(
+            "slug",
+            getattr(self.instance, "slug", "")
+        )
+
+        if name and not slug:
+            attrs["slug"] = slugify(name)
+
+        return attrs
+
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug", "description", "sort_order"]
+
+
+
+==================== backend/product/views.py ====================
+
+
+from decimal import Decimal, InvalidOperation
+
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+
+from rest_framework import generics, permissions, status
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Product, Category
+from .serializers import ProductSerializer, CategorySerializer
+
+
+# ==================================================
+# PRODUCT PAGINATION
+# ==================================================
+
+class ProductPagination(PageNumberPagination):
+
+    page_size = 10
+
+    page_size_query_param = "page_size"
+
+    max_page_size = 50
+
+
+# ==================================================
+# PRODUCT LIST / SEARCH / FILTER / SORT
+# ==================================================
+
+class ProductView(APIView):
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+
+        products = Product.objects.filter(
+            is_active=True
+        )
+
+        # CATEGORY FILTER
+        category_slug = request.query_params.get("category")
+        if category_slug:
+            products = products.filter(
+                category__slug=category_slug,
+                category__is_active=True,
+            )
+
+        # SEARCH
+        search = request.query_params.get("search")
+
+        if search:
+            products = products.filter(
+                Q(name__icontains=search) |
+                Q(description__icontains=search) |
+                Q(sku__icontains=search)
+            )
+
+        # MINIMUM PRICE
+        min_price = request.query_params.get("min_price")
+
+        if min_price:
+
+            try:
+                min_price = Decimal(min_price)
+
+                if min_price < 0:
+                    return Response(
+                        {
+                            "success": False,
+                            "message": "Minimum price cannot be negative."
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                products = products.filter(
+                    price__gte=min_price
+                )
+
+            except (InvalidOperation, ValueError):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Invalid minimum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # MAXIMUM PRICE
+        max_price = request.query_params.get("max_price")
+
+        if max_price:
+
+            try:
+                max_price = Decimal(max_price)
+
+                if max_price < 0:
+                    return Response(
+                        {
+                            "success": False,
+                            "message": "Maximum price cannot be negative."
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                products = products.filter(
+                    price__lte=max_price
+                )
+
+            except (InvalidOperation, ValueError):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Invalid maximum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # PRICE RANGE VALIDATION
+        if min_price and max_price:
+
+            if Decimal(str(min_price)) > Decimal(str(max_price)):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Minimum price cannot be greater than maximum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # STOCK FILTER
+        in_stock = request.query_params.get("in_stock")
+
+        if in_stock == "true":
+
+            products = products.filter(
+                stock__gt=0
+            )
+
+        elif in_stock == "false":
+
+            products = products.filter(
+                stock=0
+            )
+
+        # SORTING
+        sort_by = request.query_params.get(
+            "sort",
+            "-created_at"
+        )
+
+        allowed_sort_fields = [
+            "price",
+            "-price",
+            "name",
+            "-name",
+            "created_at",
+            "-created_at",
+        ]
+
+        if sort_by not in allowed_sort_fields:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "Invalid sorting option.",
+                    "allowed_sorting": allowed_sort_fields
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        products = products.order_by(sort_by)
+
+        # PAGINATION
+        paginator = ProductPagination()
+
+        paginated_products = paginator.paginate_queryset(
+            products,
+            request,
+            view=self
+        )
+
+        serializer = ProductSerializer(
+            paginated_products,
+            many=True,
+            context={"request": request}
+        )
+
+        return paginator.get_paginated_response(
+            serializer.data
+        )
+
+
+# ==================================================
+# PRODUCT DETAIL
+# ==================================================
+
+class ProductDetailView(APIView):
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk,
+            is_active=True
+        )
+
+        serializer = ProductSerializer(
+            product,
+            context={"request": request}
+        )
+
+        return Response(
+            {
+                "success": True,
+                "product": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# ==================================================
+# CREATE PRODUCT
+# ==================================================
+
+class ProductCreateView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+
+        serializer = ProductSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product created successfully.",
+                    "product": ProductSerializer(
+                        product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# ==================================================
+# UPDATE PRODUCT
+# ==================================================
+
+class ProductEditView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def put(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            updated_product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product updated successfully.",
+                    "product": ProductSerializer(
+                        updated_product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    def patch(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            partial=True,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            updated_product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product partially updated successfully.",
+                    "product": ProductSerializer(
+                        updated_product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# ==================================================
+# DELETE PRODUCT
+# ==================================================
+
+class ProductDeleteView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def delete(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        product.delete()
+
+        return Response(
+            {
+                "success": True,
+                "message": "Product deleted successfully."
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+
+# ==================================================
+# CATEGORY LIST API
+# ==================================================
+class CategoryListView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        categories = Category.objects.filter(
+            is_active=True
+        ).order_by("sort_order", "name")
+
+        serializer = CategorySerializer(categories, many=True)
+
+        return Response(serializer.data)
+
+
+
+==================== backend/product/urls.py ====================
+
+
+from django.urls import path
+
+from . import views
+
+
+app_name = "product"
+
+urlpatterns = [
+    path(
+        "categories/",
+        views.CategoryListView.as_view(),
+        name="categories-list",
+    ),
+
+
+    path(
+        "products/",
+        views.ProductView.as_view(),
+        name="products-list"
+    ),
+
+    path(
+        "product/<int:pk>/",
+        views.ProductDetailView.as_view(),
+        name="product-details"
+    ),
+
+    path(
+        "product-create/",
+        views.ProductCreateView.as_view(),
+        name="product-create"
+    ),
+
+    path(
+        "product-update/<int:pk>/",
+        views.ProductEditView.as_view(),
+        name="product-update"
+    ),
+
+    path(
+        "product-delete/<int:pk>/",
+        views.ProductDeleteView.as_view(),
+        name="product-delete"
+    ),
+
+]
+
+
+
+
+==================== backend/account/models.py ====================
+
+
+from django.db import models
+from django.contrib.auth.models import User
+from django.core.validators import RegexValidator
+
+
+# =========================================================
+# STRIPE PAYMENT METHOD
+# Never store complete card number, CVV or raw card details.
+# Stripe should handle all sensitive payment information.
+# =========================================================
+
+class StripeModel(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        related_name="stripe_cards",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True
+    )
+
+    email = models.EmailField(blank=True, null=True)
+
+    name_on_card = models.CharField(
+        max_length=200,
+        blank=True,
+        null=True
+    )
+
+    stripe_customer_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True
+    )
+
+    payment_method_id = models.CharField(
+    max_length=255,
+    unique=True,
+    blank=True,
+    null=True
+)
+
+    card_brand = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True
+    )
+
+    last4 = models.CharField(
+        max_length=4,
+        blank=True,
+        null=True
+    )
+
+    exp_month = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True
+    )
+
+    exp_year = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True
+    )
+
+    address_city = models.CharField(
+        max_length=120,
+        blank=True,
+        null=True
+    )
+
+    address_country = models.CharField(
+        max_length=120,
+        blank=True,
+        null=True
+    )
+
+    address_state = models.CharField(
+        max_length=120,
+        blank=True,
+        null=True
+    )
+
+    address_zip = models.CharField(
+        max_length=12,
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.card_brand or 'Card'} ending {self.last4 or '****'}"
+
+
+# =========================================================
+# BILLING / DELIVERY ADDRESS
+# =========================================================
+
+class BillingAddress(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        related_name="billing_addresses",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True
+    )
+
+    name = models.CharField(
+        max_length=200
+    )
+
+    phone_number = models.CharField(
+        max_length=10,
+        validators=[
+            RegexValidator(
+                regex=r"^[6-9]\d{9}$",
+                message="Enter a valid 10-digit Indian mobile number."
+            )
+        ]
+    )
+
+    pin_code = models.CharField(
+        max_length=6,
+        validators=[
+            RegexValidator(
+                regex=r"^\d{6}$",
+                message="PIN code must contain exactly 6 digits."
+            )
+        ]
+    )
+
+    house_no = models.CharField(
+        max_length=300
+    )
+
+    landmark = models.CharField(
+        max_length=120,
+        blank=True
+    )
+
+    city = models.CharField(
+        max_length=120
+    )
+
+    state = models.CharField(
+        max_length=120
+    )
+
+    is_default = models.BooleanField(
+        default=False
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-is_default", "-created_at"]
+
+    def __str__(self):
+        return f"{self.name} - {self.city}"
+
+
+# =========================================================
+# ORDER
+# =========================================================
+
+class OrderModel(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        related_name="orders",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True
+    )
+
+    name = models.CharField(
+        max_length=120
+    )
+
+    ordered_item = models.TextField(
+        blank=True,
+        default="Not Set"
+    )
+
+    # Stripe payment reference only.
+    payment_reference = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        unique=True
+    )
+
+    address = models.TextField(
+        blank=True,
+        null=True
+    )
+
+    paid_status = models.BooleanField(
+        default=False
+    )
+
+    paid_at = models.DateTimeField(
+        blank=True,
+        null=True
+    )
+
+    total_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True
+    )
+
+    is_delivered = models.BooleanField(
+        default=False
+    )
+
+    delivered_at = models.DateTimeField(
+        blank=True,
+        null=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Order #{self.id} - {self.name}"
+
+
+
+# =========================================================
+# USER PROFILE PHOTO
+# =========================================================
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    profile_photo = models.ImageField(
+        upload_to="profile_photos/",
+        blank=True,
+        null=True,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.user.username} Profile"
+
+
+# =========================================================
+# ORDER ITEMS (multi-product orders)
+# =========================================================
+class OrderItem(models.Model):
+    order = models.ForeignKey(OrderModel, related_name="items", on_delete=models.CASCADE)
+    product = models.ForeignKey("product.Product", related_name="order_items", on_delete=models.SET_NULL, null=True, blank=True)
+    product_name = models.CharField(max_length=200)
+    quantity = models.PositiveIntegerField()
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    line_total = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return f"{self.product_name} x {self.quantity}"
+
+
+
+==================== backend/account/serializers.py ====================
+
+
+from django.contrib.auth.models import User, Group
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import (
+    StripeModel,
+    BillingAddress,
+    OrderModel,
+)
+
+
+# =========================================================
+# USER SERIALIZER
+# =========================================================
+
+class UserSerializer(serializers.ModelSerializer):
+
+    admin = serializers.BooleanField(
+        source="is_staff",
+        read_only=True
+    )
+
+    role = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "admin",
+            "role",
+        ]
+        read_only_fields = ["id", "admin", "role"]
+
+    def get_role(self, obj):
+        if obj.is_superuser:
+            return "SuperAdmin"
+
+        groups = list(obj.groups.values_list("name", flat=True))
+
+        if "StoreAdmin" in groups:
+            return "StoreAdmin"
+
+        if "Staff" in groups:
+            return "Staff"
+
+        if "Customer" in groups:
+            return "Customer"
+
+        return "Unknown"
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Email address is required."
+            )
+
+        return value
+
+
+# =========================================================
+# USER REGISTRATION SERIALIZER
+# =========================================================
+
+class UserRegisterSerializer(serializers.ModelSerializer):
+
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        min_length=8,
+        style={"input_type": "password"}
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "password",
+        ]
+        read_only_fields = ["id"]
+
+    def validate_username(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Username cannot be empty."
+            )
+
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError(
+                "Username already exists."
+            )
+
+        return value
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Email is required."
+            )
+
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "Email already registered."
+            )
+
+        return value
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    def create(self, validated_data):
+        user = User.objects.create_user(
+            username=validated_data["username"],
+            email=validated_data["email"],
+            password=validated_data["password"],
+        )
+
+        customer_group = Group.objects.get(name="Customer")
+        user.groups.add(customer_group)
+
+        return user
+
+
+# =========================================================
+# USER REGISTER RESPONSE + JWT TOKEN
+# =========================================================
+
+class UserRegisterTokenSerializer(UserSerializer):
+
+    token = serializers.SerializerMethodField()
+
+    class Meta(UserSerializer.Meta):
+        fields = UserSerializer.Meta.fields + ["token"]
+
+    def get_token(self, obj):
+        refresh = RefreshToken.for_user(obj)
+
+        return str(refresh.access_token)
+
+
+# =========================================================
+# STRIPE CARD SERIALIZER
+# =========================================================
+
+class CardsListSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = StripeModel
+        fields = [
+            "id",
+            "email",
+            "name_on_card",
+            "stripe_customer_id",
+            "payment_method_id",
+            "card_brand",
+            "last4",
+            "exp_month",
+            "exp_year",
+            "address_city",
+            "address_country",
+            "address_state",
+            "address_zip",
+            "created_at",
+        ]
+
+        read_only_fields = fields
+
+
+# =========================================================
+# BILLING ADDRESS SERIALIZER
+# =========================================================
+
+class BillingAddressSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = BillingAddress
+        fields = [
+            "id",
+            "user",
+            "name",
+            "phone_number",
+            "pin_code",
+            "house_no",
+            "landmark",
+            "city",
+            "state",
+            "is_default",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "user",
+            "created_at",
+            "updated_at",
+        ]
+
+    def validate_phone_number(self, value):
+        value = value.strip()
+
+        if not value.isdigit() or len(value) != 10:
+            raise serializers.ValidationError(
+                "Enter a valid 10-digit mobile number."
+            )
+
+        if value[0] not in "6789":
+            raise serializers.ValidationError(
+                "Enter a valid Indian mobile number."
+            )
+
+        return value
+
+    def validate_pin_code(self, value):
+        value = value.strip()
+
+        if not value.isdigit() or len(value) != 6:
+            raise serializers.ValidationError(
+                "PIN code must contain exactly 6 digits."
+            )
+
+        return value
+
+    def validate_name(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Name is required."
+            )
+
+        return value
+
+    def validate_city(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "City is required."
+            )
+
+        return value
+
+    def validate_state(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "State is required."
+            )
+
+        return value
+
+
+# =========================================================
+# ORDER SERIALIZER
+# =========================================================
+
+class AllOrdersListSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = OrderModel
+        fields = [
+            "id",
+            "user",
+            "name",
+            "ordered_item",
+            "payment_reference",
+            "address",
+            "paid_status",
+            "paid_at",
+            "total_price",
+            "is_delivered",
+            "delivered_at",
+            "created_at",
+            "updated_at",
+        ]
+
+        read_only_fields = fields
+
+
+
+
+==================== backend/account/views.py ====================
+
+import requests
+
+from django.contrib.auth.tokens import default_token_generator
+from django.core.mail import send_mail
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+
+from django.contrib.auth.models import User
+from django.contrib.auth.hashers import check_password
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+
+from rest_framework import status, permissions
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+from .models import StripeModel, BillingAddress, OrderModel, UserProfile
+from .permissions import IsStaffRole, IsCustomerOrStaff
+from .serializers import (
+    UserSerializer,
+    UserRegisterSerializer,
+    UserRegisterTokenSerializer,
+    CardsListSerializer,
+    BillingAddressSerializer,
+    AllOrdersListSerializer,
+)
+
+
+# =========================================================
+# USER REGISTRATION
+# =========================================================
+
+class UserRegisterView(APIView):
+
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+
+        serializer = UserRegisterSerializer(data=request.data)
+
+        if serializer.is_valid():
+            user = serializer.save()
+
+            response_serializer = UserRegisterTokenSerializer(user)
+
+            return Response(
+                response_serializer.data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# =========================================================
+# JWT LOGIN
+# =========================================================
+
+class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
+
+    def validate(self, attrs):
+        email = attrs.get("username", "").strip().lower()
+
+        user = User.objects.filter(email__iexact=email).first()
+
+        if user is None:
+            from rest_framework.exceptions import AuthenticationFailed
+            raise AuthenticationFailed("Invalid email or password.")
+
+        attrs["username"] = user.username
+
+        data = super().validate(attrs)
+
+        user_serializer = UserRegisterTokenSerializer(self.user).data
+        data.update(user_serializer)
+
+        return data
+
+
+class MyTokenObtainPairView(TokenObtainPairView):
+
+    serializer_class = MyTokenObtainPairSerializer
+
+
+# =========================================================
+# USER PROFILE
+# =========================================================
+
+class UserAccountDetailsView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+
+        # Users can see their own profile.
+        # Admin can see any profile.
+        if request.user.id != pk and not request.user.is_staff:
+            return Response(
+                {"detail": "Permission denied."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        user = get_object_or_404(User, id=pk)
+
+        serializer = UserSerializer(user)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# UPDATE USER PROFILE
+# =========================================================
+
+class UserAccountUpdateView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+
+        if request.user.id != pk:
+            return Response(
+                {"detail": "You cannot update another user's account."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        user = get_object_or_404(User, id=pk)
+
+        username = request.data.get(
+            "username",
+            user.username
+        ).strip()
+
+        email = request.data.get(
+            "email",
+            user.email
+        ).strip().lower()
+
+        password = request.data.get("password", "")
+
+        if not username:
+            return Response(
+                {"username": "Username cannot be empty."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if User.objects.filter(
+            username__iexact=username
+        ).exclude(id=user.id).exists():
+
+            return Response(
+                {"username": "Username already exists."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if email and User.objects.filter(
+            email__iexact=email
+        ).exclude(id=user.id).exists():
+
+            return Response(
+                {"email": "Email already exists."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.username = username
+        user.email = email
+
+        if password:
+
+            from django.contrib.auth.password_validation import validate_password
+            from django.core.exceptions import ValidationError
+
+            try:
+                validate_password(password, user)
+            except ValidationError as error:
+                return Response(
+                    {"password": error.messages},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            user.set_password(password)
+
+        user.save()
+
+        serializer = UserSerializer(user)
+
+        return Response(
+            {
+                "detail": "Account successfully updated.",
+                "user": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# DELETE USER ACCOUNT
+# =========================================================
+
+class UserAccountDeleteView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, pk):
+
+        if request.user.id != pk:
+            return Response(
+                {"detail": "Permission denied."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        password = request.data.get("password")
+
+        if not password:
+            return Response(
+                {"password": "Password is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user = get_object_or_404(User, id=pk)
+
+        if not check_password(password, user.password):
+            return Response(
+                {"detail": "Incorrect password."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        user.delete()
+
+        return Response(
+            {"detail": "Account successfully deleted."},
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# STRIPE PAYMENT METHODS
+# =========================================================
+
+class CardsListView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+
+        cards = StripeModel.objects.filter(
+            user=request.user
+        )
+
+        serializer = CardsListSerializer(
+            cards,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# LIST USER ADDRESSES
+# =========================================================
+
+class UserAddressesListView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+
+        addresses = BillingAddress.objects.filter(
+            user=request.user
+        )
+
+        serializer = BillingAddressSerializer(
+            addresses,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# ADDRESS DETAILS
+# =========================================================
+
+class UserAddressDetailsView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+
+        address = get_object_or_404(
+            BillingAddress,
+            id=pk,
+            user=request.user
+        )
+
+        serializer = BillingAddressSerializer(address)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# CREATE ADDRESS
+# =========================================================
+
+class CreateUserAddressView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+
+        serializer = BillingAddressSerializer(
+            data=request.data
+        )
+
+        if serializer.is_valid():
+
+            with transaction.atomic():
+
+                address = serializer.save(
+                    user=request.user
+                )
+
+                if address.is_default:
+
+                    BillingAddress.objects.filter(
+                        user=request.user
+                    ).exclude(
+                        id=address.id
+                    ).update(
+                        is_default=False
+                    )
+
+            return Response(
+                BillingAddressSerializer(address).data,
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# =========================================================
+# UPDATE ADDRESS
+# =========================================================
+
+class UpdateUserAddressView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def put(self, request, pk):
+
+        address = get_object_or_404(
+            BillingAddress,
+            id=pk,
+            user=request.user
+        )
+
+        serializer = BillingAddressSerializer(
+            address,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+
+            with transaction.atomic():
+
+                updated_address = serializer.save()
+
+                if updated_address.is_default:
+
+                    BillingAddress.objects.filter(
+                        user=request.user
+                    ).exclude(
+                        id=updated_address.id
+                    ).update(
+                        is_default=False
+                    )
+
+            return Response(
+                serializer.data,
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# =========================================================
+# DELETE ADDRESS
+# =========================================================
+
+class DeleteUserAddressView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, pk):
+
+        address = get_object_or_404(
+            BillingAddress,
+            id=pk,
+            user=request.user
+        )
+
+        address.delete()
+
+        return Response(
+            {"detail": "Address successfully deleted."},
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# ORDERS LIST
+# =========================================================
+
+class OrdersListView(APIView):
+
+    permission_classes = [IsCustomerOrStaff]
+
+    def get(self, request):
+
+        if request.user.is_staff:
+
+            orders = OrderModel.objects.all()
+
+        else:
+
+            orders = OrderModel.objects.filter(
+                user=request.user
+            )
+
+        serializer = AllOrdersListSerializer(
+            orders,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# ADMIN UPDATE ORDER DELIVERY STATUS
+# =========================================================
+
+class ChangeOrderStatus(APIView):
+
+    permission_classes = [IsStaffRole]
+
+    def put(self, request, pk):
+
+        order = get_object_or_404(
+            OrderModel,
+            id=pk
+        )
+
+        is_delivered = request.data.get("is_delivered")
+
+        if not isinstance(is_delivered, bool):
+
+            return Response(
+                {
+                    "is_delivered":
+                    "Must be true or false."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        order.is_delivered = is_delivered
+
+        if is_delivered:
+
+            from django.utils import timezone
+
+            order.delivered_at = timezone.now()
+
+        else:
+
+            order.delivered_at = None
+
+        order.save()
+
+        serializer = AllOrdersListSerializer(order)
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+
+# =========================================================
+# GOOGLE LOGIN
+# =========================================================
+
+class GoogleLoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        credential = request.data.get("credential")
+
+        if not credential:
+            return Response(
+                {"detail": "Google credential is required"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            response = requests.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": credential},
+                timeout=10
+            )
+
+            if response.status_code != 200:
+                return Response(
+                    {"detail": "Invalid Google token"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            google_data = response.json()
+
+            # Verify Google OAuth Client ID
+            expected_client_id = (
+                "907769175204-om3c9dv6mvil9oa1n8o7uru98d0mpirv.apps.googleusercontent.com"
+            )
+
+            if google_data.get("aud") != expected_client_id:
+                return Response(
+                    {"detail": "Invalid Google audience"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            # Verify issuer
+            if google_data.get("iss") not in [
+                "accounts.google.com",
+                "https://accounts.google.com"
+            ]:
+                return Response(
+                    {"detail": "Invalid Google issuer"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            # Verify email
+            email = google_data.get("email", "").strip().lower()
+
+            if not email or google_data.get("email_verified") != "true":
+                return Response(
+                    {"detail": "Verified Google email required"},
+                    status=status.HTTP_401_UNAUTHORIZED
+                )
+
+            # Find or create Django user
+            user = User.objects.filter(email__iexact=email).first()
+
+            if not user:
+                base_username = email.split("@")[0][:150]
+                username = base_username
+                counter = 1
+
+                while User.objects.filter(username=username).exists():
+                    username = f"{base_username[:140]}_{counter}"
+                    counter += 1
+
+                user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=None
+                )
+
+            # Return same user/token format used by existing app
+            serializer = UserRegisterTokenSerializer(user)
+
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except requests.RequestException:
+            return Response(
+                {"detail": "Google verification server unavailable"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+
+# =========================================================
+# FORGOT PASSWORD - SEND RESET LINK
+# =========================================================
+class PasswordResetRequestView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email", "").strip().lower()
+
+        if not email:
+            return Response(
+                {"message": "Email is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        # Same response whether the email exists or not
+        message = "If this email is registered, a reset link has been sent."
+
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+
+            reset_link = (
+                f"http://localhost:3000/password/reset/confirm/{uid}/{token}/"
+            )
+
+            send_mail(
+                subject="ShopVerse Password Reset",
+                message=(
+                    f"Hello {user.username},\n\n"
+                    "You requested a password reset for your ShopVerse account.\n"
+                    "Open the link below to reset your password:\n\n"
+                    f"{reset_link}\n\n"
+                    "If you did not request this, ignore this email."
+                ),
+                from_email="pradeesuji4@gmail.com",
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
+
+        return Response({"message": message}, status=status.HTTP_200_OK)
+
+
+# =========================================================
+# FORGOT PASSWORD - CONFIRM NEW PASSWORD
+# =========================================================
+class PasswordResetConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        uid = request.data.get("uid")
+        token = request.data.get("token")
+        password = request.data.get("password")
+
+        if not uid or not token or not password:
+            return Response(
+                {"message": "UID, token and password are required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (ValueError, TypeError, OverflowError, User.DoesNotExist):
+            return Response(
+                {"message": "Invalid or expired reset link."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not default_token_generator.check_token(user, token):
+            return Response(
+                {"message": "Invalid or expired reset link."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        try:
+            validate_password(password, user=user)
+        except ValidationError as e:
+            return Response(
+                {"message": list(e.messages)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        user.set_password(password)
+        user.save()
+
+        return Response(
+            {"message": "Password reset successfully. Please sign in."},
+            status=status.HTTP_200_OK
+        )
+
+
+# =========================================================
+# USER PROFILE PHOTO API
+# =========================================================
+class UserProfilePhotoView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+    ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"]
+
+    def get_profile(self, user):
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        return profile
+
+    def get_photo_data(self, request, profile):
+        photo_url = None
+
+        if profile.profile_photo:
+            photo_url = request.build_absolute_uri(profile.profile_photo.url)
+
+        return {
+            "profile_photo": photo_url,
+            "has_photo": bool(profile.profile_photo),
+        }
+
+    def get(self, request):
+        profile = self.get_profile(request.user)
+        return Response(
+            self.get_photo_data(request, profile),
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        photo = request.FILES.get("profile_photo")
+
+        if not photo:
+            return Response(
+                {"detail": "Please select a photo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if photo.size > self.MAX_FILE_SIZE:
+            return Response(
+                {"detail": "Photo size must not exceed 5 MB."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if photo.content_type not in self.ALLOWED_TYPES:
+            return Response(
+                {"detail": "Only JPG, PNG and WebP images are allowed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Verify the actual image content, not only its file extension.
+        from PIL import Image, UnidentifiedImageError
+
+        try:
+            image = Image.open(photo)
+            image.verify()
+
+            if image.format not in ["JPEG", "PNG", "WEBP"]:
+                return Response(
+                    {"detail": "Unsupported image format."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        except (UnidentifiedImageError, OSError, ValueError):
+            return Response(
+                {"detail": "Invalid image file."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        profile = self.get_profile(request.user)
+
+        # Remove the old image only after the new image has been validated.
+        old_photo = profile.profile_photo
+
+        profile.profile_photo = photo
+        profile.save()
+
+        if old_photo:
+            old_photo.delete(save=False)
+
+        return Response(
+            {
+                "detail": "Profile photo uploaded successfully.",
+                **self.get_photo_data(request, profile),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        profile = self.get_profile(request.user)
+
+        if profile.profile_photo:
+            profile.profile_photo.delete(save=False)
+            profile.profile_photo = None
+            profile.save()
+
+        return Response(
+            {
+                "detail": "Profile photo removed successfully.",
+                **self.get_photo_data(request, profile),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+
+==================== backend/account/urls.py ====================
+
+from django.urls import path
+from account import views
+
+urlpatterns = [
+    path('password-reset/', views.PasswordResetRequestView.as_view(), name='password-reset'),
+    path('password-reset-confirm/', views.PasswordResetConfirmView.as_view(), name='password-reset-confirm'),
+    path('google-login/', views.GoogleLoginView.as_view(), name='google-login'),
+    # User registration & login
+    path('register/', views.UserRegisterView.as_view(), name='register-page'),
+    path('login/', views.MyTokenObtainPairView.as_view(), name='login-page'),
+
+    # User account
+    path('user/<int:pk>/', views.UserAccountDetailsView.as_view(), name='user-details'),
+    path('user_update/<int:pk>/', views.UserAccountUpdateView.as_view(), name='user-update'),
+    path('user_delete/<int:pk>/', views.UserAccountDeleteView.as_view(), name='user-delete'),
+
+    # Addresses
+    path('all-address-details/', views.UserAddressesListView.as_view(), name='all-address-details'),
+    path('address-details/<int:pk>/', views.UserAddressDetailsView.as_view(), name='address-details'),
+    path('create-address/', views.CreateUserAddressView.as_view(), name='create-address'),
+    path('update-address/<int:pk>/', views.UpdateUserAddressView.as_view(), name='update-address-details'),
+    path('delete-address/<int:pk>/', views.DeleteUserAddressView.as_view(), name='delete-address'),
+
+    # Orders
+    path('all-orders-list/', views.OrdersListView.as_view(), name='all-orders-list'),
+    path('change-order-status/<int:pk>/', views.ChangeOrderStatus.as_view(), name='change-order-status'),
+
+    # Stripe cards
+    path('stripe-cards/', views.CardsListView.as_view(), name='stripe-cards-list-page'),
+    path('profile-photo/', views.UserProfilePhotoView.as_view(), name='profile-photo'),
+]
+
+
+
+==================== backend/payments/models.py ====================
+
+from django.db import models
+
+# Create your models here.
+
+
+
+==================== backend/payments/views.py ====================
+
+import stripe
+from rest_framework import status
+from rest_framework import permissions
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from account.models import StripeModel, OrderModel
+from rest_framework.decorators import permission_classes
+from datetime import datetime
+
+
+# stripe secret test key
+stripe.api_key="your secret key here"
+
+
+def save_card_in_db(cardData, email, cardId, customer_id, user):
+
+    # save card in django stripe model
+    StripeModel.objects.create(
+        email = email,
+        customer_id = customer_id,
+        card_number=cardData["number"],
+        exp_month = cardData["exp_month"],
+        exp_year = cardData["exp_year"],
+        card_id = cardId,
+        user = user,
+    )
+
+
+# Just for testing
+class TestStripeImplementation(APIView):
+
+    def post(self, request):
+        test_payment_process = stripe.PaymentIntent.create(
+            amount=120,
+            currency='inr',
+            payment_method_types=['card'],
+            receipt_email='yash@gmail.com'
+        )
+
+        return Response(data=test_payment_process, status=status.HTTP_200_OK)
+
+# check token expired or not
+class CheckTokenValidation(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response("Token is Valid", status=status.HTTP_200_OK)
+
+
+# to create card token (to validate your card)
+class CreateCardTokenView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        card_invalid = False
+        data = request.data
+        email = request.data["email"]
+        cardStatus = request.data["save_card"]
+
+        card_info = data["number"]
+        client_card = card_info[slice(12, 16)] # only last 4 digits of card
+
+        # checking for valid user (email associated with card will be checked)
+        customer_data = stripe.Customer.list().data
+        user_data = []
+        for each in customer_data:
+            the_card = each.sources.data[0].last4
+            user_data.append({"user": {"card_num": the_card, "card_holder": each.email}})
+
+        for each in user_data:
+            user_info = each["user"]
+            user_card_info = user_info["card_num"]
+            user_email_info = user_info["card_holder"] 
+
+            if user_card_info == client_card:
+                if user_email_info != email:                
+                    return Response({ 
+                        "detail": "Your email address does not belong to the provided card." }, 
+                        status=status.HTTP_400_BAD_REQUEST)      
+
+        try:
+            stripeToken = stripe.Token.create(
+                card = {
+                "number": data["number"],
+                "exp_month": data["exp_month"],
+                "exp_year": data["exp_year"],
+                "cvc": data["cvc"]
+                },
+            )
+
+        except stripe.error.CardError as e:
+            errorMessage = e.user_message # as per stripe documentation
+            return Response({ "detail": errorMessage}, status=status.HTTP_400_BAD_REQUEST)
+
+        
+        except stripe.error.APIConnectionError:            
+            return Response({ "detail": "Network error, Failed to establish a new connection."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)              
+        
+        customer_data = stripe.Customer.list(email=email).data
+
+        if len(customer_data) == 0:
+            # create customer in stripe (will provide us customer id in response)
+            customer = stripe.Customer.create(
+                email = request.data["email"],
+                description="My new customer"
+            )
+        else:
+            customer = customer_data[0]
+            message = "Customer already exists"
+
+            actual_cn = customer.sources.data[0].last4 # holds card number (last four digits)
+            actual_em = customer.sources.data[0].exp_month
+            actual_ey = customer.sources.data[0].exp_year
+
+            recieved_cn = data["number"]
+            last4_recieved_cn = recieved_cn[-4:]
+            recieved_em = data["exp_month"]
+            recieved_ey = data["exp_year"]
+
+            # comparing the last4 digits of card provided by the user with the last4 digits of card present on stripe
+            if actual_cn != last4_recieved_cn or actual_em != recieved_em or actual_ey != recieved_ey:
+                card_invalid = True
+        
+        if card_invalid:         
+            return Response({"detail": "Invalid Card Details Provided."}, status=status.HTTP_400_BAD_REQUEST)
+
+        else:
+            # creating a card on stripe (getting validated also by the stipe token)
+            create_user_card = stripe.Customer.create_source(
+                customer["id"],
+                source=stripeToken.id,
+            )
+
+            # card id got generated at this point
+
+            if cardStatus:
+                try:
+                    save_card_in_db(data, email, create_user_card.id, customer["id"], request.user)
+                    message = {"customer_id": customer["id"], "email": email, "card_data": create_user_card}
+                    return Response(message, status=status.HTTP_200_OK)
+                except:
+                    return Response({ 
+                        "detail": "Card already in use, please uncheck save card option or select a card from saved card list."},
+                        status=status.HTTP_400_BAD_REQUEST)
+            else:
+                try:
+                    message = {"customer_id": customer["id"], "email": email, "card_data": create_user_card}
+                    return Response(message, status=status.HTTP_200_OK)
+                except:
+                    return Response({ "detail": "Network Error, please check your internet connection."})
+
+# Charge the customer card
+class ChargeCustomerView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        try:
+            data = request.data
+            email = request.data["email"]
+            customer_data = stripe.Customer.list(email=email).data
+            customer = customer_data[0]
+
+            customer_data = stripe.Customer.list(email=request.data["email"]).data
+
+            # make stripe payment (charge the customer) (either use charge api or paymentIntent api)
+            stripe.Charge.create(
+                customer=customer_data[0],
+                amount=int(float(request.data["amount"])*100),
+                currency="inr",
+                description='Software development services',  # required for Indian transactions
+            )
+
+            # saving order in django database
+            new_order = OrderModel.objects.create(
+                name = data["name"],
+                card_number = data["card_number"],
+                address = data["address"],
+                ordered_item = data["ordered_item"],
+                paid_status = data["paid_status"],
+                paid_at = datetime.now(),
+                total_price = data["total_price"],
+                is_delivered = data["is_delivered"],
+                delivered_at = data["delivered_at"],
+                user = request.user
+            )
+
+            return Response(
+                data = {
+                    "data": {
+                        "customer_id": customer.id,
+                        "message": "Payment Successfull",
+                    }
+                }, status=status.HTTP_200_OK)
+
+        except stripe.error.APIConnectionError:            
+            return Response({ 
+                "detail": "Network error, Failed to establish a new connection."}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
+
+
+# retrieve card (to get user card details)
+class RetrieveCardView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request): 
+        card_details = stripe.Customer.retrieve_source(
+            request.headers["Customer-Id"],
+            request.headers["Card-Id"]
+        )
+        return Response(card_details, status=status.HTTP_200_OK)
+        
+
+# update a card
+class CardUpdateView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        update_card = stripe.Customer.modify_source(
+            data["customer_id"],
+            data["card_id"],
+            exp_month = data["exp_month"] if data["exp_month"] else None,
+            exp_year = data["exp_year"] if data["exp_year"] else None,
+            name = data["name_on_card"] if data["name_on_card"] else None,
+            address_city = data["address_city"] if data["address_city"] else None,
+            address_country = data["address_country"] if data["address_country"] else None,
+            address_state = data["address_state"] if data["address_state"] else None,
+            address_zip = data["address_zip"] if data["address_zip"] else None,
+
+        )
+
+        # locating stripe object in django database
+        obj = StripeModel.objects.get(card_number=request.data["card_number"])
+        
+        # updating stripe object in django database
+        if obj:
+            obj.name_on_card = data["name_on_card"] if data["name_on_card"] else obj.name_on_card
+            obj.exp_month = data["exp_month"] if data["exp_month"] else obj.exp_month
+            obj.exp_year = data["exp_year"] if data["exp_year"] else obj.exp_year
+            obj.address_city = data["address_city"] if data["address_city"] else obj.address_city
+            obj.address_country = data["address_country"] if data["address_country"] else obj.address_country
+            obj.address_state = data["address_state"] if data["address_state"] else obj.address_state
+            obj.address_zip = data["address_zip"] if data["address_zip"] else obj.address_zip
+            obj.save()
+        else:
+            pass
+
+        return Response(
+            {
+                "detail": "card updated successfully",
+                "data": { "Updated Card": update_card },
+
+            }, status=status.HTTP_200_OK)
+        
+
+# delete card
+class DeleteCardView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        data = request.data
+        obj_card = StripeModel.objects.get(card_number=request.data["card_number"])
+
+        customerId = obj_card.customer_id
+        cardId = obj_card.card_id
+
+        # deleting card from stripe
+        stripe.Customer.delete_source(
+            customerId,
+            cardId
+        )
+
+        # deleting card from django database
+        obj_card.delete()
+
+        # delete the customer
+        # as deleting the card will not change the default card number on stripe therefore
+        # we need to delete the customer (with a new card request customer will be recreated)
+        stripe.Customer.delete(customerId)
+        
+        return Response("Card deleted successfully.", status=status.HTTP_200_OK)
+
+
+==================== backend/payments/modern_views.py ====================
+
+import json
+import stripe
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+
+from rest_framework import permissions, status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+
+from account.models import BillingAddress
+from product.models import Product
+
+
+class CreatePaymentIntentView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+
+
+    def post(self, request):
+        stripe.api_key = settings.STRIPE_TEST_SECRET_KEY
+        if not settings.STRIPE_TEST_SECRET_KEY:
+            return Response({"detail": "Stripe is not configured."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+        try:
+            address_id = int(request.data.get("address_id"))
+        except (TypeError, ValueError):
+            return Response({"detail": "A valid delivery address is required."}, status=status.HTTP_400_BAD_REQUEST)
+        address = get_object_or_404(BillingAddress, pk=address_id, user=request.user)
+
+
+        raw_items = request.data.get("items")
+        if raw_items is None:
+            # Backward compatibility for the existing single-product checkout.
+            try:
+                product_id = int(request.data.get("product_id"))
+                quantity = int(request.data.get("quantity", 1))
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid product or quantity."}, status=status.HTTP_400_BAD_REQUEST)
+            raw_items = [{"product_id": product_id, "quantity": quantity}]
+
+        if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 20:
+            return Response({"detail": "Cart must contain between 1 and 20 products."}, status=status.HTTP_400_BAD_REQUEST)
+
+        normalized = {}
+        for item in raw_items:
+            if not isinstance(item, dict):
+                return Response({"detail": "Invalid cart item."}, status=status.HTTP_400_BAD_REQUEST)
+            try:
+                pid = int(item.get("product_id", item.get("product")))
+                qty = int(item.get("quantity", item.get("qty", 1)))
+            except (TypeError, ValueError):
+                return Response({"detail": "Invalid product ID or quantity."}, status=status.HTTP_400_BAD_REQUEST)
+            if qty < 1 or qty > 20:
+                return Response({"detail": "Each quantity must be between 1 and 20."}, status=status.HTTP_400_BAD_REQUEST)
+            normalized[pid] = normalized.get(pid, 0) + qty
+
+        if len(normalized) > 20 or any(q > 20 for q in normalized.values()):
+            return Response({"detail": "Cart limits exceeded."}, status=status.HTTP_400_BAD_REQUEST)
+
+        products = Product.objects.filter(id__in=normalized, is_active=True)
+        product_map = {p.id: p for p in products}
+        if len(product_map) != len(normalized):
+            return Response({"detail": "One or more products are unavailable."}, status=status.HTTP_400_BAD_REQUEST)
+
+        items_payload = []
+        total = Decimal("0.00")
+        for pid, qty in normalized.items():
+            product = product_map[pid]
+            if product.stock < qty:
+                return Response({"detail": f"Insufficient stock for {product.name}."}, status=status.HTTP_409_CONFLICT)
+            price = Decimal(str(product.price)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            line_total = (price * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            total += line_total
+            items_payload.append([pid, qty, str(price)])
+
+        amount_paise = int(total * 100)
+        if amount_paise <= 0:
+            return Response({"detail": "Invalid payment amount."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            intent = stripe.PaymentIntent.create(
+                amount=amount_paise,
+                currency="inr",
+                payment_method_types=["card"],
+                description=f"ShopVerse order ({len(items_payload)} items)",
+                metadata={
+                    "user_id": str(request.user.id),
+                    "address_id": str(address.id),
+                    "items_json": json.dumps(items_payload, separators=(",", ":")),
+                },
+            )
+        except stripe.StripeError:
+            return Response({"detail": "Unable to initialize payment."}, status=status.HTTP_502_BAD_GATEWAY)
+
+
+        return Response({
+            "payment_intent_id": intent.id,
+            "client_secret": intent.client_secret,
+            "amount": str(total),
+            "currency": "inr",
+            "items": items_payload,
+            "address_id": address.id,
+        }, status=status.HTTP_201_CREATED)
+
+
+
+==================== frontend/src/App.js ====================
+
+import React from 'react'
+import { BrowserRouter as Router, Route, Switch, useLocation } from 'react-router-dom'
+
+import ProductListPage from './pages/ProductsListPage'
+import ProductDetailsPage from './pages/ProductDetailsPage'
+import CheckoutPage from './pages/CheckoutPage'
+import MultiCartCheckoutPage from './pages/MultiCartCheckoutPage'
+
+import PaymentStatus from './components/PaymentStatus'
+import Login from './pages/LoginPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordConfirmPage from './pages/ResetPasswordConfirmPage'
+import Register from './pages/RegisterPage'
+import CardUpdatePage from './pages/CardUpdatePage'
+import CardDetailsPage from './pages/CardDetailsPage'
+import AccountPage from './pages/AccountPage'
+import AccountUpdatePage from './pages/AccountUpdatePage'
+import DeleteUserAccountPage from './pages/DeleteUserAccountPage'
+import AllAddressesOfUserPage from './pages/AllAddressesOfUserPage'
+import AddressUpdatePage from './pages/AddressUpdatePage'
+import OrdersListPage from './pages/OrdersListPage'
+import ProductCreatePage from './pages/ProductCreatePage'
+import ProductUpdatePage from './pages/ProductUpdatePage'
+import NotFound from './pages/NotFoundPage'
+import CartPage from './pages/CartPage'
+import WishlistPage from './pages/WishlistPage'
+import FloatingMenu from './components/FloatingMenu'
+
+const AppLayout = () => {
+  const location = useLocation()
+
+  const isAuthPage =
+    location.pathname === '/' ||
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/password/reset' ||
+    location.pathname.startsWith('/password/reset/confirm/')
+
+  return (
+    <>
+      {!isAuthPage && <FloatingMenu />}
+
+      <div className={isAuthPage ? 'login-fullscreen' : 'container mt-4'}>
+        <Switch>
+          <Route path="/" component={Login} exact />
+          <Route path="/home" component={ProductListPage} exact />
+          <Route path="/cart/" component={CartPage} exact />
+          <Route path="/wishlist/" component={WishlistPage} exact />
+          <Route path="/new-product/" component={ProductCreatePage} exact />
+          <Route path="/product/:id/" component={ProductDetailsPage} exact />
+          <Route path="/product-update/:id/" component={ProductUpdatePage} exact />
+          <Route path="/product/:id/checkout/" component={CheckoutPage} exact />
+          <Route path="/checkout/cart/" component={MultiCartCheckoutPage} exact />
+          <Route path="/payment-status" component={PaymentStatus} exact />
+          <Route path="/login" component={Login} exact />
+          <Route path="/password/reset" component={ForgotPasswordPage} exact />
+          <Route path="/password/reset/confirm/:uid/:token" component={ResetPasswordConfirmPage} exact />
+          <Route path="/register" component={Register} exact />
+          <Route path="/account" component={AccountPage} exact />
+          <Route path="/account/update/" component={AccountUpdatePage} exact />
+          <Route path="/account/delete/" component={DeleteUserAccountPage} exact />
+          <Route path="/stripe-card-details" component={CardDetailsPage} exact />
+          <Route path="/stripe-card-update" component={CardUpdatePage} exact />
+          <Route path="/all-addresses/" component={AllAddressesOfUserPage} exact />
+          <Route path="/all-addresses/:id/" component={AddressUpdatePage} exact />
+          <Route path="/all-orders/" component={OrdersListPage} exact />
+          <Route component={NotFound} />
+        </Switch>
+      </div>
+    </>
+  )
+}
+
+const App = () => {
+  return (
+    <Router>
+      <AppLayout />
+    </Router>
+  )
+}
+
+export default App

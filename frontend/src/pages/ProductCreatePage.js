@@ -6,6 +6,7 @@ import { useHistory } from 'react-router'
 import { checkTokenValidation, logout } from '../actions/userActions'
 import { CREATE_PRODUCT_RESET } from '../constants'
 import Message from '../components/Message';
+import { canManageProducts } from '../utils/permissions'
 
 
 const ProductCreatePage = () => {
@@ -16,8 +17,9 @@ const ProductCreatePage = () => {
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
     const [price, setPrice] = useState("")
-    const [stock, setStock] = useState(false)
+    const [stock, setStock] = useState("0")
     const [image, setImage] = useState(null)
+    const [businessType, setBusinessType] = useState("standard")
 
     // login reducer
     const userLoginReducer = useSelector(state => state.userLoginReducer)
@@ -33,8 +35,15 @@ const ProductCreatePage = () => {
 
     useEffect(() => {
         if (!userInfo) {
-            history.push("/login")
+            history.replace("/login")
+            return
         }
+
+        if (!canManageProducts(userInfo)) {
+            history.replace("/home")
+            return
+        }
+
         dispatch(checkTokenValidation())
     }, [dispatch, userInfo, history])
 
@@ -45,7 +54,8 @@ const ProductCreatePage = () => {
         form_data.append('name', name)
         form_data.append('description', description)
         form_data.append('price', price)
-        form_data.append('stock', stock)
+        form_data.append('business_type', businessType)
+        form_data.append('stock', Number(stock))
         form_data.append('image', image)
 
         dispatch(createProduct(form_data))
@@ -53,7 +63,7 @@ const ProductCreatePage = () => {
 
     if (productCreationSuccess) {
         alert("Product successfully created.")
-        history.push(`/product/${product.id}/`)
+        history.push(`/product/${product.product.id}/`)
         dispatch({
             type: CREATE_PRODUCT_RESET
         })
@@ -68,7 +78,13 @@ const ProductCreatePage = () => {
 
     return (
         <div>
-            {productCreationError && <Message variant='danger'>{productCreationError.image[0]}</Message>}
+            {productCreationError && <Message variant='danger'>{typeof productCreationError === 'string'
+                    ? productCreationError
+                    : (productCreationError.image?.[0] ||
+                       productCreationError.detail ||
+                       productCreationError.name?.[0] ||
+                       productCreationError.price?.[0] ||
+                       'Product creation failed.')}</Message>}
             <span
                 className="d-flex justify-content-center text-info"
                 >
@@ -128,15 +144,37 @@ const ProductCreatePage = () => {
                     </Form.Control>
                 </Form.Group>
 
-                <span style={{ display: "flex" }}>
-                    <label>In Stock</label>
-                    <input
-                        type="checkbox"
+                {/* Business Type */}
+                <Form.Group controlId='businessTypeDropdown'>
+                    <Form.Label>
+                        <b>Business</b>
+                    </Form.Label>
+                    <Form.Control
+                        as="select"
+                        required
+                        value={businessType}
+                        onChange={(e) => setBusinessType(e.target.value)}
+                    >
+                        <option value="standard">Standard Store (24 Hours)</option>
+                        <option value="daily_needs">Daily Needs Express (10 AM - 8 PM)</option>
+                        <option value="nightbite">NightBite (5 PM - 10 PM)</option>
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='stock'>
+                    <Form.Label>
+                        <b>Stock Quantity</b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        type="number"
+                        min="0"
+                        step="1"
                         value={stock}
-                        className="ml-2 mt-2"
-                        onChange={() => setStock(!stock)}
+                        placeholder="Enter stock quantity"
+                        onChange={(e) => setStock(e.target.value)}
                     />
-                </span>
+                </Form.Group>
 
                 <Form.Group controlId='image'>
                     <Form.Label>
@@ -160,7 +198,7 @@ const ProductCreatePage = () => {
                     Save Product
                 </Button>
                 <Button
-                    type="submit"
+                    type="button"
                     variant='primary'
                     className="btn-sm ml-2 button-focus-css"
                     onClick={() => history.push("/")}

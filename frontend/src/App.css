@@ -43,12 +43,12 @@
   float: right;
   color: grey;
   cursor: pointer;
-  transition: transform .2s; /* Animation */
+  transition: transform .2s;
 }
 
 .edit-button-css:hover {
   color: #6699ff;
-  transform: scale(1.3)
+  transform: scale(1.1);
 }
 
 .delete-button-css {
@@ -57,12 +57,12 @@
   float: right;
   color: grey;
   cursor: pointer;
-  transition: transform .2s; /* Animation */
+  transition: transform .2s;
 }
 
 .delete-button-css:hover {
   color: red;
-  transform: scale(1.3)
+  transform: scale(1.1);
 }
 
 .saved-cards-css {
@@ -78,16 +78,31 @@
   box-shadow: none !important;
 }
 
-.footer-css {
-  position: fixed;
-  padding: 10px 10px 0px 10px;
-  bottom: 0;
+/* Responsive safety */
+html,
+body,
+#root {
   width: 100%;
-  /* Height of the footer*/ 
-  height: 40px;
-  background: grey;
+  min-height: 100%;
+  margin: 0;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+img {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .container,
+  .container-fluid {
+    max-width: 100%;
+  }
+}
+
+/* Logo animation */
 @keyframes App-logo-spin {
   from {
     transform: rotate(0deg);

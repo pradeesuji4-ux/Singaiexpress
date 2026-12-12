@@ -1,0 +1,279 @@
+import './LoginPage.css'
+import React, { useState, useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { Link } from 'react-router-dom'
+import { login, googleLogin } from '../actions/userActions'
+import { GoogleLogin } from '@react-oauth/google'
+import Message from '../components/Message'
+import {
+    ShoppingBag,
+    User,
+    Lock,
+    Eye,
+    EyeOff,
+    ArrowRight,
+    Sparkles,
+    ShieldCheck,
+    Truck,
+    Star
+} from 'lucide-react'
+
+function LoginPage({ history }) {
+    const [username, setUsername] = useState('')
+    const [password, setPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
+
+    const dispatch = useDispatch()
+
+    const userLoginReducer = useSelector(state => state.userLoginReducer)
+    const { error, userInfo, loading } = userLoginReducer
+
+    useEffect(() => {
+        if (userInfo && userInfo.token) {
+            history.replace('/home')
+        }
+    }, [history, userInfo])
+
+    const googleSuccessHandler = (response) => {
+        if (response.credential) {
+            dispatch(googleLogin(response.credential))
+        }
+    }
+
+    const submitHandler = (e) => {
+        e.preventDefault()
+        dispatch(login(username.trim(), password))
+    }
+
+    return (
+        <div className="shop-login-page min-h-screen bg-[#080B16] text-white overflow-hidden">
+
+            {/* Background decoration */}
+            <div className="fixed inset-0 pointer-events-none">
+                <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/20 rounded-full blur-[120px]"></div>
+                <div className="absolute top-1/2 -right-40 w-96 h-96 bg-orange-500/20 rounded-full blur-[120px]"></div>
+            </div>
+
+            <div className="shop-login-layout relative min-h-screen flex items-center justify-center p-4 md:p-8">
+
+                <div className="shop-login-card w-full max-w-6xl grid lg:grid-cols-2 bg-[#111626]/90 border border-white/10 rounded-[30px] overflow-hidden shadow-2xl">
+
+                    {/* LEFT SHOPPING HERO */}
+                    <div className="shop-login-hero relative min-h-[300px] lg:min-h-[700px] overflow-hidden">
+
+                        <img
+                            src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=85"
+                            alt="Premium shopping store"
+                            className="absolute inset-0 w-full h-full object-cover"
+                        />
+
+                        <div className="absolute inset-0 bg-gradient-to-br from-purple-950/80 via-black/40 to-orange-950/70"></div>
+
+                        <div className="relative z-10 h-full min-h-[300px] lg:min-h-[700px] p-7 md:p-12 flex flex-col justify-between">
+
+                            {/* Logo */}
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center shadow-lg">
+                                    <ShoppingBag size={24} />
+                                </div>
+
+                                <div>
+                                    <h1 className="text-xl font-black tracking-wider">SHOPVERSE</h1>
+                                    <p className="text-[10px] tracking-[4px] text-white/60">YOUR WORLD OF SHOPPING</p>
+                                </div>
+                            </div>
+
+                            {/* Hero Text */}
+                            <div className="my-10">
+                                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-lg text-sm mb-5">
+                                    <Sparkles size={15} className="text-yellow-300" />
+                                    <span>Discover Something New</span>
+                                </div>
+
+                                <h2 className="text-4xl md:text-5xl xl:text-6xl font-black leading-tight">
+                                    Shopping is
+                                    <br />
+                                    <span className="bg-gradient-to-r from-orange-300 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+                                        an experience.
+                                    </span>
+                                </h2>
+
+                                <p className="mt-5 text-white/70 max-w-md leading-7">
+                                    Explore the latest collections, discover your style
+                                    and find everything you love in one place.
+                                </p>
+
+                                {/* Trust Features */}
+                                <div className="flex flex-wrap gap-5 mt-8">
+
+                                    <div className="flex items-center gap-2 text-sm text-white/80">
+                                        <ShieldCheck size={18} className="text-green-300" />
+                                        Secure Shopping
+                                    </div>
+
+                                    <div className="flex items-center gap-2 text-sm text-white/80">
+                                        <Truck size={18} className="text-orange-300" />
+                                        Easy Delivery
+                                    </div>
+
+                                    <div className="flex items-center gap-2 text-sm text-white/80">
+                                        <Star size={18} className="text-yellow-300" />
+                                        Quality Products
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="text-white/50 text-xs tracking-wider">
+                                YOUR STYLE. YOUR CHOICE. YOUR SHOP.
+                            </div>
+                        </div>
+    </div>
+
+    {/* RIGHT LOGIN SECTION */}
+    <div className="shop-login-panel flex items-center justify-center p-6 md:p-12 lg:p-14">
+
+        <div className="w-full max-w-md">
+
+            {/* Welcome */}
+            <div className="mb-8">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-orange-400 flex items-center justify-center mb-6 shadow-lg shadow-purple-500/20">
+                    <ShoppingBag size={26} />
+                </div>
+
+                <p className="text-orange-400 font-semibold text-sm tracking-widest uppercase mb-3">
+                    Welcome Back
+                </p>
+
+                <h2 className="text-3xl md:text-4xl font-bold mb-3">
+                    Sign in to <span className="text-purple-400">ShopVerse</span>
+                </h2>
+
+                <p className="text-gray-400">
+                    Your favourite products are waiting for you.
+                </p>
+            </div>
+
+            {/* Error */}
+            {error && (
+                <div className="mb-5">
+                    <Message variant="danger">{error}</Message>
+                </div>
+            )}
+
+            {/* Login Form */}
+            <form onSubmit={submitHandler} className="space-y-5">
+
+                {/* Username */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Username
+                    </label>
+
+                    <div className="relative">
+                        <User
+                            size={19}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+                        />
+
+                        <input
+                            type="text"
+                            required
+                            autoComplete="username"
+                            placeholder="Enter your username"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            className="w-full bg-[#1B2031] border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white outline-none transition-all placeholder:text-gray-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+                        />
+                    </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Password
+                    </label>
+
+                    <div className="relative">
+                        <Lock
+                            size={19}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+                        />
+
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            required
+                            autoComplete="current-password"
+                            placeholder="Enter your password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="w-full bg-[#1B2031] border border-white/10 rounded-xl py-4 pl-12 pr-12 text-white outline-none transition-all placeholder:text-gray-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+                        />
+
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition"
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        >
+                            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                        </button>
+                    </div>
+                </div>
+
+                {/* Login Button */}
+                <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full group flex items-center justify-center gap-3 py-4 rounded-xl font-bold text-white bg-gradient-to-r from-purple-600 via-purple-500 to-orange-500 hover:from-purple-500 hover:to-orange-400 shadow-lg shadow-purple-500/20 transition-all duration-300 hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                    {loading ? 'Signing in...' : 'Sign In'}
+                    {!loading && (
+                        <ArrowRight size={19} className="group-hover:translate-x-1 transition-transform" />
+                    )}
+                </button>
+
+            </form>
+
+            {/* Divider */}
+            <div className="flex items-center gap-4 my-7">
+                <div className="flex-1 h-px bg-white/10"></div>
+                <span className="text-xs text-gray-500 tracking-widest">OR CONTINUE WITH</span>
+                <div className="flex-1 h-px bg-white/10"></div>
+            </div>
+
+            {/* Google Login */}
+            <div className="flex justify-center overflow-hidden rounded-xl">
+                <GoogleLogin
+                    onSuccess={googleSuccessHandler}
+                    onError={() => console.log('Google Login Failed')}
+                />
+            </div>
+
+            {/* Register */}
+            <p className="text-center text-gray-400 text-sm mt-8">
+                Don't have an account?
+                <Link
+                    to="/register"
+                    className="ml-2 text-orange-400 font-semibold hover:text-orange-300 transition-colors"
+                >
+                    Create account
+                </Link>
+            </p>
+
+            {/* Footer */}
+            <div className="mt-10 pt-6 border-t border-white/10 text-center">
+                <p className="text-xs text-gray-600">
+                    © 2026 ShopVerse · Secure Shopping Experience
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+    </div>
+    </div>
+)
+}
+
+export default LoginPage

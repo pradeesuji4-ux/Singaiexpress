@@ -1,184 +1,344 @@
 import React, { useState } from 'react'
-import { Form, Button, Card, InputGroup } from 'react-bootstrap'
+import { Form, Button, Spinner } from 'react-bootstrap'
 import { useDispatch, useSelector } from 'react-redux'
 import { createUserAddress, getAllAddress } from '../actions/userActions'
 import { CREATE_USER_ADDRESS_RESET } from '../constants'
 import Message from './Message'
+import {
+    MapPin, UserRound, Phone, Hash,
+    Building2, MapPinned, CheckCircle2, Navigation
+} from 'lucide-react'
+import './AddressForm.css'
 
+const Field = ({ label, icon: Icon, children }) => (
+    <Form.Group className="address-field">
+        <Form.Label>{label}</Form.Label>
+        <div className="address-input-wrap">
+            {Icon && <Icon size={18} />}
+            {children}
+        </div>
+    </Form.Group>
+)
 
 const CreateAddressComponent = ({ toggleCreateAddress }) => {
-
     const dispatch = useDispatch()
 
-    const [name, setName] = useState("")
-    const [phoneNumber, setPhoneNumber] = useState("")
-    const [pinCode, setPinCode] = useState("")
-    const [houseNumber, setHouseNumber] = useState("")
-    const [landmark, setLandmark] = useState("")
-    const [city, setCity] = useState("")
-    const [state, setState] = useState("")
+    const [name, setName] = useState('')
+    const [phoneNumber, setPhoneNumber] = useState('')
+    const [pinCode, setPinCode] = useState('')
+    const [houseNumber, setHouseNumber] = useState('')
+    const [landmark, setLandmark] = useState('')
+    const [city, setCity] = useState('')
+    const [state, setState] = useState('')
+    const [isDefault, setIsDefault] = useState(false)
+    const [pinLoading, setPinLoading] = useState(false)
+    const [pinMessage, setPinMessage] = useState('')
+    const [locationLoading, setLocationLoading] = useState(false)
+    const [locationError, setLocationError] = useState('')
 
-    // Create User Address Reducer
-    const createUserAddressReducer = useSelector(state => state.createUserAddressReducer)
-    const { success: addressCreationSuccess, error: errorCreatingAddress } = createUserAddressReducer
+    const createUserAddressReducer = useSelector(
+        state => state.createUserAddressReducer
+    )
+
+    const {
+        success: addressCreationSuccess,
+        loading,
+        error: errorCreatingAddress
+    } = createUserAddressReducer
+
+    const lookupPin = async (pin) => {
+        if (!/^[0-9]{6}$/.test(pin)) {
+            setPinMessage('')
+            return
+        }
+
+        setPinLoading(true)
+        setPinMessage('Looking up PIN code...')
+
+        try {
+            const response = await fetch(
+                `https://api.postalpincode.in/pincode/${pin}`
+            )
+            const data = await response.json()
+
+            if (data?.[0]?.Status === 'Success' && data[0].PostOffice?.length) {
+                const postOffice = data[0].PostOffice[0]
+                setCity(postOffice.District || postOffice.Block || '')
+                setState(postOffice.State || '')
+                setPinMessage(
+                    `Location found: ${postOffice.District}, ${postOffice.State}`
+                )
+            } else {
+                setPinMessage('PIN not found. Enter city and state manually.')
+            }
+        } catch (error) {
+            setPinMessage('PIN lookup unavailable. Enter city and state manually.')
+        } finally {
+            setPinLoading(false)
+        }
+    }
+
+    const useCurrentLocation = () => {
+        setLocationError('')
+
+        if (!navigator.geolocation) {
+            setLocationError('Location is not supported by your browser.')
+            return
+        }
+
+        setLocationLoading(true)
+
+        navigator.geolocation.getCurrentPosition(
+            async position => {
+                try {
+                    const { latitude, longitude } = position.coords
+
+                    const response = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+                    )
+
+                    const data = await response.json()
+                    const address = data.address || {}
+
+                    setHouseNumber(
+                        [address.house_number, address.road]
+                            .filter(Boolean)
+                            .join(', ')
+                    )
+                    setLandmark(
+                        address.suburb ||
+                        address.neighbourhood ||
+                        address.village ||
+                        address.town ||
+                        ''
+                    )
+                    setCity(
+                        address.city ||
+                        address.town ||
+                        address.village ||
+                        address.county ||
+                        ''
+                    )
+                    setState(address.state || '')
+                    setPinCode(address.postcode || '')
+                } catch (error) {
+                    setLocationError('Unable to fetch address. Please enter manually.')
+                } finally {
+                    setLocationLoading(false)
+                }
+            },
+            error => {
+                setLocationLoading(false)
+                setLocationError(error.message || 'Unable to access your location.')
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        )
+    }
 
     const addressSubmitHandler = (e) => {
         e.preventDefault()
+
         const addressData = {
-            "name": name,
-            "phone_number": phoneNumber,
-            "pin_code": pinCode,
-            "house_no": houseNumber,
-            "landmark": landmark,
-            "city": city,
-            "state": state,
+            name,
+            phone_number: phoneNumber,
+            pin_code: pinCode,
+            house_no: houseNumber,
+            landmark,
+            city,
+            state,
+            is_default: isDefault
         }
+
         dispatch(createUserAddress(addressData))
     }
 
     if (addressCreationSuccess) {
-        alert("Address successfully created.")
-        toggleCreateAddress()
-        dispatch({
-            type: CREATE_USER_ADDRESS_RESET
-        })
+        dispatch({ type: CREATE_USER_ADDRESS_RESET })
         dispatch(getAllAddress())
+        toggleCreateAddress()
     }
 
     return (
-        <div>
-            <p className="text-center text-info"><em>New Address</em></p>
-            {errorCreatingAddress
-                ? <Message variant='danger'>
-                    {errorCreatingAddress}
-                </Message>
-                :
-                ""}
-            <Card
-                className="mx-auto mb-4"
-                style={{ width: "50%", border: "1px solid", borderColor: "#C6ACE7" }}
-            >
-                <Card.Body>
-                    <Form onSubmit={addressSubmitHandler}>
+        <div className="address-form-page">
+            <div className="address-form-wrapper">
 
-                        <Form.Group controlId='name'>
-                            <Form.Label>
-                                Name
-                            </Form.Label>
+                <div className="address-form-heading">
+                    <div className="address-form-heading-icon">
+                        <MapPin size={24} />
+                    </div>
+                    <div>
+                        <h2>Add New Address</h2>
+                        <p>Enter your delivery details</p>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    className="address-location-button"
+                    onClick={useCurrentLocation}
+                    disabled={locationLoading}
+                >
+                    {locationLoading
+                        ? <Spinner animation="border" size="sm" />
+                        : <Navigation size={18} />}
+                    {locationLoading
+                        ? 'Detecting location...'
+                        : 'Use My Current Location'}
+                </button>
+
+                {locationError && (
+                    <div className="address-location-error">
+                        {locationError}
+                    </div>
+                )}
+
+                {errorCreatingAddress && (
+                    <Message variant="danger">
+                        {errorCreatingAddress}
+                    </Message>
+                )}
+
+                <Form onSubmit={addressSubmitHandler} className="address-modern-form">
+
+                    <div className="address-form-section">
+                        <h3>Personal Information</h3>
+
+                        <Field label="Full Name" icon={UserRound}>
                             <Form.Control
-                                autoFocus={true}
+                                required
                                 type="text"
-                                placeholder="enter your name"
+                                placeholder="Enter your full name"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                                onChange={e => setName(e.target.value)}
+                            />
+                        </Field>
 
-                        <Form.Group controlId='phoneNumber'>
-                            <Form.Label>
-                                Phone Number
-                            </Form.Label>
-                            <InputGroup>
-                                <InputGroup.Text>+91</InputGroup.Text>
-                                <Form.Control
-                                    type="text"
-                                    placeholder="phone number"
-                                    pattern="[0-9]+"
-                                    maxLength="10"
-                                    value={phoneNumber}
-                                    onChange={(e) => setPhoneNumber(e.target.value)}
-                                >
-                                </Form.Control>
-                            </InputGroup>
-                        </Form.Group>
-
-                        <Form.Group controlId='pinCode'>
-                            <Form.Label>
-                                Pin Code
-                            </Form.Label>
+                        <Field label="Phone Number" icon={Phone}>
+                            <span className="address-country-code">+91</span>
                             <Form.Control
+                                required
+                                type="tel"
+                                placeholder="10-digit mobile number"
+                                pattern="[0-9]{10}"
+                                maxLength={10}
+                                value={phoneNumber}
+                                onChange={e => setPhoneNumber(
+                                    e.target.value.replace(/\D/g, '').slice(0, 10)
+                                )}
+                            />
+                        </Field>
+                    </div>
+
+                    <div className="address-form-section">
+                        <h3>Delivery Address</h3>
+
+                        <Field label="PIN Code" icon={Hash}>
+                            <Form.Control
+                                required
                                 type="text"
-                                placeholder="pin code"
+                                inputMode="numeric"
+                                placeholder="Enter 6-digit PIN code"
+                                pattern="[0-9]{6}"
+                                maxLength={6}
                                 value={pinCode}
-                                pattern="[0-9]+"
-                                maxLength="6"
-                                onChange={(e) => setPinCode(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                                onChange={e => {
+                                    const pin = e.target.value.replace(/\D/g, '').slice(0, 6)
+                                    setPinCode(pin)
+                                    if (pin.length === 6) lookupPin(pin)
+                                }}
+                            />
+                        </Field>
 
-                        <Form.Group controlId='houseNumber'>
-                            <Form.Label>
-                                House No./Address
-                            </Form.Label>
+                        {pinMessage && (
+                            <div className={`address-pin-message ${
+                                pinMessage.startsWith('Location found') ? 'success' : ''
+                            }`}>
+                                {pinLoading && <Spinner animation="border" size="sm" />}
+                                {!pinLoading && pinMessage.startsWith('Location found') &&
+                                    <CheckCircle2 size={15} />}
+                                {pinMessage}
+                            </div>
+                        )}
+
+                        <Field label="House No. / Building / Street" icon={Building2}>
                             <Form.Control
+                                required
                                 type="text"
-                                placeholder="house number"
+                                placeholder="House number, street, building"
                                 value={houseNumber}
-                                onChange={(e) => setHouseNumber(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                                onChange={e => setHouseNumber(e.target.value)}
+                            />
+                        </Field>
 
-                        <Form.Group controlId='landmark'>
-                            <Form.Label>
-                                Landmark
-                            </Form.Label>
+                        <Field label="Landmark" icon={MapPinned}>
                             <Form.Control
                                 type="text"
-                                placeholder="landmark"
+                                placeholder="Nearby landmark (optional)"
                                 value={landmark}
-                                onChange={(e) => setLandmark(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                                onChange={e => setLandmark(e.target.value)}
+                            />
+                        </Field>
 
-                        <Form.Group controlId='city'>
-                            <Form.Label>
-                                City
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="city"
-                                value={city}
-                                onChange={(e) => setCity(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                        <div className="address-city-state-grid">
+                            <Field label="City / District">
+                                <Form.Control
+                                    required
+                                    type="text"
+                                    placeholder="City"
+                                    value={city}
+                                    onChange={e => setCity(e.target.value)}
+                                />
+                            </Field>
 
-                        <Form.Group controlId='state'>
-                            <Form.Label>
-                                State
-                            </Form.Label>
-                            <Form.Control
-                                type="text"
-                                placeholder="state"
-                                value={state}
-                                onChange={(e) => setState(e.target.value)}
-                            >
-                            </Form.Control>
-                        </Form.Group>
+                            <Field label="State">
+                                <Form.Control
+                                    required
+                                    type="text"
+                                    placeholder="State"
+                                    value={state}
+                                    onChange={e => setState(e.target.value)}
+                                />
+                            </Field>
+                        </div>
+                    </div>
 
+                    <label className="address-default-option">
+                        <input
+                            type="checkbox"
+                            checked={isDefault}
+                            onChange={e => setIsDefault(e.target.checked)}
+                        />
+                        <span className="address-default-check">
+                            <CheckCircle2 size={17} />
+                        </span>
+                        <span>
+                            <strong>Set as default address</strong>
+                            <small>Use this address for future orders</small>
+                        </span>
+                    </label>
+
+                    <div className="address-form-buttons">
                         <Button
-                            style={{ width: "100%" }}
-                            className="btn-sm"
                             type="submit"
-                            variant="success"
+                            className="address-save-button"
+                            disabled={loading}
                         >
-                            Save Address
+                            {loading
+                                ? <Spinner animation="border" size="sm" />
+                                : <CheckCircle2 size={18} />}
+                            {loading ? 'Saving Address...' : 'Save Address'}
                         </Button>
+
                         <Button
-                            style={{ width: "100%" }}
-                            className="btn-sm mt-2"
-                            variant="primary"
-                            onClick={() => toggleCreateAddress()}>
+                            type="button"
+                            className="address-cancel-button"
+                            onClick={toggleCreateAddress}
+                        >
                             Cancel
                         </Button>
-                    </Form>
-
-                </Card.Body>
-            </Card>
+                    </div>
+                </Form>
+            </div>
         </div>
     )
 }

@@ -1,0 +1,201 @@
+/* ===== PREMIUM TOP RIGHT MENU ===== */
+
+.floating-menu-wrapper {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 10000;
+}
+
+/* Menu button */
+.floating-menu-button {
+    width: 52px;
+    height: 52px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff;
+    font-size: 27px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 25px rgba(37,99,235,0.28);
+    transition: all 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.floating-menu-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(37,99,235,0.35);
+}
+
+.floating-menu-button.active {
+    background: #111827;
+    transform: rotate(0deg);
+}
+
+/* Background overlay */
+.floating-menu-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.35);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 9998;
+}
+
+/* Dropdown panel */
+.floating-menu-panel {
+    position: absolute;
+    top: 64px;
+    right: 0;
+    width: 285px;
+    max-width: calc(100vw - 24px);
+    padding: 16px;
+    border-radius: 22px;
+    background: rgba(255,255,255,0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 20px 60px rgba(15,23,42,0.20);
+    border: 1px solid rgba(226,232,240,0.9);
+    animation: premiumMenuShow 0.22s ease;
+    z-index: 9999;
+    box-sizing: border-box;
+}
+
+@keyframes premiumMenuShow {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* User header */
+.floating-menu-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 6px 16px;
+    border-bottom: 1px solid #eef2f7;
+    margin-bottom: 10px;
+}
+
+.floating-menu-avatar {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+    color: #2563eb;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.floating-menu-header strong {
+    display: block;
+    font-size: 15px;
+    color: #111827;
+    font-weight: 700;
+    word-break: break-word;
+}
+
+.floating-menu-header small {
+    display: block;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 4px;
+}
+
+/* Links */
+.floating-menu-links {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.floating-menu-links a,
+.floating-menu-logout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 12px;
+    border-radius: 13px;
+    text-decoration: none !important;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    background: transparent;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    box-sizing: border-box;
+}
+
+.floating-menu-links a:hover,
+.floating-menu-logout:hover {
+    background: #eff6ff;
+    color: #2563eb;
+    transform: translateX(2px);
+}
+
+.floating-menu-links a span,
+.floating-menu-logout span {
+    width: 25px;
+    flex-shrink: 0;
+    text-align: center;
+    font-size: 18px;
+}
+
+/* Logout */
+.floating-menu-logout {
+    border-top: 1px solid #eef2f7;
+    border-radius: 0 0 12px 12px;
+    margin-top: 7px;
+    padding-top: 15px;
+    color: #dc2626;
+}
+
+.floating-menu-logout:hover {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .floating-menu-wrapper {
+        top: 10px;
+        right: 10px;
+    }
+
+    .floating-menu-button {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        font-size: 25px;
+    }
+
+    .floating-menu-panel {
+        top: 57px;
+        width: 275px;
+        max-width: calc(100vw - 20px);
+        padding: 13px;
+        border-radius: 19px;
+    }
+
+    .floating-menu-links a,
+    .floating-menu-logout {
+        padding: 12px 10px;
+        font-size: 13px;
+    }
+}

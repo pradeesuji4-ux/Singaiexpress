@@ -1,144 +1,185 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useHistory } from 'react-router-dom'
-import { Row, Col, Container, Image, Card } from 'react-bootstrap'
+import { Link, useHistory, useLocation } from 'react-router-dom'
+import { Row, Col, Container, Image, Card, Spinner } from 'react-bootstrap'
 import { useDispatch, useSelector } from 'react-redux'
+
 import { getProductDetails } from '../actions/productActions'
-import CreateCardComponent from '../components/CreateCardComponent'
-import ChargeCardComponent from '../components/ChargeCardComponent'
-import Message from '../components/Message'
-import { Spinner } from 'react-bootstrap'
-import { savedCardsList } from '../actions/cardActions'
-import UserAddressComponent from '../components/UserAddressComponent'
 import { checkTokenValidation, logout } from '../actions/userActions'
-import {CHARGE_CARD_RESET} from '../constants/index'
+import UserAddressComponent from '../components/UserAddressComponent'
+import StripePaymentComponent from '../components/StripePaymentComponent'
+import Message from '../components/Message'
 
 const CheckoutPage = ({ match }) => {
-
-    let history = useHistory()
-
+    const history = useHistory()
+    const location = useLocation()
     const dispatch = useDispatch()
-    const [addressSelected, setAddressSelected] = useState(false)
-    const [selectedAddressId, setSelectedAddressId] = useState(0)
 
-    // set address id handler
-    const handleAddressId = (id) => {
-        if (id) {
-            setAddressSelected(true)
-        }
-        setSelectedAddressId(id)
-    }
-      
-    // check token validation reducer
-    const checkTokenValidationReducer = useSelector(state => state.checkTokenValidationReducer)
-    const { error: tokenError } = checkTokenValidationReducer
+    const quantityParam = new URLSearchParams(location.search).get('quantity')
+    const checkoutQuantity = quantityParam === null ? 1 : Number(quantityParam)
+    const validCheckoutQuantity =
+        Number.isInteger(checkoutQuantity) &&
+        checkoutQuantity >= 1 &&
+        checkoutQuantity <= 20
 
-    // product details reducer
-    const productDetailsReducer = useSelector(state => state.productDetailsReducer)
+    const [selectedAddressId, setSelectedAddressId] = useState(null)
+
+    const { userInfo } = useSelector(
+        state => state.userLoginReducer
+    )
+
+    const productDetailsReducer = useSelector(
+        state => state.productDetailsReducer
+    )
+
     const { loading, error, product } = productDetailsReducer
 
-    // create card reducer
-    const createCardReducer = useSelector(state => state.createCardReducer)
-    const { error: cardCreationError, success, loading: cardCreationLoading } = createCardReducer
+    const tokenValidationReducer = useSelector(
+        state => state.checkTokenValidationReducer
+    )
 
-    // login reducer
-    const userLoginReducer = useSelector(state => state.userLoginReducer)
-    const { userInfo } = userLoginReducer
-
-    // saved cards list reducer
-    const savedCardsListReducer = useSelector(state => state.savedCardsListReducer)
-    const { stripeCards } = savedCardsListReducer
+    const { error: tokenError } = tokenValidationReducer
 
     useEffect(() => {
         if (!userInfo) {
-            history.push("/login")
-        } else {
-            dispatch(checkTokenValidation())
-            dispatch(getProductDetails(match.params.id))
-            dispatch(savedCardsList())
-            dispatch({
-                type: CHARGE_CARD_RESET
-            })
+            history.push('/login')
+            return
         }
-    }, [dispatch, match, history, success, userInfo])
 
-    if (userInfo && tokenError === "Request failed with status code 401") {
-        alert("Session expired, please login again.")
-        dispatch(logout())
-        history.push("/login")
-        window.location.reload()
-      }
+        dispatch(checkTokenValidation())
+        dispatch(getProductDetails(match.params.id))
+    }, [dispatch, match.params.id, history, userInfo])
+
+    useEffect(() => {
+        if (userInfo && tokenError === 'Request failed with status code 401') {
+            alert('Session expired. Please login again.')
+            dispatch(logout())
+            history.push('/login')
+        }
+    }, [tokenError, dispatch, history, userInfo])
+
+    const handleAddressId = (id) => {
+        setSelectedAddressId(id || null)
+    }
+
+    const handlePaymentSuccess = (verified) => {
+        history.push('/payment-status/', {
+            detail: {
+                name: product.name,
+                price: product.price
+            },
+            order_id: verified.order_id,
+            amount: verified.amount || lineTotal
+        })
+    }
+
+    if (loading) {
+        return (
+            <Container className="mt-4">
+                <h5>Loading checkout...</h5>
+                <Spinner animation="border" />
+            </Container>
+        )
+    }
+
+    if (error) {
+        return (
+            <Container className="mt-4">
+                <Message variant="danger">{error}</Message>
+                <Link to="/">Back to Home</Link>
+            </Container>
+        )
+    }
+
+    if (!product || !userInfo) {
+        return null
+    }
+
+    if (!validCheckoutQuantity) {
+        return (
+            <Container className="mt-4">
+                <Message variant="danger">
+                    Invalid quantity. Please select a valid quantity.
+                </Message>
+                <Link to={`/product/${product.id}/`}>Back to Product</Link>
+            </Container>
+        )
+    }
+
+    if (Number(product.stock || 0) < checkoutQuantity) {
+        return (
+            <Container className="mt-4">
+                <Message variant="danger">
+                    Only {product.stock} item(s) are available.
+                </Message>
+                <Link to={`/product/${product.id}/`}>Back to Product</Link>
+            </Container>
+        )
+    }
+
+    const lineTotal = Number(product.price || 0) * checkoutQuantity
 
     return (
-        <div>
-            {cardCreationError ? <Message variant='danger'>{cardCreationError}</Message> : ""}
-            {loading
-                &&
-                <span style={{ display: "flex" }}>
-                    <h5>Getting Checkout Info</h5>
-                    <span className="ml-2">
-                        <Spinner animation="border" />
-                    </span>
-                </span>}
-            {!loading && cardCreationLoading ?
-                <span style={{ display: "flex" }}>
-                    <h5>Checking your card</h5>
-                    <span className="ml-2">
-                        <Spinner animation="border" />
-                    </span>
-                </span> : ""}
-            {error ? <Message variant='danger'>{error}</Message> :
-                <Container>
-                    <Row>
-                        <Col xs={6}>
-                            <h3>Checkout Summary</h3>
-                            <Card className="mb-4">
-                                <Card.Body>
-                                    <Container>
-                                        <Row>
-                                            <Col>
-                                                <Image src={product.image} alt="image" height="180" />
-                                            </Col>
-                                            <Col>
-                                                <h5 className="card-title text-capitalize">
-                                                    {product.name}
-                                                </h5>
-                                                <span className="card-text text-success">₹ {product.price}</span>
-                                            </Col>
-                                        </Row>
-                                    </Container>
-                                </Card.Body>
-                            </Card>
+        <Container className="mt-4 mb-5">
+            <Row>
+                <Col md={6}>
+                    <h3>Checkout Summary</h3>
 
-                            <span style={{ display: "flex" }}>
-                                <h3>Billing Address</h3>
-                                <Link
-                                    className="ml-2 mt-2"
-                                    to="/all-addresses/"
-                                >
-                                    Edit/Add Address
-                                </Link>
-                            </span>
-                            <UserAddressComponent handleAddressId={handleAddressId} />
-                        </Col>
-                        <Col xs={6}>
-                            <h3>
-                                Payments Section
-                            </h3>
-                            {success ?
-                                <ChargeCardComponent
-                                    selectedAddressId={selectedAddressId}
-                                    addressSelected={addressSelected}
-                                    product={product}
-                                />
-                                :
-                                <CreateCardComponent
-                                    addressSelected={addressSelected}
-                                    stripeCards={stripeCards} />}
-                        </Col>
-                    </Row>
-                </Container>
-            }
-        </div>
+                    <Card className="mb-4">
+                        <Card.Body>
+                            <Row>
+                                <Col xs={5}>
+                                    <Image
+                                        src={product.image}
+                                        alt={product.name}
+                                        fluid
+                                    />
+                                </Col>
+
+                                <Col xs={7}>
+                                    <h5 className="text-capitalize">
+                                        {product.name}
+                                    </h5>
+
+                                    <h5 className="text-success">
+                                        ₹{Number(product.price).toFixed(2)}
+                                    </h5>
+                                    <p>Quantity: {checkoutQuantity}</p>
+                                    <h5>Total: ₹{lineTotal.toFixed(2)}</h5>
+                                </Col>
+                            </Row>
+                        </Card.Body>
+                    </Card>
+
+                    <div className="d-flex align-items-center mb-2">
+                        <h3>Delivery Address</h3>
+
+                        <Link
+                            className="ml-2"
+                            to="/all-addresses/"
+                        >
+                            Edit / Add Address
+                        </Link>
+                    </div>
+
+                    <UserAddressComponent
+                        handleAddressId={handleAddressId}
+                    />
+                </Col>
+
+                <Col md={6}>
+                    <h3>Secure Payment</h3>
+
+                    <Card className="p-3">
+                        <StripePaymentComponent
+                            product={product}
+                            selectedAddressId={selectedAddressId}
+                            quantity={checkoutQuantity}
+                            onSuccess={handlePaymentSuccess}
+                        />
+                    </Card>
+                </Col>
+            </Row>
+        </Container>
     )
 }
 

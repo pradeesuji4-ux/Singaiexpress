@@ -1,0 +1,366 @@
+
+from decimal import Decimal, InvalidOperation
+
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+
+from rest_framework import generics, permissions, status
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Product
+from .serializers import ProductSerializer
+
+
+# ==================================================
+# PRODUCT PAGINATION
+# ==================================================
+
+class ProductPagination(PageNumberPagination):
+
+    page_size = 10
+
+    page_size_query_param = "page_size"
+
+    max_page_size = 50
+
+
+# ==================================================
+# PRODUCT LIST / SEARCH / FILTER / SORT
+# ==================================================
+
+class ProductView(APIView):
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+
+        products = Product.objects.filter(
+            is_active=True
+        )
+
+        # SEARCH
+        search = request.query_params.get("search")
+
+        if search:
+            products = products.filter(
+                Q(name__icontains=search) |
+                Q(description__icontains=search) |
+                Q(sku__icontains=search)
+            )
+
+        # MINIMUM PRICE
+        min_price = request.query_params.get("min_price")
+
+        if min_price:
+
+            try:
+                min_price = Decimal(min_price)
+
+                if min_price < 0:
+                    return Response(
+                        {
+                            "success": False,
+                            "message": "Minimum price cannot be negative."
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                products = products.filter(
+                    price__gte=min_price
+                )
+
+            except (InvalidOperation, ValueError):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Invalid minimum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # MAXIMUM PRICE
+        max_price = request.query_params.get("max_price")
+
+        if max_price:
+
+            try:
+                max_price = Decimal(max_price)
+
+                if max_price < 0:
+                    return Response(
+                        {
+                            "success": False,
+                            "message": "Maximum price cannot be negative."
+                        },
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+                products = products.filter(
+                    price__lte=max_price
+                )
+
+            except (InvalidOperation, ValueError):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Invalid maximum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # PRICE RANGE VALIDATION
+        if min_price and max_price:
+
+            if Decimal(str(min_price)) > Decimal(str(max_price)):
+                return Response(
+                    {
+                        "success": False,
+                        "message": "Minimum price cannot be greater than maximum price."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+        # STOCK FILTER
+        in_stock = request.query_params.get("in_stock")
+
+        if in_stock == "true":
+
+            products = products.filter(
+                stock__gt=0
+            )
+
+        elif in_stock == "false":
+
+            products = products.filter(
+                stock=0
+            )
+
+        # SORTING
+        sort_by = request.query_params.get(
+            "sort",
+            "-created_at"
+        )
+
+        allowed_sort_fields = [
+            "price",
+            "-price",
+            "name",
+            "-name",
+            "created_at",
+            "-created_at",
+        ]
+
+        if sort_by not in allowed_sort_fields:
+
+            return Response(
+                {
+                    "success": False,
+                    "message": "Invalid sorting option.",
+                    "allowed_sorting": allowed_sort_fields
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        products = products.order_by(sort_by)
+
+        # PAGINATION
+        paginator = ProductPagination()
+
+        paginated_products = paginator.paginate_queryset(
+            products,
+            request,
+            view=self
+        )
+
+        serializer = ProductSerializer(
+            paginated_products,
+            many=True,
+            context={"request": request}
+        )
+
+        return paginator.get_paginated_response(
+            serializer.data
+        )
+
+
+# ==================================================
+# PRODUCT DETAIL
+# ==================================================
+
+class ProductDetailView(APIView):
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk,
+            is_active=True
+        )
+
+        serializer = ProductSerializer(
+            product,
+            context={"request": request}
+        )
+
+        return Response(
+            {
+                "success": True,
+                "product": serializer.data
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# ==================================================
+# CREATE PRODUCT
+# ==================================================
+
+class ProductCreateView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+
+        serializer = ProductSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product created successfully.",
+                    "product": ProductSerializer(
+                        product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_201_CREATED
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# ==================================================
+# UPDATE PRODUCT
+# ==================================================
+
+class ProductEditView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def put(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            updated_product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product updated successfully.",
+                    "product": ProductSerializer(
+                        updated_product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    def patch(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        serializer = ProductSerializer(
+            product,
+            data=request.data,
+            partial=True,
+            context={"request": request}
+        )
+
+        if serializer.is_valid():
+
+            updated_product = serializer.save()
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Product partially updated successfully.",
+                    "product": ProductSerializer(
+                        updated_product,
+                        context={"request": request}
+                    ).data
+                },
+                status=status.HTTP_200_OK
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors
+            },
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+# ==================================================
+# DELETE PRODUCT
+# ==================================================
+
+class ProductDeleteView(APIView):
+
+    permission_classes = [permissions.IsAdminUser]
+
+    def delete(self, request, pk):
+
+        product = get_object_or_404(
+            Product,
+            pk=pk
+        )
+
+        product.delete()
+
+        return Response(
+            {
+                "success": True,
+                "message": "Product deleted successfully."
+            },
+            status=status.HTTP_200_OK
+        )
+

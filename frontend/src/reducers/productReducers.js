@@ -2,6 +2,9 @@ import {
     PRODUCTS_LIST_REQUEST,
     PRODUCTS_LIST_SUCCESS,
     PRODUCTS_LIST_FAIL,
+    STANDARD_PRODUCTS_LIST_REQUEST,
+    STANDARD_PRODUCTS_LIST_SUCCESS,
+    STANDARD_PRODUCTS_LIST_FAIL,
 
     PRODUCT_DETAILS_REQUEST,
     PRODUCT_DETAILS_SUCCESS,
@@ -34,6 +37,31 @@ import {
 // products list
 export const productsListReducer = (state = { products: [] }, action) => {
     switch (action.type) {
+        case STANDARD_PRODUCTS_LIST_REQUEST:
+            return {
+                ...state,
+                standardLoading: true,
+                standardRequestId: action.payload.requestId,
+                standardError: "",
+            }
+        case STANDARD_PRODUCTS_LIST_SUCCESS:
+            if (action.meta?.requestId !== state.standardRequestId) return state
+            return {
+                ...state,
+                standardLoading: false,
+                standardProducts: action.payload.results,
+                standardCount: action.payload.count,
+                standardNext: action.payload.next,
+                standardPrevious: action.payload.previous,
+                standardError: "",
+            }
+        case STANDARD_PRODUCTS_LIST_FAIL:
+            if (action.meta?.requestId !== state.standardRequestId) return state
+            return {
+                ...state,
+                standardLoading: false,
+                standardError: action.payload,
+            }
         case PRODUCTS_LIST_REQUEST:
             return {
                 ...state,

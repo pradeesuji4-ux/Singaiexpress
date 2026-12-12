@@ -1,0 +1,732 @@
+===== PRODUCT ADMIN & CREATE/UPDATE REPORT =====
+
+
+========== backend/product/admin.py ==========
+
+from django.contrib import admin
+from .models import Product, Category
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "slug",
+        "is_active",
+        "sort_order",
+    )
+    list_editable = (
+        "is_active",
+        "sort_order",
+    )
+    list_filter = ("is_active",)
+    search_fields = ("name", "slug")
+    ordering = ("sort_order", "name")
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "category",
+        "price",
+        "stock",
+        "is_active",
+        "created_at",
+    )
+    list_editable = (
+        "price",
+        "stock",
+        "is_active",
+    )
+    list_filter = (
+        "category",
+        "is_active",
+    )
+    search_fields = (
+        "name",
+        "sku",
+        "description",
+    )
+    autocomplete_fields = ("category",)
+    ordering = ("-created_at",)
+    readonly_fields = ("created_at", "updated_at")
+
+
+
+========== frontend/src/pages/ProductCreatePage.js ==========
+
+import React, { useState, useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { Form, Button } from 'react-bootstrap'
+import { createProduct } from '../actions/productActions'
+import { useHistory } from 'react-router'
+import { checkTokenValidation, logout } from '../actions/userActions'
+import { CREATE_PRODUCT_RESET } from '../constants'
+import Message from '../components/Message';
+
+
+const ProductCreatePage = () => {
+
+    let history = useHistory()
+    const dispatch = useDispatch()
+
+    const [name, setName] = useState("")
+    const [description, setDescription] = useState("")
+    const [price, setPrice] = useState("")
+    const [stock, setStock] = useState(false)
+    const [image, setImage] = useState(null)
+
+    // login reducer
+    const userLoginReducer = useSelector(state => state.userLoginReducer)
+    const { userInfo } = userLoginReducer
+
+    // create product reducer
+    const createProductReducer = useSelector(state => state.createProductReducer)
+    const { product, success: productCreationSuccess, error: productCreationError } = createProductReducer
+
+    // check token validation reducer
+    const checkTokenValidationReducer = useSelector(state => state.checkTokenValidationReducer)
+    const { error: tokenError } = checkTokenValidationReducer
+
+    useEffect(() => {
+        if (!userInfo) {
+            history.push("/login")
+        }
+        dispatch(checkTokenValidation())
+    }, [dispatch, userInfo, history])
+
+    const onSubmit = (e) => {
+        e.preventDefault()
+
+        let form_data = new FormData()
+        form_data.append('name', name)
+        form_data.append('description', description)
+        form_data.append('price', price)
+        form_data.append('stock', stock)
+        form_data.append('image', image)
+
+        dispatch(createProduct(form_data))
+    }
+
+    if (productCreationSuccess) {
+        alert("Product successfully created.")
+        history.push(`/product/${product.id}/`)
+        dispatch({
+            type: CREATE_PRODUCT_RESET
+        })
+    }
+
+    if (userInfo && tokenError === "Request failed with status code 401") {
+        alert("Session expired, please login again.")
+        dispatch(logout())
+        history.push("/login")
+        window.location.reload()
+    }
+
+    return (
+        <div>
+            {productCreationError && <Message variant='danger'>{productCreationError.image[0]}</Message>}
+            <span
+                className="d-flex justify-content-center text-info"
+                >
+                <em>New Product</em>
+            </span>
+            <Form onSubmit={onSubmit}>
+
+                <Form.Group controlId='name'>
+                    <Form.Label>
+                        <b>
+                            Product Name
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        autoFocus={true}
+                        type="text"
+                        value={name}
+                        placeholder="product name"
+                        onChange={(e) => setName(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='description'>
+                    <Form.Label>
+                        <b>
+                            Product Description
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        type="text"
+                        value={description}
+                        placeholder="product description"
+                        onChange={(e) => setDescription(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='price'>
+                    <Form.Label>
+                        <b>
+                            Price
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        type="text"
+                        pattern="[0-9]+(\.[0-9]{1,2})?%?"
+                        value={price}
+                        placeholder="199.99"
+                        step="0.01"
+                        maxLength="8"
+                        onChange={(e) => setPrice(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <span style={{ display: "flex" }}>
+                    <label>In Stock</label>
+                    <input
+                        type="checkbox"
+                        value={stock}
+                        className="ml-2 mt-2"
+                        onChange={() => setStock(!stock)}
+                    />
+                </span>
+
+                <Form.Group controlId='image'>
+                    <Form.Label>
+                        <b>
+                            Product Image
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        type="file"
+                        onChange={(e) => setImage(e.target.files[0])}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <Button
+                    type="submit"
+                    variant='success'
+                    className="btn-sm button-focus-css"
+                >
+                    Save Product
+                </Button>
+                <Button
+                    type="submit"
+                    variant='primary'
+                    className="btn-sm ml-2 button-focus-css"
+                    onClick={() => history.push("/")}
+                >
+                    Cancel
+                </Button>
+            </Form>
+        </div>
+    )
+}
+
+export default ProductCreatePage
+
+
+
+========== frontend/src/pages/ProductCreatePage.css ==========
+
+FILE NOT FOUND
+
+
+========== frontend/src/pages/ProductUpdatePage.js ==========
+
+import React, { useState, useEffect } from 'react'
+import { Form, Button } from 'react-bootstrap'
+import { useDispatch, useSelector } from 'react-redux'
+import { useHistory } from 'react-router-dom'
+import { Spinner } from 'react-bootstrap'
+import { getProductDetails, updateProduct } from '../actions/productActions'
+import { checkTokenValidation, logout } from '../actions/userActions'
+import { UPDATE_PRODUCT_RESET } from '../constants'
+import Message from '../components/Message'
+
+
+const ProductUpdatePage = ({ match }) => {
+
+    // product details reducer
+    const productDetailsReducer = useSelector(state => state.productDetailsReducer)
+    const { loading: loadingPageDetails, product } = productDetailsReducer
+
+    // as our errors will be displayed at the top of the webpage
+    const scrollToTop = () => {
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+
+    const [name, setName] = useState("")
+    const [description, setDescription] = useState("")
+    const [price, setPrice] = useState("")
+    const [stock, setStock] = useState(product.stock)
+    const [image, setImage] = useState("")
+
+    let history = useHistory()
+    const dispatch = useDispatch()
+
+    const [newImage, setNewImage] = useState(false)
+
+    // login reducer
+    const userLoginReducer = useSelector(state => state.userLoginReducer)
+    const { userInfo } = userLoginReducer
+
+    // product details reducer
+    const updateProductReducer = useSelector(state => state.updateProductReducer)
+    const {
+        success: productUpdationSuccess,
+        loading: loadingProductUpdations,
+        error: productUpdationError
+    } = updateProductReducer
+
+    // check token validation reducer
+    const checkTokenValidationReducer = useSelector(state => state.checkTokenValidationReducer)
+    const { error: tokenError } = checkTokenValidationReducer
+    
+    // get product details
+    useEffect(() => {
+        if (!userInfo || !userInfo.admin) {
+            history.push("/login")
+        }
+        dispatch(checkTokenValidation())
+        dispatch(getProductDetails(match.params.id))
+    }, [dispatch, userInfo, history, match])
+
+    const onSubmit = (e) => {
+        e.preventDefault()
+        const productId = product.id
+        let form_data = new FormData()
+        form_data.append('name', name)
+        form_data.append('description', description)
+        form_data.append('price', price)
+        form_data.append('stock', stock)
+        form_data.append('image', image)
+
+        dispatch(updateProduct(productId, form_data))
+    }
+
+    if (productUpdationSuccess) {
+        alert("Product successfully updated.")
+        dispatch({
+            type: UPDATE_PRODUCT_RESET
+        })
+        history.push(`/product/${product.id}`)
+    }
+
+
+    if (userInfo && tokenError === "Request failed with status code 401") {
+        alert("Session expired, please login again.")
+        dispatch(logout())
+        history.push("/login")
+        window.location.reload()
+    }
+
+    return (
+        <div>
+            <span
+                className="d-flex justify-content-center text-info"
+            >
+                <em>Edit Product</em>
+            </span>
+            {productUpdationError ? (
+                <div>
+                    {scrollToTop()}
+                    <Message variant='danger'>{productUpdationError.image[0]}</Message>
+                </div>
+            ) : ""}
+            {loadingPageDetails && <span style={{ display: "flex" }}>
+                <h5>Getting Product Details</h5>
+                <span className="ml-2">
+                    <Spinner animation="border" />
+                </span>
+            </span>}
+            {loadingProductUpdations ? <span style={{ display: "flex" }}>
+                <h5>Updating Product</h5>
+                <span className="ml-2">
+                    <Spinner animation="border" />
+                </span>
+            </span> : ""}
+            <Form onSubmit={onSubmit}>
+
+                <Form.Group controlId='image'>
+                    <Form.Label>
+                        <b>
+                            Product Image
+                        </b>
+                    </Form.Label>
+                    <p>
+                        <img src={product.image} alt={product.name} height="200" />
+                    </p>
+
+                    {newImage ?
+                        <div>
+                            <Form.Control
+                                type="file"
+                                onChange={(e) => setImage(e.target.files[0])}
+                            >
+                            </Form.Control>
+
+                            <span
+                                onClick={() => {
+                                    setNewImage(!newImage)
+                                    setImage("")
+                                    dispatch({
+                                        type: UPDATE_PRODUCT_RESET
+                                    })
+                                }}
+                                className="btn btn-primary btn-sm mt-2"
+                            >
+                                Cancel
+                            </span>
+                        </div>
+                        :
+                        <p>
+                            <span
+                                onClick={() => setNewImage(!newImage)}
+                                className="btn btn-success btn-sm"
+                            >
+                                choose different image
+                            </span>
+                        </p>
+                    }
+                </Form.Group>
+
+                <Form.Group controlId='name'>
+                    <Form.Label>
+                        <b>
+                            Product Name
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        autoFocus={true}
+                        type="text"
+                        defaultValue={product.name}
+                        placeholder="product name"
+                        onChange={(e) => setName(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='description'>
+                    <Form.Label>
+                        <b>
+                            Product Description
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        type="text"
+                        defaultValue={product.description}
+                        placeholder="product description"
+                        onChange={(e) => setDescription(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='price'>
+                    <Form.Label>
+                        <b>
+                            Price
+                        </b>
+                    </Form.Label>
+                    <Form.Control
+                        type="text"
+                        pattern="[0-9]+(\.[0-9]{1,2})?%?"
+                        defaultValue={product.price}
+                        placeholder="199.99"
+                        step="0.01"
+                        maxLength="8"
+                        onChange={(e) => setPrice(e.target.value)}
+                    >
+                    </Form.Control>
+                </Form.Group>
+
+                <span style={{ display: "flex" }}>
+                    <label>In Stock</label>
+                    <input
+                        type="checkbox"
+                        defaultChecked={product.stock}
+                        className="ml-2 mt-2"
+                        onChange={() => setStock(!stock)}
+                    />
+                </span>
+
+                <Button
+                    type="submit"
+                    variant='success'
+                    className="btn-sm button-focus-css mb-4"
+                >
+                    Save Changes
+                </Button>
+                <Button
+                    onClick={() => history.push(`/product/${product.id}`)}
+                    variant='primary'
+                    className="btn-sm ml-2 button-focus-css mb-4"
+                >
+                    Cancel
+                </Button>
+            </Form>
+        </div>
+    )
+}
+
+export default ProductUpdatePage
+
+
+
+========== frontend/src/actions/productActions.js ==========
+
+import {
+    PRODUCTS_LIST_REQUEST,
+    PRODUCTS_LIST_SUCCESS,
+    PRODUCTS_LIST_FAIL,
+
+    PRODUCT_DETAILS_REQUEST,
+    PRODUCT_DETAILS_SUCCESS,
+    PRODUCT_DETAILS_FAIL,
+
+    CREATE_PRODUCT_REQUEST,
+    CREATE_PRODUCT_SUCCESS,
+    CREATE_PRODUCT_FAIL,
+
+    DELETE_PRODUCT_REQUEST,
+    DELETE_PRODUCT_SUCCESS,
+    DELETE_PRODUCT_FAIL,
+
+    UPDATE_PRODUCT_REQUEST,
+    UPDATE_PRODUCT_SUCCESS,
+    UPDATE_PRODUCT_FAIL,
+
+    CHANGE_DELIVERY_STATUS_REQUEST,
+    CHANGE_DELIVERY_STATUS_SUCCESS,
+    CHANGE_DELIVERY_STATUS_FAIL,
+
+} from '../constants/index'
+
+import axios from 'axios'
+
+
+// products list
+export const getProductsList = () => async (dispatch) => {
+    try {
+        dispatch({
+            type: PRODUCTS_LIST_REQUEST
+        })
+
+        const { data } = await axios.get("/api/products/")
+
+        const productData = Array.isArray(data)
+            ? data
+            : Array.isArray(data.results)
+                ? data.results
+                : []
+
+        dispatch({
+            type: PRODUCTS_LIST_SUCCESS,
+            payload: productData
+        })
+
+    } catch (error) {
+        dispatch({
+            type: PRODUCTS_LIST_FAIL,
+            payload:
+                error.response?.data?.detail ||
+                error.message ||
+                "Failed to load products"
+        })
+    }
+}
+
+
+export const getProductDetails = (id) => async (dispatch) => {
+    try {
+        dispatch({
+            type: PRODUCT_DETAILS_REQUEST
+        })
+
+        const { data } = await axios.get(`/api/product/${id}/`)
+
+        dispatch({
+            type: PRODUCT_DETAILS_SUCCESS,
+            payload: data.product
+        })
+
+    } catch (error) {
+        dispatch({
+            type: PRODUCT_DETAILS_FAIL,
+            payload:
+                error.response?.data?.detail ||
+                error.message ||
+                "Failed to load product"
+        })
+    }
+}
+
+
+// create product
+export const createProduct = (product) => async (dispatch, getState) => {
+
+    try {
+        dispatch({
+            type: CREATE_PRODUCT_REQUEST
+        })
+
+        // login reducer
+        const {
+            userLoginReducer: { userInfo },
+        } = getState()
+
+        const config = {
+            headers: {
+                "Content-Type": "multipart/form-data",
+                Authorization: `Bearer ${userInfo.token}`
+            }
+        }
+
+        // api call
+        const { data } = await axios.post(
+            "/api/product-create/",
+            product,
+            config
+        )
+
+        dispatch({
+            type: CREATE_PRODUCT_SUCCESS,
+            payload: data
+        })
+    } catch (error) {
+        dispatch({
+            type: CREATE_PRODUCT_FAIL,
+            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+        })
+    }
+}
+
+// delete product
+export const deleteProduct = (id) => async (dispatch, getState) => {
+    try {
+        dispatch({
+            type: DELETE_PRODUCT_REQUEST
+        })
+
+        // login reducer
+        const {
+            userLoginReducer: { userInfo },
+        } = getState()
+
+        const config = {
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${userInfo.token}`
+            }
+        }
+
+        // api call
+        const { data } = await axios.delete(
+            `/api/product-delete/${id}/`,
+            config
+        )
+
+        dispatch({
+            type: DELETE_PRODUCT_SUCCESS,
+            payload: data
+        })
+
+    } catch (error) {
+        dispatch({
+            type: DELETE_PRODUCT_FAIL,
+            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+        })
+    }
+}
+
+// update product
+export const updateProduct = (id, product) => async (dispatch, getState) => {
+
+    try {
+        dispatch({
+            type: UPDATE_PRODUCT_REQUEST
+        })
+
+        // login reducer
+        const {
+            userLoginReducer: { userInfo },
+        } = getState()
+
+        const config = {
+            headers: {
+                "Content-Type": "multipart/form-data",
+                Authorization: `Bearer ${userInfo.token}`
+            }
+        }
+
+        // api call
+        const { data } = await axios.put(
+            `/api/product-update/${id}/`,
+            product,
+            config
+        )
+
+        dispatch({
+            type: UPDATE_PRODUCT_SUCCESS,
+            payload: data
+        })
+
+    } catch (error) {
+        dispatch({
+            type: UPDATE_PRODUCT_FAIL,
+            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+        })
+    }
+}
+
+
+// change ordered product delivery status
+export const changeDeliveryStatus = (id, product) => async (dispatch, getState) => {
+
+    try {
+        dispatch({
+            type: CHANGE_DELIVERY_STATUS_REQUEST
+        })
+
+        // login reducer
+        const {
+            userLoginReducer: { userInfo },
+        } = getState()
+
+        const config = {
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${userInfo.token}`
+            }
+        }
+
+        // api call
+        const { data } = await axios.put(
+            `/account/change-order-status/${id}/`,
+            product,
+            config
+        )
+
+        dispatch({
+            type: CHANGE_DELIVERY_STATUS_SUCCESS,
+            payload: data
+        })
+
+    } catch (error) {
+        dispatch({
+            type: CHANGE_DELIVERY_STATUS_FAIL,
+            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+        })
+    }
+}

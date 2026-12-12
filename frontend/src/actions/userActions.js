@@ -3,6 +3,7 @@ import {
     USER_LOGIN_SUCCESS,
     USER_LOGIN_FAIL,
     USER_LOGOUT,
+    WISHLIST_RESET,
 
     CARD_CREATE_RESET,
 
@@ -55,7 +56,7 @@ import {
 import axios from 'axios'
 
 // Login
-export const login = (username, password) => async (dispatch) => {
+export const login = (email, password) => async (dispatch) => {
     try {
         dispatch({
             type: USER_LOGIN_REQUEST
@@ -69,7 +70,7 @@ export const login = (username, password) => async (dispatch) => {
 
         const { data } = await axios.post(
             '/account/login/',
-            { 'username': username, 'password': password },
+            { 'username': email, 'password': password },
             config
         )
 
@@ -84,7 +85,7 @@ export const login = (username, password) => async (dispatch) => {
     } catch (error) {
         dispatch({
             type: USER_LOGIN_FAIL,
-            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+            payload: error.response && error.response.data ? JSON.stringify(error.response.data) : error.message
         })
     }
 }
@@ -94,6 +95,9 @@ export const logout = () => (dispatch) => {
     localStorage.removeItem('userInfo')
     dispatch({
         type: USER_LOGOUT
+    })
+    dispatch({
+        type: WISHLIST_RESET
     })
     dispatch({
         type: CARD_CREATE_RESET
@@ -131,7 +135,7 @@ export const register = (username, email, password) => async (dispatch) => {
     catch (error) {
         dispatch({
             type: USER_REGISTER_FAIL,
-            payload: error.response && error.response.data.detail ? error.response.data.detail : error.message
+            payload: error.response && error.response.data ? JSON.stringify(error.response.data) : error.message
         })
     }
 }
@@ -248,7 +252,9 @@ export const userUpdateDetails = (userData) => async (dispatch, getState) => {
     } catch (error) {
         dispatch({
             type: UPDATE_USER_DETAILS_FAIL,
-            payload: error.response && error.response.data.details ? error.response.data.details : error.message
+            payload: error.response
+                ? error.response.data
+                : error.message
         })
     }
 }
@@ -275,12 +281,14 @@ export const userAccountDelete = (userData) => async (dispatch, getState) => {
         }
 
         // call api
-        const { data } = await axios.post(
+        const { data } = await axios.delete(
             `/account/user_delete/${userData.id}/`,
             {
-                "password": userData.password
-            },
-            config
+                ...config,
+                data: {
+                    password: userData.password
+                }
+            }
         )
 
         dispatch({
@@ -289,9 +297,13 @@ export const userAccountDelete = (userData) => async (dispatch, getState) => {
         })
 
     } catch (error) {
+        const errorData = error.response?.data
+
         dispatch({
             type: DELETE_USER_ACCOUNT_FAIL,
-            payload: error.response && error.response.data.details ? error.response.data.details : error.message
+            payload: errorData
+                ? (errorData.detail || errorData.password || JSON.stringify(errorData))
+                : error.message
         })
     }
 }
@@ -522,6 +534,76 @@ export const getAllOrders = () => async (dispatch, getState) => {
         dispatch({
             type: GET_ALL_ORDERS_FAIL,
             payload: error.response && error.response.data.details ? error.response.data.details : error.message
+        })
+    }
+}
+
+
+// Get logged-in customer's orders
+export const getMyOrders = () => async (dispatch, getState) => {
+    try {
+        dispatch({ type: GET_ALL_ORDERS_REQUEST })
+
+        const { userLoginReducer: { userInfo } } = getState()
+
+        const config = {
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${userInfo.token}`
+            }
+        }
+
+        const { data } = await axios.get(
+            `/account/my-orders/`,
+            config
+        )
+
+        dispatch({
+            type: GET_ALL_ORDERS_SUCCESS,
+            payload: data
+        })
+    } catch (error) {
+        dispatch({
+            type: GET_ALL_ORDERS_FAIL,
+            payload: error.response?.data?.detail ||
+                     error.response?.data?.details ||
+                     error.message
+        })
+    }
+}
+
+// Google Login
+export const googleLogin = (credential) => async (dispatch) => {
+    try {
+        dispatch({
+            type: USER_LOGIN_REQUEST
+        })
+
+        const config = {
+            headers: {
+                'Content-type': 'application/json'
+            }
+        }
+
+        const { data } = await axios.post(
+            '/account/google-login/',
+            { credential },
+            config
+        )
+
+        dispatch({
+            type: USER_LOGIN_SUCCESS,
+            payload: data
+        })
+
+        localStorage.setItem('userInfo', JSON.stringify(data))
+
+    } catch (error) {
+        dispatch({
+            type: USER_LOGIN_FAIL,
+            payload: error.response && error.response.data
+                ? JSON.stringify(error.response.data)
+                : error.message
         })
     }
 }

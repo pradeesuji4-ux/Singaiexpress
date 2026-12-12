@@ -1,3 +1,5 @@
+import { wishlistReducer } from "./wishlistReducers";
+import { cartReducer } from "./cartReducers";
 import { combineReducers } from "redux";
 import {
     productsListReducer,
@@ -32,6 +34,8 @@ import {
 } from "./userReducers";
 
 const allReducers = combineReducers({
+    wishlistReducer,
+    cartReducer,
     productsListReducer,
     productDetailsReducer,
     createProductReducer,

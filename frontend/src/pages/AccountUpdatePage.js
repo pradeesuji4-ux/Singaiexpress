@@ -34,7 +34,7 @@ function AccountUpdatePage() {
 
     // user update details reducer
     const userDetailsUpdateReducer = useSelector(state => state.userDetailsUpdateReducer)
-    const { success } = userDetailsUpdateReducer
+    const { success, error } = userDetailsUpdateReducer
 
     useEffect(() => {
         if (!userInfo) {
@@ -95,6 +95,12 @@ function AccountUpdatePage() {
                                 <em>Update User Details</em>
                             </span>
                             {loading && <Spinner animation="border" />}
+                            {error && (
+                                <Message variant='danger'>
+                                    {typeof error === 'string' ? error : JSON.stringify(error)}
+                                </Message>
+                            )}
+
                             <Form onSubmit={onSubmit}>
 
                                 <Form.Group controlId='username'>

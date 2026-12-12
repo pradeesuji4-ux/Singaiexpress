@@ -7,6 +7,7 @@ import { getProductDetails, updateProduct } from '../actions/productActions'
 import { checkTokenValidation, logout } from '../actions/userActions'
 import { UPDATE_PRODUCT_RESET } from '../constants'
 import Message from '../components/Message'
+import { canManageProducts } from '../utils/permissions'
 
 
 const ProductUpdatePage = ({ match }) => {
@@ -27,8 +28,9 @@ const ProductUpdatePage = ({ match }) => {
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
     const [price, setPrice] = useState("")
-    const [stock, setStock] = useState(product.stock)
+    const [stock, setStock] = useState("0")
     const [image, setImage] = useState("")
+    const [businessType, setBusinessType] = useState("standard")
 
     let history = useHistory()
     const dispatch = useDispatch()
@@ -51,11 +53,31 @@ const ProductUpdatePage = ({ match }) => {
     const checkTokenValidationReducer = useSelector(state => state.checkTokenValidationReducer)
     const { error: tokenError } = checkTokenValidationReducer
     
+    // Load business type when product details are available
+    useEffect(() => {
+        if (product) {
+            if (product.business_type) {
+                setBusinessType(product.business_type)
+            }
+            setName(product.name || "")
+            setDescription(product.description || "")
+            setPrice(String(product.price ?? ""))
+            setStock(String(product.stock ?? 0))
+        }
+    }, [product])
+
     // get product details
     useEffect(() => {
-        if (!userInfo || !userInfo.admin) {
-            history.push("/login")
+        if (!userInfo) {
+            history.replace("/login")
+            return
         }
+
+        if (!canManageProducts(userInfo)) {
+            history.replace("/home")
+            return
+        }
+
         dispatch(checkTokenValidation())
         dispatch(getProductDetails(match.params.id))
     }, [dispatch, userInfo, history, match])
@@ -67,8 +89,11 @@ const ProductUpdatePage = ({ match }) => {
         form_data.append('name', name)
         form_data.append('description', description)
         form_data.append('price', price)
-        form_data.append('stock', stock)
-        form_data.append('image', image)
+        form_data.append('business_type', businessType)
+        form_data.append('stock', Number(stock))
+        if (image) {
+            form_data.append('image', image)
+        }
 
         dispatch(updateProduct(productId, form_data))
     }
@@ -99,22 +124,25 @@ const ProductUpdatePage = ({ match }) => {
             {productUpdationError ? (
                 <div>
                     {scrollToTop()}
-                    <Message variant='danger'>{productUpdationError.image[0]}</Message>
+                    <Message variant='danger'>{typeof productUpdationError === 'string' ? productUpdationError : (productUpdationError.image?.[0] || productUpdationError.detail || 'Product update failed.')}</Message>
                 </div>
             ) : ""}
-            {loadingPageDetails && <span style={{ display: "flex" }}>
-                <h5>Getting Product Details</h5>
-                <span className="ml-2">
-                    <Spinner animation="border" />
+            {(loadingPageDetails || !product || !product.id) ? (
+                <span style={{ display: "flex" }}>
+                    <h5>Getting Product Details</h5>
+                    <span className="ml-2">
+                        <Spinner animation="border" />
+                    </span>
                 </span>
-            </span>}
-            {loadingProductUpdations ? <span style={{ display: "flex" }}>
-                <h5>Updating Product</h5>
-                <span className="ml-2">
-                    <Spinner animation="border" />
-                </span>
-            </span> : ""}
-            <Form onSubmit={onSubmit}>
+            ) : (
+                <>
+                    {loadingProductUpdations && <span style={{ display: "flex" }}>
+                        <h5>Updating Product</h5>
+                        <span className="ml-2">
+                            <Spinner animation="border" />
+                        </span>
+                    </span>}
+                    <Form onSubmit={onSubmit}>
 
                 <Form.Group controlId='image'>
                     <Form.Label>
@@ -168,7 +196,7 @@ const ProductUpdatePage = ({ match }) => {
                     <Form.Control
                         autoFocus={true}
                         type="text"
-                        defaultValue={product.name}
+                        value={name}
                         placeholder="product name"
                         onChange={(e) => setName(e.target.value)}
                     >
@@ -183,7 +211,7 @@ const ProductUpdatePage = ({ match }) => {
                     </Form.Label>
                     <Form.Control
                         type="text"
-                        defaultValue={product.description}
+                        value={description}
                         placeholder="product description"
                         onChange={(e) => setDescription(e.target.value)}
                     >
@@ -199,7 +227,7 @@ const ProductUpdatePage = ({ match }) => {
                     <Form.Control
                         type="text"
                         pattern="[0-9]+(\.[0-9]{1,2})?%?"
-                        defaultValue={product.price}
+                        value={price}
                         placeholder="199.99"
                         step="0.01"
                         maxLength="8"
@@ -208,15 +236,37 @@ const ProductUpdatePage = ({ match }) => {
                     </Form.Control>
                 </Form.Group>
 
-                <span style={{ display: "flex" }}>
-                    <label>In Stock</label>
-                    <input
-                        type="checkbox"
-                        defaultChecked={product.stock}
-                        className="ml-2 mt-2"
-                        onChange={() => setStock(!stock)}
+                {/* Business Type */}
+                <Form.Group controlId='businessTypeDropdown'>
+                    <Form.Label>
+                        <b>Business</b>
+                    </Form.Label>
+                    <Form.Control
+                        as="select"
+                        required
+                        value={businessType}
+                        onChange={(e) => setBusinessType(e.target.value)}
+                    >
+                        <option value="standard">Standard Store (24 Hours)</option>
+                        <option value="daily_needs">Daily Needs Express (10 AM - 8 PM)</option>
+                        <option value="nightbite">NightBite (5 PM - 10 PM)</option>
+                    </Form.Control>
+                </Form.Group>
+
+                <Form.Group controlId='stock'>
+                    <Form.Label>
+                        <b>Stock Quantity</b>
+                    </Form.Label>
+                    <Form.Control
+                        required
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={stock}
+                        placeholder="Enter stock quantity"
+                        onChange={(e) => setStock(e.target.value)}
                     />
-                </span>
+                </Form.Group>
 
                 <Button
                     type="submit"
@@ -232,7 +282,9 @@ const ProductUpdatePage = ({ match }) => {
                 >
                     Cancel
                 </Button>
-            </Form>
+                    </Form>
+                </>
+            )}
         </div>
     )
 }

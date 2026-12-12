@@ -1,40 +1,7 @@
+__pycache__/
+*.env
 venv/
-.venv/
-__pycache__/
-*.pyc
-.env
-.env.*
-!.env.example
-node_modules/
-build/
+db.sqlite3
 *.sqlite3
-
-# Local database
-backend/db.sqlite3
-
-# Temporary editor files
-*.swp
-*.swo
-
-# Environment secrets
-.env
-.env.*
-!.env.example
-
-# Django
-backend/db.sqlite3
-backend/db_backup*.sqlite3
-backend/*_backup.py
-backend/settings_backup.py
-backend/requirements_backup.txt
-backend/venv/
-backend/staticfiles/
-__pycache__/
-*.pyc
-
-# Node
-frontend/node_modules/
-
-# Temporary files
-*.swp
-*.swo
+staticfiles/
+node_modules/

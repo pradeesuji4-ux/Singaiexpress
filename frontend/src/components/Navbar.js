@@ -5,6 +5,7 @@ import { LinkContainer } from 'react-router-bootstrap'
 import { logout } from '../actions/userActions'
 import { useHistory } from "react-router-dom";
 import SearchBarForProducts from './SearchBarForProducts'
+import { canManageProducts } from '../utils/permissions'
 
 
 function NavBar() {
@@ -15,6 +16,14 @@ function NavBar() {
     // login reducer
     const userLoginReducer = useSelector(state => state.userLoginReducer)
     const { userInfo } = userLoginReducer
+    const wishlistReducer = useSelector(state => state.wishlistReducer)
+    const wishlistCount = wishlistReducer?.products?.length || 0
+    const cartReducer = useSelector(state => state.cartReducer)
+    const cartCount = cartReducer?.cartItems?.reduce(
+        (total, item) => total + Number(item.qty || 0), 0
+    ) || 0
+
+
 
     // logout
     const logoutHandler = () => {
@@ -41,7 +50,7 @@ function NavBar() {
 
                             {/* New Product (Admins Only) */}
 
-                            {userInfo && userInfo.admin ?
+                            {canManageProducts(userInfo) ?
                                 <LinkContainer to="/new-product/">
                                     <Nav.Link >Add Product</Nav.Link>
                                 </LinkContainer>
@@ -54,7 +63,21 @@ function NavBar() {
 
                         </Nav>
 
-                        {/* login-logout condition here */}
+                        <LinkContainer to="/cart/">
+                                <Nav.Link>
+                                    <i className="fas fa-shopping-cart"></i>
+                                    {" "}Cart ({cartCount})
+                                </Nav.Link>
+                            </LinkContainer>
+
+                            <LinkContainer to="/wishlist/">
+                                <Nav.Link>
+                                    <i className="fas fa-heart" style={{ color: '#ff4d6d' }}></i>
+                                    {" "}Wishlist ({wishlistCount})
+                                </Nav.Link>
+                            </LinkContainer>
+
+                            {/* login-logout condition here */}
 
                         {userInfo ?
                             <div>

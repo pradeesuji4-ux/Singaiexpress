@@ -1,0 +1,317 @@
+
+/* SHOPVERSE RESPONSIVE LOGIN */
+
+.shop-login-page {
+  min-height: 100vh !important;
+  width: 100% !important;
+  background: #080b16 !important;
+  color: white !important;
+  overflow-x: hidden !important;
+}
+
+.shop-login-layout {
+  width: 100% !important;
+  min-height: 100vh !important;
+  padding: 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+
+.shop-login-card {
+  width: 100% !important;
+  max-width: 1100px !important;
+  min-height: 650px !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  background: #111626 !important;
+  border: 1px solid rgba(255,255,255,0.10) !important;
+  border-radius: 28px !important;
+  overflow: hidden !important;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.4) !important;
+}
+
+/* LEFT IMAGE SECTION */
+
+.shop-login-hero {
+  position: relative !important;
+  min-height: 650px !important;
+  overflow: hidden !important;
+  color: white !important;
+}
+
+.shop-login-hero img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+.shop-login-hero h1,
+.shop-login-hero h2,
+.shop-login-hero p {
+  color: white !important;
+}
+
+.shop-login-hero h2 {
+  font-size: clamp(36px, 4vw, 58px) !important;
+  line-height: 1.15 !important;
+}
+
+.shop-login-hero p {
+  font-size: 16px !important;
+  line-height: 1.8 !important;
+}
+
+/* LOGIN SECTION */
+
+.shop-login-panel {
+  min-width: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 48px !important;
+  box-sizing: border-box !important;
+  background: #111626 !important;
+}
+
+.shop-login-panel > div {
+  width: 100% !important;
+  max-width: 430px !important;
+}
+
+.shop-login-panel h2 {
+  color: white !important;
+  font-size: clamp(28px, 3vw, 40px) !important;
+  line-height: 1.2 !important;
+}
+
+.shop-login-panel p {
+  line-height: 1.6 !important;
+}
+
+/* INPUT FIELDS */
+
+.shop-login-panel input {
+  width: 100% !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  box-sizing: border-box !important;
+  background: #1b2031 !important;
+  color: white !important;
+  border: 1px solid #343b52 !important;
+  border-radius: 12px !important;
+  font-size: 16px !important;
+  padding: 12px 48px !important;
+  outline: none !important;
+}
+
+.shop-login-panel input::placeholder {
+  color: #9299aa !important;
+  opacity: 1 !important;
+}
+
+.shop-login-panel input:focus {
+  border-color: #8b5cf6 !important;
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.18) !important;
+}
+
+/* SIGN IN BUTTON */
+
+.shop-login-panel button[type="submit"] {
+  width: 100% !important;
+  min-height: 55px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  background: linear-gradient(
+    100deg,
+    #7c3aed,
+    #a855f7,
+    #ff6b35
+  ) !important;
+  color: white !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 10px 30px rgba(124,58,237,0.2) !important;
+}
+
+/* GOOGLE LOGIN */
+
+.shop-login-panel iframe {
+  max-width: 100% !important;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+
+  .shop-login-layout {
+    padding: 16px !important;
+  }
+
+  .shop-login-card {
+    max-width: 600px !important;
+    grid-template-columns: 1fr !important;
+    min-height: auto !important;
+  }
+
+  .shop-login-hero {
+    min-height: 250px !important;
+    height: 250px !important;
+  }
+
+  .shop-login-panel {
+    padding: 36px 28px !important;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+  .shop-login-page {
+    min-height: 100dvh !important;
+  }
+
+  .shop-login-layout {
+    min-height: 100dvh !important;
+    padding: 12px !important;
+    align-items: flex-start !important;
+  }
+
+  .shop-login-card {
+    width: 100% !important;
+    max-width: 460px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: auto !important;
+    border-radius: 20px !important;
+  }
+
+  .shop-login-hero {
+    height: 190px !important;
+    min-height: 190px !important;
+    max-height: 190px !important;
+  }
+
+  .shop-login-panel {
+    width: 100% !important;
+    padding: 26px 20px 30px !important;
+  }
+
+  .shop-login-panel h2 {
+    font-size: 28px !important;
+  }
+
+  .shop-login-panel input {
+    height: 54px !important;
+    min-height: 54px !important;
+    font-size: 16px !important;
+  }
+
+  .shop-login-panel button[type="submit"] {
+    height: 54px !important;
+    min-height: 54px !important;
+  }
+
+  .shop-login-panel form {
+    width: 100% !important;
+  }
+
+  .shop-login-panel p {
+    font-size: 14px !important;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+
+  .shop-login-layout {
+    padding: 8px !important;
+  }
+
+  .shop-login-hero {
+    height: 160px !important;
+    min-height: 160px !important;
+  }
+
+  .shop-login-panel {
+    padding: 22px 14px !important;
+  }
+
+  .shop-login-panel h2 {
+    font-size: 25px !important;
+  }
+}
+
+/* FULL SCREEN LOGIN ONLY - NO SIDE IMAGE */
+.login-fullscreen,
+.login-fullscreen > div {
+  width: 100% !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #080b14 !important;
+}
+
+/* Hide shop image / left section */
+.login-fullscreen .grid > div:first-child {
+  display: none !important;
+}
+
+/* Make login layout single column */
+.login-fullscreen .grid {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+}
+
+/* Remove old card sizing */
+.login-fullscreen .max-w-7xl {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 100dvh !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #080b14 !important;
+}
+
+/* Login content center */
+.login-fullscreen .grid > div:last-child {
+  width: 100% !important;
+  min-height: 100dvh !important;
+  padding: 24px !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: #080b14 !important;
+}
+
+/* Login form width */
+.login-fullscreen .grid > div:last-child > div {
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: auto !important;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .login-fullscreen .grid > div:last-child {
+    padding: 22px !important;
+    min-height: 100dvh !important;
+  }
+}
+
+/* Tablet and desktop */
+@media (min-width: 601px) {
+  .login-fullscreen .grid > div:last-child {
+    padding: 40px !important;
+  }
+}
+

@@ -2,6 +2,9 @@ import {
     PRODUCTS_LIST_REQUEST,
     PRODUCTS_LIST_SUCCESS,
     PRODUCTS_LIST_FAIL,
+    STANDARD_PRODUCTS_LIST_REQUEST,
+    STANDARD_PRODUCTS_LIST_SUCCESS,
+    STANDARD_PRODUCTS_LIST_FAIL,
 
     PRODUCT_DETAILS_REQUEST,
     PRODUCT_DETAILS_SUCCESS,
@@ -29,46 +32,112 @@ import axios from 'axios'
 
 
 // products list
-export const getProductsList = () => async (dispatch) => {
+export const getProductsList = (businessType = null) => async (dispatch) => {
     try {
         dispatch({
             type: PRODUCTS_LIST_REQUEST
         })
 
-        // call api
-        const { data } = await axios.get("/api/products/")
+        const endpoint = businessType
+            ? `/api/products/?business_type=${encodeURIComponent(businessType)}`
+            : "/api/products/"
+
+        const { data } = await axios.get(endpoint)
+
+        const productData = Array.isArray(data)
+            ? data
+            : Array.isArray(data.results)
+                ? data.results
+                : []
 
         dispatch({
             type: PRODUCTS_LIST_SUCCESS,
-            payload: data
+            payload: productData
         })
+
     } catch (error) {
         dispatch({
             type: PRODUCTS_LIST_FAIL,
-            payload: error.message
+            payload:
+                error.response?.data?.detail ||
+                error.message ||
+                "Failed to load products"
         })
     }
 }
 
 
-// product details
+// Standard Store: server-side search, filters, sorting and pagination
+let standardRequestSequence = 0
+
+export const getStandardProductsList = (filters = {}) => async (dispatch) => {
+    const requestId = ++standardRequestSequence
+    try {
+        dispatch({
+            type: STANDARD_PRODUCTS_LIST_REQUEST,
+            payload: { requestId }
+        })
+
+        const params = new URLSearchParams()
+        params.set("business_type", "standard")
+        params.set("page_size", "8")
+        params.set("page", String(filters.page || 1))
+        params.set("sort", filters.sort || "-created_at")
+
+        if (filters.search) params.set("search", filters.search)
+        if (filters.category && filters.category !== "all") {
+            params.set("category", filters.category)
+        }
+        if (filters.min_price != null && filters.min_price !== "") params.set("min_price", filters.min_price)
+        if (filters.max_price != null && filters.max_price !== "") params.set("max_price", filters.max_price)
+        if (filters.in_stock) params.set("in_stock", "true")
+
+        const { data } = await axios.get(`/api/products/?${params.toString()}`)
+
+        dispatch({
+            type: STANDARD_PRODUCTS_LIST_SUCCESS,
+            meta: { requestId },
+            payload: {
+                results: Array.isArray(data.results) ? data.results : [],
+                count: Number(data.count || 0),
+                next: data.next || null,
+                previous: data.previous || null
+            }
+        })
+    } catch (error) {
+        dispatch({
+            type: STANDARD_PRODUCTS_LIST_FAIL,
+            meta: { requestId },
+            payload:
+                error.response?.data?.message ||
+                error.response?.data?.detail ||
+                error.message ||
+                "Failed to load Standard Store products"
+        })
+    }
+}
+
+
 export const getProductDetails = (id) => async (dispatch) => {
     try {
         dispatch({
             type: PRODUCT_DETAILS_REQUEST
         })
 
-        // call api
         const { data } = await axios.get(`/api/product/${id}/`)
 
         dispatch({
             type: PRODUCT_DETAILS_SUCCESS,
-            payload: data
+            payload: data.product
         })
+
     } catch (error) {
         dispatch({
             type: PRODUCT_DETAILS_FAIL,
-            payload: error.message
+            payload:
+                error.response?.data?.detail ||
+                error.message ||
+                "Failed to load product"
         })
     }
 }

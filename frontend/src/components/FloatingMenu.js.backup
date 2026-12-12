@@ -1,0 +1,95 @@
+import React, { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useHistory, Link } from 'react-router-dom'
+import { logout } from '../actions/userActions'
+import './FloatingMenu.css'
+
+function FloatingMenu() {
+    const [open, setOpen] = useState(false)
+    const dispatch = useDispatch()
+    const history = useHistory()
+
+    const userLoginReducer = useSelector(state => state.userLoginReducer)
+    const { userInfo } = userLoginReducer || {}
+    const wishlistReducer = useSelector(state => state.wishlistReducer)
+    const cartReducer = useSelector(state => state.cartReducer)
+    const wishlistCount = wishlistReducer?.products?.length || 0
+    const cartCount = cartReducer?.cartItems?.reduce(
+        (total, item) => total + Number(item.qty || 0), 0
+    ) || 0
+
+
+    const logoutHandler = () => {
+        setOpen(false)
+        dispatch(logout())
+        history.push('/login')
+        window.location.reload()
+    }
+
+    return (
+        <div className="floating-menu-wrapper">
+            {open && (
+                <>
+                    <div className="floating-menu-overlay" onClick={() => setOpen(false)} />
+
+                    <div className="floating-menu-panel">
+                        <div className="floating-menu-header">
+                            <div className="floating-menu-avatar">
+                                {(userInfo?.username || 'U').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <strong>{userInfo?.username || 'My Account'}</strong>
+                                <small>Shopping account</small>
+                            </div>
+                        </div>
+
+                        <div className="floating-menu-links">
+                            <Link to="/wishlist/" onClick={() => setOpen(false)}>
+                                <span>❤️</span> Wishlist ({wishlistCount})
+                            </Link>
+                            <Link to="/cart/" onClick={() => setOpen(false)}>
+                                <span>🛒</span> Cart ({cartCount})
+                            </Link>
+
+                            {userInfo?.admin && (
+                                <Link to="/new-product/" onClick={() => setOpen(false)}>
+                                    <span>＋</span> Add Product
+                                </Link>
+                            )}
+
+                            <Link to="/account" onClick={() => setOpen(false)}>
+                                <span>👤</span> Account Settings
+                            </Link>
+
+                            <Link to="/all-addresses/" onClick={() => setOpen(false)}>
+                                <span>📍</span> Address Settings
+                            </Link>
+
+                            <Link to="/stripe-card-details/" onClick={() => setOpen(false)}>
+                                <span>💳</span> Card Settings
+                            </Link>
+
+                            <Link to="/all-orders/" onClick={() => setOpen(false)}>
+                                <span>📦</span> My Orders
+                            </Link>
+
+                            <button onClick={logoutHandler} className="floating-menu-logout">
+                                <span>↪</span> Logout
+                            </button>
+                        </div>
+                    </div>
+                </>
+            )}
+
+            <button
+                className={`floating-menu-button ${open ? 'active' : ''}`}
+                onClick={() => setOpen(!open)}
+                aria-label="Open account menu"
+            >
+                {open ? '×' : '☰'}
+            </button>
+        </div>
+    )
+}
+
+export default FloatingMenu

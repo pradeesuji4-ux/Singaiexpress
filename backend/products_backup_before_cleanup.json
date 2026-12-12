@@ -1,0 +1,130 @@
+[
+{
+  "model": "product.product",
+  "pk": 2,
+  "fields": {
+    "name": "MacBook Pro",
+    "slug": null,
+    "sku": null,
+    "description": "Eighth-generation quad-core Intel Core i5 processor, Brilliant Retina display with True Tone technology, Backlit Magic Keyboard Touch Bar and Touch ID Intel Iris Plus Graphics 645 Ultra-fast SSD Two Thunderbolt 3 (USB-C) ports Up to 10 hours of battery life 802.11ac Wi-Fi Force Touch trackpad",
+    "price": "124999.99",
+    "stock": 1,
+    "image": "laptop_W0rdEyw.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 3,
+  "fields": {
+    "name": "Playstation 5",
+    "slug": null,
+    "sku": null,
+    "description": "Experience lightning fast loading with an ultra-high speed SSD, deeper immersion with support for haptic feedback, adaptive triggers and 3D Audio, and an all-new generation of incredible PlayStation® games.",
+    "price": "30000.00",
+    "stock": 1,
+    "image": "Playstation_5_dCJyLre.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 4,
+  "fields": {
+    "name": "Bolt Headphones",
+    "slug": null,
+    "sku": null,
+    "description": "Fire-Boltt Blast 1300 On-Ear Metal Finish Wireless Bluetooth Over The Ear Headphone, 18-Hour Playtime with in-Built Mic, 40mm Driver with HD Sound, Deep Bass & Ultra-Soft Ear Cushions (Black)",
+    "price": "1200.99",
+    "stock": 1,
+    "image": "bolt_headphones_rKKjIIT.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 5,
+  "fields": {
+    "name": "Computer Chairs",
+    "slug": null,
+    "sku": null,
+    "description": "E-trend furniture™ - Office Chair Study Chair Work from Home Chair Computer Chair Lumbar Support, Black",
+    "price": "5999.99",
+    "stock": 1,
+    "image": "computer_chair_WX9xOos.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 6,
+  "fields": {
+    "name": "Gaming Mouse",
+    "slug": null,
+    "sku": null,
+    "description": "Logitech G102 Light Sync Gaming Mouse with Customizable RGB Lighting, 6 Programmable Buttons, Gaming Grade Sensor, 8 k dpi Tracking,16.8mn Color, Light Weight (Black)",
+    "price": "799.99",
+    "stock": 0,
+    "image": "gaming_mouse.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 21,
+  "fields": {
+    "name": "Colour Pencils",
+    "slug": null,
+    "sku": null,
+    "description": "The Green Chapter - Colour Paper Pencils for kids With Seed Pencil Gift Box Set - Pack of 10",
+    "price": "100.00",
+    "stock": 1,
+    "image": "pencils.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 22,
+  "fields": {
+    "name": "Apple Ipad",
+    "slug": null,
+    "sku": null,
+    "description": "2020 Apple iPad with A12 Bionic chip (10.2-inch/25.91 cm, Wi-Fi + Cellular, 32GB) - Space Grey (8th Generation)",
+    "price": "38999.99",
+    "stock": 1,
+    "image": "apple_ipad_0UhZVkV.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+},
+{
+  "model": "product.product",
+  "pk": 23,
+  "fields": {
+    "name": "Wireless Keyboard",
+    "slug": null,
+    "sku": null,
+    "description": "Rechargeable Wireless Keyboard and Mouse, seenda Ultra Thin Low Profile Cordless Keyboard and Mouse Combo with Number Pad for Windows Laptop Computer-Space Gray",
+    "price": "2617.29",
+    "stock": 1,
+    "image": "keyboard_6I3SnA1.jpg",
+    "is_active": true,
+    "created_at": "2026-11-22T04:25:25.072Z",
+    "updated_at": "2026-11-22T04:25:25.084Z"
+  }
+}
+]
