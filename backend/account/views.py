@@ -1,4 +1,5 @@
 import requests
+from django.conf import settings
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -556,9 +557,7 @@ class GoogleLoginView(APIView):
             google_data = response.json()
 
             # Verify Google OAuth Client ID
-            expected_client_id = (
-                "907769175204-om3c9dv6mvil9oa1n8o7uru98d0mpirv.apps.googleusercontent.com"
-            )
+            expected_client_id = settings.GOOGLE_CLIENT_ID
 
             if google_data.get("aud") != expected_client_id:
                 return Response(
@@ -654,7 +653,7 @@ class PasswordResetRequestView(APIView):
             token = default_token_generator.make_token(user)
 
             reset_link = (
-                f"http://localhost:3000/password/reset/confirm/{uid}/{token}/"
+                f"{settings.FRONTEND_URL}/password/reset/confirm/{uid}/{token}"
             )
 
             send_mail(
@@ -666,7 +665,7 @@ class PasswordResetRequestView(APIView):
                     f"{reset_link}\n\n"
                     "If you did not request this, ignore this email."
                 ),
-                from_email="pradeesuji4@gmail.com",
+                from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
                 fail_silently=False,
             )

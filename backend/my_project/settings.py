@@ -28,6 +28,17 @@ load_dotenv(BASE_DIR / '.env')
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-local-development-only")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
+
+FRONTEND_URL = os.environ.get(
+    "FRONTEND_URL",
+    "https://singaiexpress-dg61.vercel.app"
+).rstrip("/")
+
+GOOGLE_CLIENT_ID = os.environ.get(
+    "GOOGLE_CLIENT_ID",
+    "907769175204-om3c9dv6mvil9oa1n8o7uru98d0mpirv.apps.googleusercontent.com"
+).strip()
+
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
