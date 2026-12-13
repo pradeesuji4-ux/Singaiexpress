@@ -6,3 +6,18 @@ db.sqlite3
 *.sqlite3
 staticfiles/
 node_modules/
+
+# Local database backups
+*.sqlite3.*
+*.before_deploy_backup
+
+# Local source backups
+*.backup
+*.backup_*
+
+# Environment and secret files
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
