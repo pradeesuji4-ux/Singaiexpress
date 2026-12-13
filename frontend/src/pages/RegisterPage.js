@@ -31,7 +31,7 @@ function RegisterPage({ history, variant }) {
 
   useEffect(() => {
     if (userInfo) {
-      history.push('/')
+      history.push('/login')
     }
   }, [history, userInfo])
 
