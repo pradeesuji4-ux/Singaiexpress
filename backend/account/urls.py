@@ -4,10 +4,12 @@ from account import order_views
 
 urlpatterns = [
     path('password-reset/', views.PasswordResetRequestView.as_view(), name='password-reset'),
+    path('password-reset-verify/', views.PasswordResetVerifyOTPView.as_view(), name='password-reset-verify'),
     path('password-reset-confirm/', views.PasswordResetConfirmView.as_view(), name='password-reset-confirm'),
     path('google-login/', views.GoogleLoginView.as_view(), name='google-login'),
     # User registration & login
     path('register/', views.UserRegisterView.as_view(), name='register-page'),
+    path('register-verify/', views.RegisterVerifyOTPView.as_view(), name='register-verify'),
     path('login/', views.MyTokenObtainPairView.as_view(), name='login-page'),
 
     # User account

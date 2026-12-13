@@ -10,7 +10,6 @@ import MultiCartCheckoutPage from './pages/MultiCartCheckoutPage'
 import PaymentStatus from './components/PaymentStatus'
 import Login from './pages/LoginPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ResetPasswordConfirmPage from './pages/ResetPasswordConfirmPage'
 import Register from './pages/RegisterPage'
 import CardUpdatePage from './pages/CardUpdatePage'
 import CardDetailsPage from './pages/CardDetailsPage'
@@ -36,7 +35,7 @@ const AppLayout = () => {
     location.pathname === '/login' ||
     location.pathname === '/register' ||
     location.pathname === '/password/reset' ||
-    location.pathname.startsWith('/password/reset/confirm/')
+    false
 
   return (
     <>
@@ -58,7 +57,6 @@ const AppLayout = () => {
           <Route path="/payment-status" component={PaymentStatus} exact />
           <Route path="/login" component={Login} exact />
           <Route path="/password/reset" component={ForgotPasswordPage} exact />
-          <Route path="/password/reset/confirm/:uid/:token" component={ResetPasswordConfirmPage} exact />
           <Route path="/register" component={Register} exact />
           <Route path="/account" component={AccountPage} exact />
           <Route path="/account/update/" component={AccountUpdatePage} exact />

@@ -387,3 +387,47 @@ class StoreMembership(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.business_type} - {self.role}"
+
+
+# =========================================================
+# PASSWORD RESET OTP
+# =========================================================
+class PasswordResetOTP(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="password_reset_otps",
+    )
+    otp_hash = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_verified = models.BooleanField(default=False)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Password reset OTP for user {self.user_id}"
+
+
+# =========================================================
+# PENDING REGISTRATION OTP
+# =========================================================
+class PendingRegistrationOTP(models.Model):
+    username = models.CharField(max_length=150)
+    email = models.EmailField(db_index=True)
+    password_hash = models.CharField(max_length=255)
+    otp_hash = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Pending registration for {self.email}"
