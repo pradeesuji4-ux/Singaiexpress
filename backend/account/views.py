@@ -603,7 +603,18 @@ class GoogleLoginView(APIView):
                     password=None
                 )
 
-                customer_group = Group.objects.get(name="Customer")
+            # Ensure Customer group exists in production database.
+            customer_group, _ = Group.objects.get_or_create(
+                name="Customer"
+            )
+
+            # Assign Customer only when user has no existing role.
+            # Never overwrite staff, manager, or admin roles.
+            if (
+                not user.is_superuser
+                and not user.is_staff
+                and not user.groups.exists()
+            ):
                 user.groups.add(customer_group)
 
             # Return same user/token format used by existing app

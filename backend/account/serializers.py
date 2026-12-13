@@ -130,7 +130,9 @@ class UserRegisterSerializer(serializers.ModelSerializer):
             password=validated_data["password"],
         )
 
-        customer_group = Group.objects.get(name="Customer")
+        customer_group, _ = Group.objects.get_or_create(
+            name="Customer"
+        )
         user.groups.add(customer_group)
 
         return user
