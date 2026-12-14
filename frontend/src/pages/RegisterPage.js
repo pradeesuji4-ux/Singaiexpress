@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
-import Message from '../components/Message'
 import {
   ShoppingBag, User, Mail, Lock, Eye, EyeOff,
   ArrowRight, Sparkles
@@ -10,17 +9,25 @@ import './RegisterPage.css'
 
 const API = 'https://singaiexpress.onrender.com/account/'
 
+const getErrorMessage = (err) => {
+  const data = err.response && err.response.data
+  if (data && data.message) return data.message
+  if (data && typeof data === 'object') {
+    return Object.values(data).flat().join(' ')
+  }
+  return err.message || 'Something went wrong. Please try again.'
+}
+
 function RegisterPage({ history }) {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [otp, setOtp] = useState('')
-  const [step, setStep] = useState('register')
+  const [completionToken, setCompletionToken] = useState('')
+  const [step, setStep] = useState('email')
   const [seconds, setSeconds] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -34,31 +41,23 @@ function RegisterPage({ history }) {
 
   const sendOtp = async (e) => {
     if (e) e.preventDefault()
-    setMessage('')
-    setError('')
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match!')
+    if (!email.trim()) {
+      window.alert('Please enter your email address.')
       return
     }
 
     setLoading(true)
     try {
       const { data } = await axios.post(`${API}register/`, {
-        username: username.trim(),
-        email: email.trim().toLowerCase(),
-        password
+        email: email.trim().toLowerCase()
       })
       setStep('otp')
       setSeconds(30)
       setOtp('')
-      setMessage(data.message || 'OTP sent to your email.')
+      setCompletionToken('')
+      window.alert(data.message || 'OTP sent successfully. Check your email.')
     } catch (err) {
-      const data = err.response && err.response.data
-      setError(
-        data?.message ||
-        (data ? JSON.stringify(data) : err.message)
-      )
+      window.alert(getErrorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -66,11 +65,8 @@ function RegisterPage({ history }) {
 
   const verifyOtp = async (e) => {
     e.preventDefault()
-    setMessage('')
-    setError('')
-
     if (!/^\d{6}$/.test(otp)) {
-      setError('Enter a valid 6-digit OTP.')
+      window.alert('Enter a valid 6-digit OTP.')
       return
     }
 
@@ -80,16 +76,74 @@ function RegisterPage({ history }) {
         email: email.trim().toLowerCase(),
         otp
       })
-      setMessage(data.message || 'Account created successfully.')
-      setStep('done')
-      setTimeout(() => history.push('/login'), 1500)
+      if (!data.completion_token) {
+        window.alert('Verification session was not created. Please try again.')
+        return
+      }
+      setCompletionToken(data.completion_token)
+      setStep('details')
+      window.alert(data.message || 'Email verified successfully.')
     } catch (err) {
-      const data = err.response && err.response.data
-      setError(data?.message || (data ? JSON.stringify(data) : err.message))
+      window.alert(getErrorMessage(err))
     } finally {
       setLoading(false)
     }
   }
+
+  const completeRegistration = async (e) => {
+    e.preventDefault()
+
+    if (password !== confirmPassword) {
+      window.alert('Passwords do not match.')
+      return
+    }
+
+    if (password.length < 1) {
+      window.alert('Please enter a password.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const { data } = await axios.post(`${API}register-complete/`, {
+        email: email.trim().toLowerCase(),
+        username: username.trim(),
+        password,
+        completion_token: completionToken
+      })
+      window.alert(data.message || 'Registration successful! Please Sign In.')
+      history.push('/login')
+    } catch (err) {
+      const message = getErrorMessage(err)
+      const lowerMessage = message.toLowerCase()
+
+      if (
+        lowerMessage.includes('verification session') ||
+        lowerMessage.includes('verify your email with otp')
+      ) {
+        setCompletionToken('')
+        setOtp('')
+        setStep('email')
+        window.alert(message + ' Please request a new OTP.')
+      } else {
+        window.alert(message)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const title = step === 'otp'
+    ? 'Verify Your Email'
+    : step === 'details'
+      ? 'Complete Your Account'
+      : 'Create Account'
+
+  const subtitle = step === 'otp'
+    ? `Enter the 6-digit OTP sent to ${email}`
+    : step === 'details'
+      ? 'Email verified. Set your username and password.'
+      : 'Start with your email address.'
 
   return (
     <div className="sv-register-page">
@@ -124,74 +178,28 @@ function RegisterPage({ history }) {
           <div className="sv-register-card-top">
             <div className="sv-register-icon"><ShoppingBag size={25} /></div>
             <div>
-              <h2>{step === 'otp' ? 'Verify Your Email' : step === 'done' ? 'Account Created' : 'Create Account'}</h2>
-              <p>
-                {step === 'otp'
-                  ? `Enter the 6-digit OTP sent to ${email}`
-                  : step === 'done'
-                    ? 'Your email has been verified.'
-                    : 'Enter your details to get started.'}
-              </p>
+              <h2>{title}</h2>
+              <p>{subtitle}</p>
             </div>
           </div>
 
-          {message && <Message variant="success">{message}</Message>}
-          {error && <Message variant="danger">{error}</Message>}
-
-          {step === 'register' && (
+          {step === 'email' && (
             <form onSubmit={sendOtp} className="sv-register-form">
-              <div className="sv-register-field">
-                <label htmlFor="sv-register-username">Username</label>
-                <div className="sv-register-input-wrap">
-                  <User size={19} />
-                  <input id="sv-register-username" type="text" placeholder="Choose a username"
-                    value={username} onChange={e => setUsername(e.target.value)}
-                    autoComplete="username" required />
-                </div>
-              </div>
-
               <div className="sv-register-field">
                 <label htmlFor="sv-register-email">Email Address</label>
                 <div className="sv-register-input-wrap">
                   <Mail size={19} />
-                  <input id="sv-register-email" type="email" placeholder="Enter your email address"
-                    value={email} onChange={e => setEmail(e.target.value)}
-                    autoComplete="email" required />
+                  <input
+                    id="sv-register-email"
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    autoComplete="email"
+                    required
+                  />
                 </div>
               </div>
-
-              <div className="sv-register-field">
-                <label htmlFor="sv-register-password">Password</label>
-                <div className="sv-register-input-wrap">
-                  <Lock size={19} />
-                  <input id="sv-register-password" type={showPassword ? 'text' : 'password'}
-                    placeholder="Create a password" value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    autoComplete="new-password" required />
-                  <button type="button" className="sv-register-eye"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle password visibility">
-                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="sv-register-field">
-                <label htmlFor="sv-register-confirm">Confirm Password</label>
-                <div className="sv-register-input-wrap">
-                  <Lock size={19} />
-                  <input id="sv-register-confirm" type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="Re-enter your password" value={confirmPassword}
-                    onChange={e => setConfirmPassword(e.target.value)}
-                    autoComplete="new-password" required />
-                  <button type="button" className="sv-register-eye"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label="Toggle confirm password visibility">
-                    {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                  </button>
-                </div>
-              </div>
-
               <button type="submit" className="sv-register-submit" disabled={loading}>
                 <span>{loading ? 'Sending OTP...' : 'Send Email OTP'}</span>
                 {!loading && <ArrowRight size={20} />}
@@ -205,52 +213,134 @@ function RegisterPage({ history }) {
                 <label htmlFor="sv-register-otp">6-Digit OTP</label>
                 <div className="sv-register-input-wrap">
                   <Mail size={19} />
-                  <input id="sv-register-otp" type="text" inputMode="numeric"
-                    maxLength="6" placeholder="Enter OTP" value={otp}
+                  <input
+                    id="sv-register-otp"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength="6"
+                    placeholder="Enter OTP"
+                    value={otp}
                     onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    autoComplete="one-time-code" required />
+                    autoComplete="one-time-code"
+                    required
+                  />
                 </div>
               </div>
 
-              <p>OTP expires in <strong>{seconds} seconds</strong>. Maximum 3 attempts.</p>
+              <p className="sv-register-secure">
+                {seconds > 0
+                  ? `OTP expires in ${seconds} seconds.`
+                  : 'OTP time expired. Request a new OTP.'}
+              </p>
 
-              <button type="submit" className="sv-register-submit" disabled={loading || seconds <= 0}>
+              <button type="submit" className="sv-register-submit" disabled={loading}>
                 <span>{loading ? 'Verifying...' : 'Verify OTP'}</span>
                 {!loading && <ArrowRight size={20} />}
               </button>
 
-              <button type="button" className="sv-register-submit"
-                disabled={loading || seconds > 0} onClick={sendOtp}>
-                {seconds > 0 ? `Resend OTP in ${seconds}s` : 'Resend OTP'}
+              <button
+                type="button"
+                className="sv-register-submit"
+                disabled={loading || seconds > 0}
+                onClick={sendOtp}
+              >
+                <span>{seconds > 0 ? `Resend OTP in ${seconds}s` : 'Resend OTP'}</span>
               </button>
 
-              <button type="button" onClick={() => {
-                setStep('register')
-                setError('')
-                setMessage('')
-              }}>
-                Back to registration
+              <button type="button" onClick={() => setStep('email')}>
+                Change Email
               </button>
             </form>
           )}
 
-          {step === 'done' && <p>Please wait. Redirecting to Login...</p>}
+          {step === 'details' && (
+            <form onSubmit={completeRegistration} className="sv-register-form">
+              <div className="sv-register-field">
+                <label htmlFor="sv-register-username">Username</label>
+                <div className="sv-register-input-wrap">
+                  <User size={19} />
+                  <input
+                    id="sv-register-username"
+                    type="text"
+                    placeholder="Choose a username"
+                    value={username}
+                    onChange={e => setUsername(e.target.value)}
+                    autoComplete="username"
+                    maxLength="150"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="sv-register-field">
+                <label htmlFor="sv-register-password">Password</label>
+                <div className="sv-register-input-wrap">
+                  <Lock size={19} />
+                  <input
+                    id="sv-register-password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="sv-register-eye"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="sv-register-field">
+                <label htmlFor="sv-register-confirm">Confirm Password</label>
+                <div className="sv-register-input-wrap">
+                  <Lock size={19} />
+                  <input
+                    id="sv-register-confirm"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={e => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="sv-register-eye"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label="Toggle confirm password visibility"
+                  >
+                    {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" className="sv-register-submit" disabled={loading}>
+                <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
+                {!loading && <ArrowRight size={20} />}
+              </button>
+            </form>
+          )}
 
           <div className="sv-register-secure">
-            <Lock size={15} />
-            <span>Your information is securely protected</span>
-          </div>
-
-          <div className="sv-register-bottom">
-            Already have an account?
-            <Link to="/login"> Sign in</Link>
+            <Lock size={14} />
+            <span>Your account details are securely protected.</span>
           </div>
         </section>
 
-        <footer className="sv-register-footer">
-          © ShopVerse · Your shopping destination
-        </footer>
+        <div className="sv-register-bottom">
+          Already have an account? <Link to="/login">Sign in</Link>
+        </div>
       </main>
+
+      <footer className="sv-register-footer">
+        <span>© ShopVerse</span>
+      </footer>
     </div>
   )
 }

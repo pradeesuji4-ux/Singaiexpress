@@ -417,13 +417,16 @@ class PasswordResetOTP(models.Model):
 # PENDING REGISTRATION OTP
 # =========================================================
 class PendingRegistrationOTP(models.Model):
-    username = models.CharField(max_length=150)
+    username = models.CharField(max_length=150, blank=True, null=True)
     email = models.EmailField(db_index=True)
-    password_hash = models.CharField(max_length=255)
+    password_hash = models.CharField(max_length=255, blank=True, null=True)
     otp_hash = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
+    is_verified = models.BooleanField(default=False)
+    completion_token_hash = models.CharField(max_length=255, blank=True, null=True)
+    completion_expires_at = models.DateTimeField(blank=True, null=True)
     is_used = models.BooleanField(default=False)
 
     class Meta:

@@ -10,6 +10,7 @@ urlpatterns = [
     # User registration & login
     path('register/', views.UserRegisterView.as_view(), name='register-page'),
     path('register-verify/', views.RegisterVerifyOTPView.as_view(), name='register-verify'),
+    path('register-complete/', views.RegisterCompleteView.as_view(), name='register-complete'),
     path('login/', views.MyTokenObtainPairView.as_view(), name='login-page'),
 
     # User account

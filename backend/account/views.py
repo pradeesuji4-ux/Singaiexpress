@@ -6,6 +6,9 @@ from django.utils import timezone
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.contrib.auth.password_validation import validate_password
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 
@@ -40,6 +43,8 @@ from .serializers import (
 
 
 # =========================================================
+
+# =========================================================
 # USER REGISTRATION
 # =========================================================
 
@@ -47,20 +52,29 @@ class UserRegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        serializer = UserRegisterSerializer(data=request.data)
+        email = str(request.data.get("email", "")).strip().lower()
 
-        if not serializer.is_valid():
+        if not email:
             return Response(
-                serializer.errors,
+                {"message": "Please enter your email address."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        data = serializer.validated_data
-        email = data["email"].strip().lower()
-        username = data["username"].strip()
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response(
+                {"message": "Please enter a valid email address."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if User.objects.filter(email__iexact=email).exists():
+            return Response(
+                {"message": "Email already registered. Please Sign In."},
+                status=status.HTTP_409_CONFLICT
+            )
 
         now = timezone.now()
-
         latest = PendingRegistrationOTP.objects.filter(
             email__iexact=email
         ).order_by("-created_at").first()
@@ -79,9 +93,7 @@ class UserRegisterView(APIView):
         otp = f"{secrets.randbelow(1000000):06d}"
 
         record = PendingRegistrationOTP.objects.create(
-            username=username,
             email=email,
-            password_hash=make_password(data["password"]),
             otp_hash=make_password(otp),
             expires_at=now + timedelta(seconds=30)
         )
@@ -90,8 +102,8 @@ class UserRegisterView(APIView):
             send_mail(
                 subject="ShopVerse Registration OTP",
                 message=(
-                    f"Hello {username},\n\n"
-                    f"Your registration OTP is: {otp}\n\n"
+                    "Hello,\n\n"
+                    f"Your ShopVerse registration OTP is: {otp}\n\n"
                     "This OTP is valid for 30 seconds only.\n"
                     "You have a maximum of 3 attempts.\n"
                     "If you did not request this, please ignore this email."
@@ -109,7 +121,7 @@ class UserRegisterView(APIView):
             )
 
         return Response(
-            {"message": "OTP sent to your email. Valid for 30 seconds."},
+            {"message": "OTP sent successfully. Check your email. Valid for 30 seconds."},
             status=status.HTTP_200_OK
         )
 
@@ -132,35 +144,36 @@ class RegisterVerifyOTPView(APIView):
         with transaction.atomic():
             record = PendingRegistrationOTP.objects.select_for_update().filter(
                 email__iexact=email,
-                is_used=False
+                is_used=False,
+                is_verified=False
             ).order_by("-created_at").first()
 
-            if (
-                not record
-                or now >= record.expires_at
-                or record.attempts >= 3
-            ):
-                if record:
-                    record.is_used = True
-                    record.save(update_fields=["is_used"])
+            if not record:
                 return Response(
-                    {"message": "OTP expired or invalid. Request a new OTP."},
+                    {"message": "OTP not found or already used. Please request a new OTP."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if now >= record.expires_at or record.attempts >= 3:
+                record.is_used = True
+                record.save(update_fields=["is_used"])
+                return Response(
+                    {"message": "OTP expired. Please request a new OTP."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
             if not check_password(otp, record.otp_hash):
                 record.attempts += 1
-
                 if record.attempts >= 3:
                     record.is_used = True
 
                 record.save(update_fields=["attempts", "is_used"])
-
                 remaining = max(0, 3 - record.attempts)
+
                 return Response(
                     {
                         "message": (
-                            "Incorrect OTP. No attempts remaining."
+                            "Incorrect OTP. No attempts remaining. Request a new OTP."
                             if remaining == 0
                             else f"Incorrect OTP. {remaining} attempts remaining."
                         )
@@ -168,28 +181,120 @@ class RegisterVerifyOTPView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            if User.objects.filter(
-                username__iexact=record.username
-            ).exists():
+            if User.objects.filter(email__iexact=email).exists():
                 record.is_used = True
                 record.save(update_fields=["is_used"])
                 return Response(
-                    {"message": "Username already exists. Please register again."},
-                    status=status.HTTP_400_BAD_REQUEST
+                    {"message": "Email already registered. Please Sign In."},
+                    status=status.HTTP_409_CONFLICT
                 )
 
-            if User.objects.filter(email__iexact=record.email).exists():
-                record.is_used = True
-                record.save(update_fields=["is_used"])
+            completion_token = secrets.token_urlsafe(32)
+            record.is_verified = True
+            record.completion_token_hash = make_password(completion_token)
+            record.completion_expires_at = now + timedelta(minutes=10)
+            record.save(update_fields=[
+                "is_verified",
+                "completion_token_hash",
+                "completion_expires_at"
+            ])
+
+        return Response(
+            {
+                "message": "Email verified successfully. Enter your account details.",
+                "completion_token": completion_token
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class RegisterCompleteView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        username = str(request.data.get("username", "")).strip()
+        password = str(request.data.get("password", ""))
+        completion_token = str(request.data.get("completion_token", "")).strip()
+
+        if not email or not username or not password or not completion_token:
+            return Response(
+                {"message": "Email, username, password and verification token are required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response(
+                {"message": "Please enter a valid email address."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if len(username) > 150:
+            return Response(
+                {"message": "Username cannot exceed 150 characters."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            validate_password(password)
+        except DjangoValidationError as error:
+            return Response(
+                {"message": " ".join(error.messages)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        with transaction.atomic():
+            record = PendingRegistrationOTP.objects.select_for_update().filter(
+                email__iexact=email,
+                is_verified=True,
+                is_used=False
+            ).order_by("-created_at").first()
+
+            if not record:
                 return Response(
-                    {"message": "Email already registered. Please login."},
+                    {"message": "Please verify your email with OTP first."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            user = User.objects.create(
-                username=record.username,
-                email=record.email,
-                password=record.password_hash,
+            if (
+                not record.completion_expires_at
+                or timezone.now() >= record.completion_expires_at
+            ):
+                record.is_used = True
+                record.completion_token_hash = None
+                record.save(update_fields=["is_used", "completion_token_hash"])
+                return Response(
+                    {"message": "Verification session expired. Please verify your email again."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if (
+                not record.completion_token_hash
+                or not check_password(completion_token, record.completion_token_hash)
+            ):
+                return Response(
+                    {"message": "Invalid verification session. Please verify your email again."},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            if User.objects.filter(email__iexact=email).exists():
+                return Response(
+                    {"message": "Email already registered. Please Sign In."},
+                    status=status.HTTP_409_CONFLICT
+                )
+
+            if User.objects.filter(username__iexact=username).exists():
+                return Response(
+                    {"message": "Username already exists. Please choose another username."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
                 is_active=True
             )
 
@@ -197,15 +302,15 @@ class RegisterVerifyOTPView(APIView):
             user.groups.add(customer_group)
 
             record.is_used = True
-            record.save(update_fields=["is_used"])
+            record.completion_token_hash = None
+            record.save(update_fields=["is_used", "completion_token_hash"])
 
         return Response(
-            {"message": "Email verified. Account created successfully. Please login."},
+            {"message": "Registration successful! Please Sign In."},
             status=status.HTTP_201_CREATED
         )
 
 
-# =========================================================
 # JWT LOGIN
 # =========================================================
 
