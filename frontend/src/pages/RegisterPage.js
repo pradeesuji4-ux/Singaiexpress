@@ -32,6 +32,7 @@ function RegisterPage({ history }) {
   const [step, setStep] = useState('email')
   const [seconds, setSeconds] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [sendingOtp, setSendingOtp] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [notice, setNotice] = useState(null)
@@ -53,25 +54,32 @@ function RegisterPage({ history }) {
     }
 
     setNotice(null)
+    setOtp('')
+    setCompletionToken('')
+
+    // Show OTP screen and start countdown immediately on click.
+    setStep('otp')
+    setSeconds(30)
     setLoading(true)
+    setSendingOtp(true)
 
     try {
       const { data } = await axios.post(`${API}register/`, {
         email: email.trim().toLowerCase()
       }, { timeout: 30000 })
 
-      setStep('otp')
-      setSeconds(30)
-      setOtp('')
-      setCompletionToken('')
       setNotice({
         type: 'success',
         text: data.message || 'OTP sent successfully. Please check your email.'
       })
     } catch (err) {
+      // Do not leave a false countdown running if OTP sending failed.
+      setStep('email')
+      setSeconds(0)
       setNotice({ type: 'error', text: getErrorMessage(err) })
     } finally {
       setLoading(false)
+      setSendingOtp(false)
     }
   }
 
@@ -300,14 +308,14 @@ function RegisterPage({ history }) {
               </div>
 
               <div className="sv-register-countdown">
-                <span><Clock size={17} /> Resend verification code</span>
+                <span><Clock size={17} /> OTP expires in</span>
                 <strong>{seconds > 0
                   ? `00:${String(seconds).padStart(2, '0')}`
-                  : 'Ready'}</strong>
+                  : 'Expired'}</strong>
               </div>
 
               <button type="submit" className="sv-register-submit" disabled={loading || otp.length !== 6}>
-                <span>{loading ? 'Verifying...' : 'Verify Email'}</span>
+                <span>{sendingOtp ? 'Sending OTP...' : loading ? 'Verifying...' : 'Verify Email'}</span>
                 {!loading && <ArrowRight size={19} />}
                 {loading && <span className="sv-register-spinner" />}
               </button>
