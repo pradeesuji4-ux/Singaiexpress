@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import axios from 'axios'
 import {
   ShoppingBag, User, Mail, Lock, Eye, EyeOff,
-  ArrowRight, Sparkles
+  ArrowRight, Sparkles, ShieldCheck, CheckCircle2,
+  AlertCircle, Clock, ArrowLeft
 } from 'lucide-react'
 import './RegisterPage.css'
 
@@ -14,6 +15,9 @@ const getErrorMessage = (err) => {
   if (data && data.message) return data.message
   if (data && typeof data === 'object') {
     return Object.values(data).flat().join(' ')
+  }
+  if (err.code === 'ECONNABORTED') {
+    return 'The request is taking too long. Please try again.'
   }
   return err.message || 'Something went wrong. Please try again.'
 }
@@ -30,6 +34,7 @@ function RegisterPage({ history }) {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [notice, setNotice] = useState(null)
 
   useEffect(() => {
     if (step !== 'otp' || seconds <= 0) return
@@ -41,23 +46,30 @@ function RegisterPage({ history }) {
 
   const sendOtp = async (e) => {
     if (e) e.preventDefault()
+
     if (!email.trim()) {
-      window.alert('Please enter your email address.')
+      setNotice({ type: 'error', text: 'Please enter your email address.' })
       return
     }
 
+    setNotice(null)
     setLoading(true)
+
     try {
       const { data } = await axios.post(`${API}register/`, {
         email: email.trim().toLowerCase()
-      })
+      }, { timeout: 30000 })
+
       setStep('otp')
       setSeconds(30)
       setOtp('')
       setCompletionToken('')
-      window.alert(data.message || 'OTP sent successfully. Check your email.')
+      setNotice({
+        type: 'success',
+        text: data.message || 'OTP sent successfully. Please check your email.'
+      })
     } catch (err) {
-      window.alert(getErrorMessage(err))
+      setNotice({ type: 'error', text: getErrorMessage(err) })
     } finally {
       setLoading(false)
     }
@@ -65,26 +77,38 @@ function RegisterPage({ history }) {
 
   const verifyOtp = async (e) => {
     e.preventDefault()
+
     if (!/^\d{6}$/.test(otp)) {
-      window.alert('Enter a valid 6-digit OTP.')
+      setNotice({ type: 'error', text: 'Please enter a valid 6-digit OTP.' })
       return
     }
 
+    setNotice(null)
     setLoading(true)
+
     try {
       const { data } = await axios.post(`${API}register-verify/`, {
         email: email.trim().toLowerCase(),
         otp
-      })
+      }, { timeout: 30000 })
+
       if (!data.completion_token) {
-        window.alert('Verification session was not created. Please try again.')
+        setNotice({
+          type: 'error',
+          text: 'Verification session was not created. Please try again.'
+        })
         return
       }
+
       setCompletionToken(data.completion_token)
       setStep('details')
-      window.alert(data.message || 'Email verified successfully.')
+      setSeconds(0)
+      setNotice({
+        type: 'success',
+        text: data.message || 'Email verified successfully.'
+      })
     } catch (err) {
-      window.alert(getErrorMessage(err))
+      setNotice({ type: 'error', text: getErrorMessage(err) })
     } finally {
       setLoading(false)
     }
@@ -94,25 +118,32 @@ function RegisterPage({ history }) {
     e.preventDefault()
 
     if (password !== confirmPassword) {
-      window.alert('Passwords do not match.')
+      setNotice({ type: 'error', text: 'Passwords do not match.' })
       return
     }
 
-    if (password.length < 1) {
-      window.alert('Please enter a password.')
+    if (!password) {
+      setNotice({ type: 'error', text: 'Please enter a password.' })
       return
     }
 
+    setNotice(null)
     setLoading(true)
+
     try {
       const { data } = await axios.post(`${API}register-complete/`, {
         email: email.trim().toLowerCase(),
         username: username.trim(),
         password,
         completion_token: completionToken
+      }, { timeout: 30000 })
+
+      setNotice({
+        type: 'success',
+        text: data.message || 'Registration successful! Redirecting to sign in...'
       })
-      window.alert(data.message || 'Registration successful! Please Sign In.')
-      history.push('/login')
+
+      setTimeout(() => history.push('/login'), 1200)
     } catch (err) {
       const message = getErrorMessage(err)
       const lowerMessage = message.toLowerCase()
@@ -124,38 +155,43 @@ function RegisterPage({ history }) {
         setCompletionToken('')
         setOtp('')
         setStep('email')
-        window.alert(message + ' Please request a new OTP.')
+        setSeconds(0)
+        setNotice({
+          type: 'error',
+          text: message + ' Please request a new OTP.'
+        })
       } else {
-        window.alert(message)
+        setNotice({ type: 'error', text: message })
       }
     } finally {
       setLoading(false)
     }
   }
 
+  const stepIndex = ['email', 'otp', 'details'].indexOf(step)
+
   const title = step === 'otp'
-    ? 'Verify Your Email'
+    ? 'Verify your email'
     : step === 'details'
-      ? 'Complete Your Account'
-      : 'Create Account'
+      ? 'Complete your account'
+      : 'Create your account'
 
   const subtitle = step === 'otp'
-    ? `Enter the 6-digit OTP sent to ${email}`
+    ? `Enter the 6-digit code sent to ${email}`
     : step === 'details'
-      ? 'Email verified. Set your username and password.'
-      : 'Start with your email address.'
+      ? 'Your email is verified. Set up your account.'
+      : 'Join ShopVerse and start shopping.'
 
   return (
     <div className="sv-register-page">
       <div className="sv-register-bg">
-        <div className="sv-register-orb sv-orb-one"></div>
-        <div className="sv-register-orb sv-orb-two"></div>
-        <div className="sv-register-grid"></div>
+        <div className="sv-register-orb sv-orb-one" />
+        <div className="sv-register-orb sv-orb-two" />
       </div>
 
       <header className="sv-register-header">
         <Link to="/" className="sv-register-brand">
-          <span className="sv-register-brand-icon"><ShoppingBag size={23} /></span>
+          <span className="sv-register-brand-icon"><ShoppingBag size={22} /></span>
           <span>Shop<span className="sv-register-brand-gradient">Verse</span></span>
         </Link>
         <div className="sv-register-header-login">
@@ -174,14 +210,46 @@ function RegisterPage({ history }) {
           <p>Join ShopVerse and discover products you'll love, all in one place.</p>
         </div>
 
+        <div className="sv-register-progress">
+          {[
+            { label: 'Email', icon: Mail },
+            { label: 'Verify', icon: ShieldCheck },
+            { label: 'Account', icon: User }
+          ].map((item, index) => {
+            const StepIcon = item.icon
+            return (
+              <div
+                key={item.label}
+                className={`sv-register-progress-step ${index <= stepIndex ? 'active' : ''}`}
+              >
+                <span className="sv-register-progress-icon">
+                  {index < stepIndex
+                    ? <CheckCircle2 size={17} />
+                    : <StepIcon size={17} />}
+                </span>
+                <span>{item.label}</span>
+              </div>
+            )
+          })}
+        </div>
+
         <section className="sv-register-card">
           <div className="sv-register-card-top">
-            <div className="sv-register-icon"><ShoppingBag size={25} /></div>
+            <div className="sv-register-icon"><ShoppingBag size={24} /></div>
             <div>
               <h2>{title}</h2>
               <p>{subtitle}</p>
             </div>
           </div>
+
+          {notice && (
+            <div className={`sv-register-notice ${notice.type}`} role="status" aria-live="polite">
+              {notice.type === 'success'
+                ? <CheckCircle2 size={19} />
+                : <AlertCircle size={19} />}
+              <span>{notice.text}</span>
+            </div>
+          )}
 
           {step === 'email' && (
             <form onSubmit={sendOtp} className="sv-register-form">
@@ -199,10 +267,13 @@ function RegisterPage({ history }) {
                     required
                   />
                 </div>
+                <small>We'll send a verification code to this email.</small>
               </div>
+
               <button type="submit" className="sv-register-submit" disabled={loading}>
-                <span>{loading ? 'Sending OTP...' : 'Send Email OTP'}</span>
-                {!loading && <ArrowRight size={20} />}
+                <span>{loading ? 'Sending OTP...' : 'Continue with Email'}</span>
+                {!loading && <ArrowRight size={19} />}
+                {loading && <span className="sv-register-spinner" />}
               </button>
             </form>
           )}
@@ -210,45 +281,58 @@ function RegisterPage({ history }) {
           {step === 'otp' && (
             <form onSubmit={verifyOtp} className="sv-register-form">
               <div className="sv-register-field">
-                <label htmlFor="sv-register-otp">6-Digit OTP</label>
-                <div className="sv-register-input-wrap">
-                  <Mail size={19} />
+                <label htmlFor="sv-register-otp">6-Digit Verification Code</label>
+                <div className="sv-register-input-wrap sv-register-otp-wrap">
+                  <ShieldCheck size={19} />
                   <input
                     id="sv-register-otp"
                     type="text"
                     inputMode="numeric"
                     maxLength="6"
-                    placeholder="Enter OTP"
+                    placeholder="Enter your 6-digit OTP"
                     value={otp}
                     onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     autoComplete="one-time-code"
                     required
                   />
                 </div>
+                <small>Check your inbox and enter the code we sent you.</small>
               </div>
 
-              <p className="sv-register-secure">
-                {seconds > 0
-                  ? `OTP expires in ${seconds} seconds.`
-                  : 'OTP time expired. Request a new OTP.'}
-              </p>
+              <div className="sv-register-countdown">
+                <span><Clock size={17} /> Resend verification code</span>
+                <strong>{seconds > 0
+                  ? `00:${String(seconds).padStart(2, '0')}`
+                  : 'Ready'}</strong>
+              </div>
 
-              <button type="submit" className="sv-register-submit" disabled={loading}>
-                <span>{loading ? 'Verifying...' : 'Verify OTP'}</span>
-                {!loading && <ArrowRight size={20} />}
+              <button type="submit" className="sv-register-submit" disabled={loading || otp.length !== 6}>
+                <span>{loading ? 'Verifying...' : 'Verify Email'}</span>
+                {!loading && <ArrowRight size={19} />}
+                {loading && <span className="sv-register-spinner" />}
               </button>
 
               <button
                 type="button"
-                className="sv-register-submit"
+                className="sv-register-resend"
                 disabled={loading || seconds > 0}
                 onClick={sendOtp}
               >
-                <span>{seconds > 0 ? `Resend OTP in ${seconds}s` : 'Resend OTP'}</span>
+                {seconds > 0 ? `Resend OTP in ${seconds}s` : 'Resend OTP'}
               </button>
 
-              <button type="button" onClick={() => setStep('email')}>
-                Change Email
+              <button
+                type="button"
+                className="sv-register-back"
+                onClick={() => {
+                  setStep('email')
+                  setSeconds(0)
+                  setOtp('')
+                  setCompletionToken('')
+                  setNotice(null)
+                }}
+              >
+                <ArrowLeft size={16} /> Change email address
               </button>
             </form>
           )}
@@ -322,13 +406,14 @@ function RegisterPage({ history }) {
 
               <button type="submit" className="sv-register-submit" disabled={loading}>
                 <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
-                {!loading && <ArrowRight size={20} />}
+                {!loading && <ArrowRight size={19} />}
+                {loading && <span className="sv-register-spinner" />}
               </button>
             </form>
           )}
 
           <div className="sv-register-secure">
-            <Lock size={14} />
+            <ShieldCheck size={16} />
             <span>Your account details are securely protected.</span>
           </div>
         </section>
@@ -339,7 +424,8 @@ function RegisterPage({ history }) {
       </main>
 
       <footer className="sv-register-footer">
-        <span>© ShopVerse</span>
+        <span>© {new Date().getFullYear()} ShopVerse</span>
+        <span>Secure shopping starts here</span>
       </footer>
     </div>
   )
