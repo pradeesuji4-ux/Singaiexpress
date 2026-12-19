@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { googleLogin } from '../actions/userActions'
 import { GoogleLogin } from '@react-oauth/google'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
@@ -26,19 +24,27 @@ const getErrorMessage = (err) => {
 }
 
 function RegisterPage({ history }) {
-  const dispatch = useDispatch()
-  const userLoginReducer = useSelector(state => state.userLoginReducer)
-  const { error: googleError, userInfo: googleUserInfo } = userLoginReducer
+  const googleSuccessHandler = async (response) => {
+    if (!response.credential) return
 
-  useEffect(() => {
-    if (googleUserInfo && googleUserInfo.token) {
-      history.replace('/stores/')
-    }
-  }, [history, googleUserInfo])
+    setNotice(null)
+    setLoading(true)
 
-  const googleSuccessHandler = (response) => {
-    if (response.credential) {
-      dispatch(googleLogin(response.credential))
+    try {
+      const { data } = await axios.post(`${API}google-register/`, {
+        credential: response.credential
+      }, { timeout: 30000 })
+
+      setNotice({
+        type: 'success',
+        text: data.message || 'Registration successful! Please Sign In.'
+      })
+
+      setTimeout(() => history.replace('/login'), 1200)
+    } catch (err) {
+      setNotice({ type: 'error', text: getErrorMessage(err) })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -55,12 +61,6 @@ function RegisterPage({ history }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [notice, setNotice] = useState(null)
-
-  useEffect(() => {
-    if (googleError) {
-      setNotice({ type: 'error', text: 'Google registration failed. Please try again.' })
-    }
-  }, [googleError])
 
   useEffect(() => {
     if (step !== 'otp' || seconds <= 0) return

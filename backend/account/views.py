@@ -1,20 +1,21 @@
-from datetime import timedelta
+from django.contrib.auth.hashers import make_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 import secrets
+from datetime import timedelta
+import os
 import requests
-from django.conf import settings
-from django.utils import timezone
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
-from django.core.validators import validate_email
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.contrib.auth.password_validation import validate_password
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 
 from django.contrib.auth.models import User, Group
-from django.contrib.auth.hashers import check_password, make_password
-from django.db import transaction
+from django.contrib.auth.hashers import check_password
+from django.conf import settings
+from django.db import transaction, IntegrityError
+from rest_framework.throttling import ScopedRateThrottle
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status, permissions
@@ -23,8 +24,9 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import StripeModel, BillingAddress, OrderModel, UserProfile, PasswordResetOTP, PendingRegistrationOTP
+from .models import StripeModel, BillingAddress, OrderModel, UserProfile, PendingRegistrationOTP
 from .permissions import (
+    allowed_store_types,
     IsStaffRole,
     IsCustomerOrStaff,
     IsManagerRole,
@@ -41,8 +43,6 @@ from .serializers import (
     AllOrdersListSerializer,
 )
 
-
-# =========================================================
 
 # =========================================================
 # USER REGISTRATION
@@ -311,13 +311,10 @@ class RegisterCompleteView(APIView):
         )
 
 
-# JWT LOGIN
-# =========================================================
-
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
-        email = attrs.get("username", "").strip().lower()
+        email = (attrs.get("username") or "").strip().lower()
 
         user = User.objects.filter(email__iexact=email).first()
 
@@ -338,6 +335,8 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 class MyTokenObtainPairView(TokenObtainPairView):
 
     serializer_class = MyTokenObtainPairSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
 
 # =========================================================
@@ -397,6 +396,14 @@ class UserAccountUpdateView(APIView):
         ).strip().lower()
 
         password = request.data.get("password", "")
+        current_password = request.data.get("current_password", "")
+
+        if password and user.has_usable_password():
+            if not current_password or not user.check_password(current_password):
+                return Response(
+                    {"current_password": "Current password is incorrect."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
         if not username:
             return Response(
@@ -470,19 +477,24 @@ class UserAccountDeleteView(APIView):
             )
 
         password = request.data.get("password")
+        user = get_object_or_404(User, id=pk)
 
-        if not password:
+        if not user.has_usable_password():
+            # Google-only account: no password exists, so confirm explicitly.
+            if request.data.get("confirm") is not True:
+                return Response(
+                    {"detail": "Confirmation required to delete this account."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        elif not password:
             return Response(
                 {"password": "Password is required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
-
-        user = get_object_or_404(User, id=pk)
-
-        if not check_password(password, user.password):
+        elif not check_password(password, user.password):
             return Response(
                 {"detail": "Incorrect password."},
-                status=status.HTTP_401_UNAUTHORIZED
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         user.delete()
@@ -703,6 +715,9 @@ class OrdersListView(APIView):
         ):
 
             orders = OrderModel.objects.all()
+            stores = allowed_store_types(user)
+            if stores is not None:
+                orders = orders.filter(business_type__in=stores)
 
         else:
 
@@ -736,6 +751,13 @@ class ChangeOrderStatus(APIView):
             id=pk
         )
 
+        stores = allowed_store_types(request.user)
+        if stores is not None and order.business_type not in stores:
+            return Response(
+                {"detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
         is_delivered = request.data.get("is_delivered")
 
         if not isinstance(is_delivered, bool):
@@ -748,6 +770,12 @@ class ChangeOrderStatus(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        if order.status in ("pending", "cancelled"):
+            return Response(
+                {"detail": f"Order is '{order.status}' and cannot be marked delivered."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         order.is_delivered = is_delivered
 
         if is_delivered:
@@ -755,10 +783,13 @@ class ChangeOrderStatus(APIView):
             from django.utils import timezone
 
             order.delivered_at = timezone.now()
+            order.status = "delivered"
 
         else:
 
             order.delivered_at = None
+            if order.status == "delivered":
+                order.status = "shipped"
 
         order.save()
 
@@ -775,113 +806,175 @@ class ChangeOrderStatus(APIView):
 # GOOGLE LOGIN
 # =========================================================
 
+
+def _verify_google_credential(credential):
+    expected_client_id = getattr(settings, "GOOGLE_CLIENT_ID", "")
+
+    if not expected_client_id:
+        return None, Response(
+            {"detail": "Google authentication is not configured."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
+    try:
+        result = requests.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": credential},
+            timeout=10
+        )
+    except requests.RequestException:
+        return None, Response(
+            {"detail": "Google verification server unavailable."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
+    if result.status_code != 200:
+        return None, Response(
+            {"detail": "Invalid Google token."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    data = result.json()
+
+    if data.get("aud") != expected_client_id:
+        return None, Response(
+            {"detail": "Invalid Google audience."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    if data.get("iss") not in (
+        "accounts.google.com",
+        "https://accounts.google.com"
+    ):
+        return None, Response(
+            {"detail": "Invalid Google issuer."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    email = str(data.get("email", "")).strip().lower()
+
+    if not email or str(data.get("email_verified", "")).lower() != "true":
+        return None, Response(
+            {"detail": "Verified Google email required."},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    return email, None
+
+
+# =========================================================
+# GOOGLE LOGIN - EXISTING ACCOUNTS ONLY
+# =========================================================
 class GoogleLoginView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
     def post(self, request):
         credential = request.data.get("credential")
 
         if not credential:
             return Response(
-                {"detail": "Google credential is required"},
+                {"detail": "Google credential is required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        try:
-            response = requests.get(
-                "https://oauth2.googleapis.com/tokeninfo",
-                params={"id_token": credential},
-                timeout=10
+        email, error_response = _verify_google_credential(credential)
+        if error_response:
+            return error_response
+
+        user = User.objects.filter(email__iexact=email).first()
+
+        if not user:
+            return Response(
+                {"detail": "Account not found. Please register first."},
+                status=status.HTTP_404_NOT_FOUND
             )
 
-            if response.status_code != 200:
-                return Response(
-                    {"detail": "Invalid Google token"},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
+        if not user.is_active:
+            return Response(
+                {"detail": "This account is disabled."},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
 
-            google_data = response.json()
+        return Response(
+            UserRegisterTokenSerializer(user).data,
+            status=status.HTTP_200_OK
+        )
 
-            # Verify Google OAuth Client ID
-            expected_client_id = settings.GOOGLE_CLIENT_ID
 
-            if google_data.get("aud") != expected_client_id:
-                return Response(
-                    {"detail": "Invalid Google audience"},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
+# =========================================================
+# GOOGLE REGISTER - CREATE ACCOUNT, DO NOT LOGIN
+# =========================================================
+class GoogleRegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
 
-            # Verify issuer
-            if google_data.get("iss") not in [
-                "accounts.google.com",
-                "https://accounts.google.com"
-            ]:
-                return Response(
-                    {"detail": "Invalid Google issuer"},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
+    def post(self, request):
+        credential = request.data.get("credential")
 
-            # Verify email
-            email = google_data.get("email", "").strip().lower()
+        if not credential:
+            return Response(
+                {"detail": "Google credential is required."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
-            if not email or google_data.get("email_verified") != "true":
-                return Response(
-                    {"detail": "Verified Google email required"},
-                    status=status.HTTP_401_UNAUTHORIZED
-                )
+        email, error_response = _verify_google_credential(credential)
+        if error_response:
+            return error_response
 
-            # Find or create Django user
-            user = User.objects.filter(email__iexact=email).first()
+        if User.objects.filter(email__iexact=email).exists():
+            return Response(
+                {"message": "Email already registered. Please Sign In."},
+                status=status.HTTP_409_CONFLICT
+            )
 
-            if not user:
-                base_username = email.split("@")[0][:150]
-                username = base_username
+        base = email.split("@", 1)[0][:140] or "customer"
+
+        try:
+            with transaction.atomic():
+                username = base
                 counter = 1
 
-                while User.objects.filter(username=username).exists():
-                    username = f"{base_username[:140]}_{counter}"
+                while User.objects.filter(username__iexact=username).exists():
+                    suffix = f"_{counter}"
+                    username = f"{base[:150-len(suffix)]}{suffix}"
                     counter += 1
 
                 user = User.objects.create_user(
                     username=username,
                     email=email,
-                    password=None
+                    password=None,
+                    is_active=True
                 )
 
-            # Ensure Customer group exists in production database.
-            customer_group, _ = Group.objects.get_or_create(
-                name="Customer"
-            )
-
-            # Assign Customer only when user has no existing role.
-            # Never overwrite staff, manager, or admin roles.
-            if (
-                not user.is_superuser
-                and not user.is_staff
-                and not user.groups.exists()
-            ):
+                customer_group, _ = Group.objects.get_or_create(
+                    name="Customer"
+                )
                 user.groups.add(customer_group)
 
-            # Return same user/token format used by existing app
-            serializer = UserRegisterTokenSerializer(user)
-
-            return Response(serializer.data, status=status.HTTP_200_OK)
-
-        except requests.RequestException:
+        except IntegrityError:
             return Response(
-                {"detail": "Google verification server unavailable"},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
+                {"message": "Account could not be created. Please try signing in."},
+                status=status.HTTP_409_CONFLICT
             )
 
+        return Response(
+            {"message": "Registration successful! Please Sign In."},
+            status=status.HTTP_201_CREATED
+        )
 
-# =========================================================
-# FORGOT PASSWORD - SEND 6 DIGIT OTP
+
+# FORGOT PASSWORD - SEND RESET LINK
 # =========================================================
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
 
     def post(self, request):
-        email = str(request.data.get("email", "")).strip().lower()
+        email = request.data.get("email", "").strip().lower()
 
         if not email:
             return Response(
@@ -890,150 +983,70 @@ class PasswordResetRequestView(APIView):
             )
 
         user = User.objects.filter(email__iexact=email, is_active=True).first()
-        message = "If this email is registered, an OTP has been sent."
 
-        if not user:
-            return Response({"message": message}, status=status.HTTP_200_OK)
+        # Same response whether the email exists or not
+        message = "If this email is registered, a reset link has been sent."
 
-        now = timezone.now()
-        latest = PasswordResetOTP.objects.filter(
-            user=user
-        ).order_by("-created_at").first()
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
 
-        if latest and (now - latest.created_at).total_seconds() < 30:
-            return Response(
-                {"message": "Please wait 30 seconds before requesting another OTP."},
-                status=status.HTTP_429_TOO_MANY_REQUESTS
+            reset_link = (
+                f"{settings.FRONTEND_URL}/password/reset/confirm/{uid}/{token}/"
             )
 
-        PasswordResetOTP.objects.filter(
-            user=user, is_used=False
-        ).update(is_used=True)
-
-        otp = f"{secrets.randbelow(1000000):06d}"
-
-        record = PasswordResetOTP.objects.create(
-            user=user,
-            otp_hash=make_password(otp),
-            expires_at=now + timedelta(seconds=30)
-        )
-
-        try:
-            send_mail(
-                subject="ShopVerse Password Reset OTP",
+            try:
+              send_mail(
+                subject="ShopVerse Password Reset",
                 message=(
                     f"Hello {user.username},\n\n"
-                    f"Your password reset OTP is: {otp}\n\n"
-                    "This OTP is valid for 30 seconds only.\n"
-                    "If you did not request this, please ignore this email."
+                    "You requested a password reset for your ShopVerse account.\n"
+                    "Open the link below to reset your password:\n\n"
+                    f"{reset_link}\n\n"
+                    "If you did not request this, ignore this email."
                 ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
+                from_email=settings.DEFAULT_FROM_EMAIL or None,
                 recipient_list=[user.email],
                 fail_silently=False,
-            )
-        except Exception:
-            record.is_used = True
-            record.save(update_fields=["is_used"])
-            return Response(
-                {"message": "Unable to send OTP. Please try again later."},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE
-            )
+              )
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("Password reset email failed")
 
         return Response({"message": message}, status=status.HTTP_200_OK)
 
 
 # =========================================================
-# VERIFY PASSWORD RESET OTP
-# =========================================================
-class PasswordResetVerifyOTPView(APIView):
-    permission_classes = [permissions.AllowAny]
-
-    def post(self, request):
-        email = str(request.data.get("email", "")).strip().lower()
-        otp = str(request.data.get("otp", "")).strip()
-
-        if not email or len(otp) != 6 or not otp.isdigit():
-            return Response(
-                {"message": "Enter your email and valid 6-digit OTP."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        user = User.objects.filter(email__iexact=email, is_active=True).first()
-        if not user:
-            return Response(
-                {"message": "Invalid or expired OTP."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        record = PasswordResetOTP.objects.filter(
-            user=user, is_used=False, is_verified=False
-        ).order_by("-created_at").first()
-
-        now = timezone.now()
-
-        if not record or now >= record.expires_at or record.attempts >= 3:
-            if record:
-                record.is_used = True
-                record.save(update_fields=["is_used"])
-            return Response(
-                {"message": "Invalid or expired OTP. Request a new OTP."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        if not check_password(otp, record.otp_hash):
-            record.attempts += 1
-            if record.attempts >= 3:
-                record.is_used = True
-            record.save(update_fields=["attempts", "is_used"])
-            return Response(
-                {"message": "Incorrect OTP. Please try again."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        record.is_verified = True
-        record.verified_at = now
-        record.save(update_fields=["is_verified", "verified_at"])
-
-        return Response(
-            {"message": "OTP verified successfully. You can now set a new password."},
-            status=status.HTTP_200_OK
-        )
-
-
-# =========================================================
-# SET NEW PASSWORD AFTER OTP VERIFICATION
+# FORGOT PASSWORD - CONFIRM NEW PASSWORD
 # =========================================================
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
 
     def post(self, request):
-        email = str(request.data.get("email", "")).strip().lower()
+        uid = request.data.get("uid")
+        token = request.data.get("token")
         password = request.data.get("password")
 
-        if not email or not password:
+        if not uid or not token or not password:
             return Response(
-                {"message": "Email and new password are required."},
+                {"message": "UID, token and password are required."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        user = User.objects.filter(email__iexact=email, is_active=True).first()
-        if not user:
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (ValueError, TypeError, OverflowError, User.DoesNotExist):
             return Response(
-                {"message": "OTP verification required or expired."},
+                {"message": "Invalid or expired reset link."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        now = timezone.now()
-        record = PasswordResetOTP.objects.filter(
-            user=user,
-            is_verified=True,
-            is_used=False,
-            verified_at__gte=now - timedelta(minutes=5)
-        ).order_by("-verified_at").first()
-
-        if not record:
+        if not default_token_generator.check_token(user, token):
             return Response(
-                {"message": "OTP verification required or expired. Please start again."},
+                {"message": "Invalid or expired reset link."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -1049,14 +1062,7 @@ class PasswordResetConfirmView(APIView):
             )
 
         user.set_password(password)
-        user.save(update_fields=["password"])
-
-        record.is_used = True
-        record.save(update_fields=["is_used"])
-
-        PasswordResetOTP.objects.filter(
-            user=user, is_used=False
-        ).update(is_used=True)
+        user.save()
 
         return Response(
             {"message": "Password reset successfully. Please sign in."},

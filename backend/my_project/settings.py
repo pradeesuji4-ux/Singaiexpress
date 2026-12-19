@@ -29,19 +29,21 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-local-developm
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
 
-FRONTEND_URL = os.environ.get(
-    "FRONTEND_URL",
-    "https://singaiexpress-dg61.vercel.app"
-).rstrip("/")
-
-GOOGLE_CLIENT_ID = os.environ.get(
-    "GOOGLE_CLIENT_ID",
-    "907769175204-om3c9dv6mvil9oa1n8o7uru98d0mpirv.apps.googleusercontent.com"
-).strip()
-
+if not DEBUG and SECRET_KEY.startswith("django-insecure"):
+    raise RuntimeError("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is False.")
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
+
+# Frontend base URL (used in password-reset emails)
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+
+# Render / other reverse proxies terminate HTTPS before Django
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 # Application definition
 
 INSTALLED_APPS = [
@@ -104,7 +106,7 @@ if DATABASE_URL:
         "default": dj_database_url.parse(
             DATABASE_URL,
             conn_max_age=600,
-            ssl_require=not DEBUG,
+            ssl_require=True,
         )
     }
 else:
@@ -180,7 +182,12 @@ SIMPLE_JWT = {
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-    )
+    ),
+    # Brute-force protection for login / register / Google / password reset
+    'DEFAULT_THROTTLE_RATES': {
+        'auth': '30/min',
+        'password_reset': '10/hour',
+    },
 }
 
 
@@ -226,17 +233,6 @@ SECURE_HSTS_PRELOAD = True
 
 # SHOPVERSE GMAIL SMTP
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = os.environ.get('SHOPVERSE_EMAIL', '')
-EMAIL_HOST_PASSWORD = os.environ.get('SHOPVERSE_EMAIL_PASSWORD', '')
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
-
-
-# SHOPVERSE GMAIL SMTP
-import os
-
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
