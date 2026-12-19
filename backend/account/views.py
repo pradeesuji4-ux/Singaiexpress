@@ -51,6 +51,41 @@ from .serializers import (
 # USER REGISTRATION
 # =========================================================
 
+
+import urllib.request as _urllib_req
+import json as _json
+
+def send_otp_email(to_email, subject, body_text):
+    brevo_key = getattr(settings, "BREVO_API_KEY", "")
+    sender_email = getattr(settings, "DEFAULT_FROM_EMAIL", "") or "noreply@singaiexpress.com"
+    if brevo_key:
+        payload = _json.dumps({
+            "sender": {"name": "SingaiExpress", "email": sender_email},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": body_text,
+        }).encode("utf-8")
+        req = _urllib_req.Request(
+            "https://brevo.com",
+            data=payload,
+            headers={
+                "accept": "application/json",
+                "api-key": brevo_key,
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        with _urllib_req.urlopen(req, timeout=10) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError("Brevo API failed")
+        return
+    send_otp_email(
+        subject=subject,
+        body_text=body_text,
+        from_email=sender_email,
+        recipient_list=[to_email],
+            )
+
 class UserRegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -98,23 +133,21 @@ class UserRegisterView(APIView):
         record = PendingRegistrationOTP.objects.create(
             email=email,
             otp_hash=make_password(otp),
-            expires_at=now + timedelta(seconds=30)
+            expires_at=now + timedelta(minutes=5)
         )
 
         try:
-            send_mail(
+            send_otp_email(
                 subject="ShopVerse Registration OTP",
-                message=(
+                body_text=(
                     "Hello,\n\n"
                     f"Your ShopVerse registration OTP is: {otp}\n\n"
-                    "This OTP is valid for 30 seconds only.\n"
+                    "This OTP is valid for 5 minutes.\n"
                     "You have a maximum of 3 attempts.\n"
                     "If you did not request this, please ignore this email."
                 ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
-            )
+                                to_email=email,
+                            )
         except Exception:
             record.is_used = True
             record.save(update_fields=["is_used"])
@@ -124,7 +157,7 @@ class UserRegisterView(APIView):
             )
 
         return Response(
-            {"message": "OTP sent successfully. Check your email. Valid for 30 seconds."},
+            {"message": "OTP sent successfully. Check your email. Valid for 5 minutes."},
             status=status.HTTP_200_OK
         )
 
@@ -1032,24 +1065,23 @@ class PasswordResetRequestView(APIView):
                 record = PasswordResetOTP.objects.create(
                     user=user,
                     otp_hash=make_password(otp),
-                    expires_at=now + timedelta(seconds=30),
+                    expires_at=now + timedelta(minutes=5),
                 )
 
         if record:
             try:
-                send_mail(
+                send_otp_email(
                     subject="ShopVerse Password Reset OTP",
-                    message=(
+                    body_text=(
                         f"Hello {user.username},\n\n"
                         f"Your ShopVerse password reset OTP is: {otp}\n\n"
-                        "This OTP is valid for 30 seconds only.\n"
+                        "This OTP is valid for 5 minutes.\n"
                         "You have a maximum of 3 attempts.\n"
                         "If you did not request this, please ignore this email."
                     ),
                     from_email=settings.DEFAULT_FROM_EMAIL or None,
                     recipient_list=[user.email],
-                    fail_silently=False,
-                )
+                                    )
             except Exception:
                 import logging
                 logging.getLogger(__name__).exception(
