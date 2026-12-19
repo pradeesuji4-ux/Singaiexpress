@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { googleLogin } from '../actions/userActions'
+import { GoogleLogin } from '@react-oauth/google'
 import { Link } from 'react-router-dom'
 import axios from 'axios'
 import {
@@ -23,6 +26,22 @@ const getErrorMessage = (err) => {
 }
 
 function RegisterPage({ history }) {
+  const dispatch = useDispatch()
+  const userLoginReducer = useSelector(state => state.userLoginReducer)
+  const { error: googleError, userInfo: googleUserInfo } = userLoginReducer
+
+  useEffect(() => {
+    if (googleUserInfo && googleUserInfo.token) {
+      history.replace('/stores/')
+    }
+  }, [history, googleUserInfo])
+
+  const googleSuccessHandler = (response) => {
+    if (response.credential) {
+      dispatch(googleLogin(response.credential))
+    }
+  }
+
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,6 +55,12 @@ function RegisterPage({ history }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [notice, setNotice] = useState(null)
+
+  useEffect(() => {
+    if (googleError) {
+      setNotice({ type: 'error', text: 'Google registration failed. Please try again.' })
+    }
+  }, [googleError])
 
   useEffect(() => {
     if (step !== 'otp' || seconds <= 0) return
@@ -284,6 +309,28 @@ function RegisterPage({ history }) {
                 {loading && <span className="sv-register-spinner" />}
               </button>
             </form>
+          )}
+
+          {step === 'email' && (
+            <div className="sv-register-google-section">
+              <div className="sv-register-google-divider">
+                <span />
+                <p>OR REGISTER WITH</p>
+                <span />
+              </div>
+              <div className="sv-register-google">
+                <GoogleLogin
+                  onSuccess={googleSuccessHandler}
+                  onError={() => setNotice({
+                    type: 'error',
+                    text: 'Google registration failed. Please try again.'
+                  })}
+                  text="continue_with"
+                  shape="rectangular"
+                  width="320"
+                />
+              </div>
+            </div>
           )}
 
           {step === 'otp' && (
