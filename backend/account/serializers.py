@@ -130,9 +130,7 @@ class UserRegisterSerializer(serializers.ModelSerializer):
             password=validated_data["password"],
         )
 
-        customer_group, _ = Group.objects.get_or_create(
-            name="Customer"
-        )
+        customer_group, _ = Group.objects.get_or_create(name="Customer")
         user.groups.add(customer_group)
 
         return user
@@ -145,14 +143,24 @@ class UserRegisterSerializer(serializers.ModelSerializer):
 class UserRegisterTokenSerializer(UserSerializer):
 
     token = serializers.SerializerMethodField()
+    refresh = serializers.SerializerMethodField()
 
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + ["token"]
+        fields = UserSerializer.Meta.fields + ["token", "refresh"]
+
+    def _get_refresh(self, obj):
+        if not hasattr(self, "_auth_refresh"):
+            from .token_security import get_current_auth_version
+            refresh = RefreshToken.for_user(obj)
+            refresh["auth_version"] = get_current_auth_version(obj)
+            self._auth_refresh = refresh
+        return self._auth_refresh
 
     def get_token(self, obj):
-        refresh = RefreshToken.for_user(obj)
+        return str(self._get_refresh(obj).access_token)
 
-        return str(refresh.access_token)
+    def get_refresh(self, obj):
+        return str(self._get_refresh(obj))
 
 
 # =========================================================

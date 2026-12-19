@@ -1,23 +1,37 @@
-__pycache__/
-*.env
-venv/
-*/venv/
-db.sqlite3
-*.sqlite3
-staticfiles/
-node_modules/
-
-# Local database backups
-*.sqlite3.*
-*.before_deploy_backup
-
-# Local source backups
-*.backup
-*.backup_*
-
-# Environment and secret files
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
 **/.env
 **/.env.*
 !**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+**/venv/
+
+# Database files
+db.sqlite3
+*.sqlite3
+
+# Node.js
+node_modules/
+**/node_modules/
+
+# Build and generated files
+frontend/build/
+staticfiles/
+**/staticfiles/
+.cache/
+**/.cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+
+# Private cleanup archives
+_cleanup_archives/
+**/_cleanup_archives/

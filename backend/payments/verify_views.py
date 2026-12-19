@@ -63,7 +63,8 @@ class VerifyPaymentView(APIView):
             address_id = int(metadata.get("address_id"))
             address = BillingAddress.objects.get(pk=address_id, user=request.user)
         except (TypeError, ValueError, BillingAddress.DoesNotExist):
-            return Response({"detail": "Delivery address not found."}, status=status.HTTP_404_NOT_FOUND)
+            _auto_refund(intent)
+            return Response({"detail": "Delivery address not found. Your payment has been refunded."}, status=status.HTTP_404_NOT_FOUND)
 
 
         # Accept new cart metadata and old single-product PaymentIntents.
@@ -93,7 +94,8 @@ class VerifyPaymentView(APIView):
                     raise ValueError("invalid quantity")
                 normalized.append((pid, qty, metadata_price, metadata_name))
         except (TypeError, ValueError, json.JSONDecodeError):
-            return Response({"detail": "Invalid payment metadata."}, status=status.HTTP_400_BAD_REQUEST)
+            _auto_refund(intent)
+            return Response({"detail": "Invalid payment metadata. Your payment has been refunded."}, status=status.HTTP_400_BAD_REQUEST)
 
 
         try:
@@ -102,7 +104,8 @@ class VerifyPaymentView(APIView):
                 locked_products = list(Product.objects.select_for_update().filter(id__in=product_ids))
                 products = {p.id: p for p in locked_products}
                 if len(products) != len(set(product_ids)):
-                    return Response({"detail": "One or more products no longer exist."}, status=status.HTTP_404_NOT_FOUND)
+                    _auto_refund(intent)
+                    return Response({"detail": "One or more products no longer exist. Your payment has been refunded."}, status=status.HTTP_404_NOT_FOUND)
 
                 total = Decimal("0.00")
                 order_item_data = []
@@ -123,7 +126,8 @@ class VerifyPaymentView(APIView):
 
                 expected_paise = int((total * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
                 if intent.amount_received != expected_paise:
-                    return Response({"detail": "Payment amount mismatch."}, status=status.HTTP_400_BAD_REQUEST)
+                    _auto_refund(intent)
+                    return Response({"detail": "Payment amount mismatch. Your payment has been refunded."}, status=status.HTTP_400_BAD_REQUEST)
 
                 address_text = (f"{address.name}, {address.house_no}, {address.landmark}, "
                     f"{address.city}, {address.state} - {address.pin_code}, Phone: {address.phone_number}")

@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from product.models import Product
 from .models import OrderModel, OrderItem
-from .permissions import CanViewOrders, CanUpdateOrderStatus
+from .permissions import CanViewOrders, CanUpdateOrderStatus, allowed_store_types
 
 
 class OrderError(Exception):
@@ -112,6 +112,10 @@ class UpdateOrderStatusView(APIView):
     def put(self, request, pk):
         new_status = request.data.get("status")
         order = get_object_or_404(OrderModel, pk=pk)
+
+        stores = allowed_store_types(request.user)
+        if stores is not None and order.business_type not in stores:
+            return Response({"detail": "You do not manage this store."}, status=403)
 
         if new_status not in NEXT_STATUS:
             return Response({"detail": "Invalid status.", "allowed": list(NEXT_STATUS)}, status=400)

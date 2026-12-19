@@ -181,7 +181,7 @@ SIMPLE_JWT = {
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'account.token_security.VersionedJWTAuthentication',
     ),
     # Brute-force protection for login / register / Google / password reset
     'DEFAULT_THROTTLE_RATES': {

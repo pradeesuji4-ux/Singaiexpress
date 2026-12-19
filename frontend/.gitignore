@@ -1,4 +1,15 @@
-__pycache__/
-*.env
-venv/
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+build/
+
+# Logs and caches
+*.log
+.cache/
 .DS_Store

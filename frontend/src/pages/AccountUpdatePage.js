@@ -21,6 +21,7 @@ function AccountUpdatePage() {
 
     const [username, setUsername] = useState("")
     const [email, setEmail] = useState("")
+    const [currentPassword, setCurrentPassword] = useState("")
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
 
@@ -39,6 +40,7 @@ function AccountUpdatePage() {
     useEffect(() => {
         if (!userInfo) {
             history.push("/login")
+            return
         }
         dispatch(checkTokenValidation())
         dispatch(userDetails(userInfo.id))
@@ -63,6 +65,7 @@ function AccountUpdatePage() {
                 'username': updatedUsername,
                 'email': updatedEmail,
                 'password': password,
+                'current_password': currentPassword,
             }
             dispatch(userUpdateDetails(userData))
         }
@@ -126,6 +129,18 @@ function AccountUpdatePage() {
                                         placeholder="enter email"
                                         defaultValue={userAccDetails.email}
                                         onChange={(e) => setEmail(e.target.value)}
+                                    >
+                                    </Form.Control>
+                                </Form.Group>
+
+                                <Form.Group controlId='currentPassword'>
+                                    <Form.Label>
+                                        Current Password (only needed to change password)
+                                    </Form.Label>
+                                    <Form.Control
+                                        type="password"
+                                        placeholder="enter current password"
+                                        onChange={(e) => setCurrentPassword(e.target.value)}
                                     >
                                     </Form.Control>
                                 </Form.Group>

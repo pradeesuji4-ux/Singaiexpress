@@ -1,9 +1,11 @@
 from django.urls import path
 from account import views
 from account import order_views
+from account.auth_session_views import SessionTokenRefreshView, SessionLogoutView
 
 urlpatterns = [
     path('password-reset/', views.PasswordResetRequestView.as_view(), name='password-reset'),
+    path('password-reset-verify/', views.PasswordResetVerifyOTPView.as_view(), name='password-reset-verify'),
     path('password-reset-confirm/', views.PasswordResetConfirmView.as_view(), name='password-reset-confirm'),
     path('google-login/', views.GoogleLoginView.as_view(), name='google-login'),
     path('google-register/', views.GoogleRegisterView.as_view(), name='google-register'),
@@ -12,6 +14,8 @@ urlpatterns = [
     path('register-verify/', views.RegisterVerifyOTPView.as_view(), name='register-verify'),
     path('register-complete/', views.RegisterCompleteView.as_view(), name='register-complete'),
     path('login/', views.MyTokenObtainPairView.as_view(), name='login-page'),
+    path('token/refresh/', SessionTokenRefreshView.as_view(), name='token-refresh'),
+    path('logout/', SessionLogoutView.as_view(), name='logout'),
 
     # User account
     path('user/<int:pk>/', views.UserAccountDetailsView.as_view(), name='user-details'),

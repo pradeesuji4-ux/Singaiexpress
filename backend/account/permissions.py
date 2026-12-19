@@ -172,3 +172,23 @@ class CanViewOrders(BasePermission):
                 ).exists()
             )
         )
+
+
+# =========================================================
+# STORE SCOPING
+# Superusers and StoreAdmins see every store. Staff/Manager users who
+# have active StoreMembership rows are limited to those stores. Users
+# with no membership rows keep the old behaviour (all stores).
+# =========================================================
+
+def allowed_store_types(user):
+    """Return None (= all stores) or a list of business_type values."""
+    if not user.is_authenticated:
+        return []
+    if user.is_superuser or user.groups.filter(name="StoreAdmin").exists():
+        return None
+    types = list(
+        user.store_memberships.filter(is_active=True)
+        .values_list("business_type", flat=True)
+    )
+    return types or None

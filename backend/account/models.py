@@ -350,7 +350,7 @@ class StoreMembership(models.Model):
     ]
 
     ROLE_CHOICES = [
-        ("owner", "Owner"),
+        ("store_admin", "Store Admin"),
         ("manager", "Manager"),
         ("staff", "Staff"),
     ]
@@ -389,6 +389,36 @@ class StoreMembership(models.Model):
         return f"{self.user.username} - {self.business_type} - {self.role}"
 
 
+class PasswordResetOTP(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="password_reset_otps",
+    )
+    otp_hash = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_verified = models.BooleanField(default=False)
+    verified_at = models.DateTimeField(blank=True, null=True)
+    is_used = models.BooleanField(default=False)
+    reset_token_hash = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+    )
+    reset_token_expires_at = models.DateTimeField(
+        blank=True,
+        null=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Password reset OTP for user {self.user_id}"
+
+
 class PendingRegistrationOTP(models.Model):
     username = models.CharField(max_length=150, blank=True, null=True)
     email = models.EmailField(db_index=True)
@@ -407,3 +437,20 @@ class PendingRegistrationOTP(models.Model):
 
     def __str__(self):
         return f"Pending registration for {self.email}"
+
+
+# =========================================================
+# AUTH TOKEN VERSION - SERVER-SIDE JWT REVOCATION
+# =========================================================
+
+class AuthTokenVersion(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        primary_key=True,
+        related_name="auth_token_version",
+    )
+    version = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.user_id}: v{self.version}"

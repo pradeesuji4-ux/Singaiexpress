@@ -125,6 +125,12 @@ export const register = (username, email, password) => async (dispatch) => {
             payload: data
         })
 
+        dispatch({
+            type: USER_LOGIN_SUCCESS,
+            payload: data
+        })
+
+        localStorage.setItem('userInfo', JSON.stringify(data))
     }
     catch (error) {
         dispatch({
@@ -233,7 +239,8 @@ export const userUpdateDetails = (userData) => async (dispatch, getState) => {
             {
                 "username": userData.username,
                 "email": userData.email,
-                "password": userData.password
+                "password": userData.password,
+                "current_password": userData.current_password
             },
             config
         )
@@ -280,7 +287,8 @@ export const userAccountDelete = (userData) => async (dispatch, getState) => {
             {
                 ...config,
                 data: {
-                    password: userData.password
+                    password: userData.password,
+                    confirm: true
                 }
             }
         )

@@ -1,15 +1,26 @@
 import React, { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useLocation, Link, Redirect } from 'react-router-dom'
 import axios from 'axios'
 
 const ResetPasswordConfirmPage = () => {
-  const { uid, token } = useParams()
+  const location = useLocation()
+  const email = location.state?.email || ''
+  const resetToken = location.state?.resetToken || ''
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  if (!email || !resetToken) {
+    return (
+      <Redirect to={{
+        pathname: '/password/reset',
+        state: { resetExpired: true }
+      }} />
+    )
+  }
 
   const submitHandler = async (e) => {
     e.preventDefault()
@@ -25,25 +36,24 @@ const ResetPasswordConfirmPage = () => {
 
     try {
       const { data } = await axios.post(
-        'https://singaiexpress.onrender.com/account/password-reset-confirm/',
+        '/account/password-reset-confirm/',
         {
-          uid,
-          token,
-          password
+          email,
+          reset_token: resetToken,
+          password,
+          password_confirm: confirmPassword
         }
       )
 
-      setMessage(data.message || 'Password reset successfully.')
+      setMessage(data.message || 'Password reset successfully. Please sign in.')
       setPassword('')
       setConfirmPassword('')
     } catch (err) {
-      const errorData = err.response?.data
-      const errorMessage = errorData?.message
-
+      const errorMessage = err.response?.data?.message
       setError(
         Array.isArray(errorMessage)
           ? errorMessage.join(' ')
-          : errorMessage || 'Unable to reset password. Link may be expired.'
+          : errorMessage || 'Unable to reset password. Verify your OTP again.'
       )
     } finally {
       setLoading(false)
@@ -69,7 +79,6 @@ const ResetPasswordConfirmPage = () => {
         border: '1px solid #34344b'
       }}>
         <div style={{ fontSize: '55px' }}>🔐</div>
-
         <p style={{
           color: '#ffad83',
           letterSpacing: '4px',
@@ -115,14 +124,15 @@ const ResetPasswordConfirmPage = () => {
 
         {!message && (
           <form onSubmit={submitHandler}>
-            <label>New Password</label>
+            <label htmlFor="new-password">New Password</label>
             <input
+              id="new-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter new password"
+              autoComplete="new-password"
               required
-              minLength="8"
               style={{
                 display: 'block',
                 width: '100%',
@@ -136,12 +146,14 @@ const ResetPasswordConfirmPage = () => {
               }}
             />
 
-            <label>Confirm Password</label>
+            <label htmlFor="confirm-new-password">Confirm Password</label>
             <input
+              id="confirm-new-password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm new password"
+              autoComplete="new-password"
               required
               style={{
                 display: 'block',

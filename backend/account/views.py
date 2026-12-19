@@ -1,5 +1,7 @@
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from django.core.validators import validate_email
 import secrets
 from datetime import timedelta
@@ -24,7 +26,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import StripeModel, BillingAddress, OrderModel, UserProfile, PendingRegistrationOTP
+from .models import StripeModel, BillingAddress, OrderModel, UserProfile, PendingRegistrationOTP, PasswordResetOTP
 from .permissions import (
     allowed_store_types,
     IsStaffRole,
@@ -34,6 +36,7 @@ from .permissions import (
     CanUpdateOrderStatus,
     CanViewOrders,
 )
+from .token_security import bump_auth_version
 from .serializers import (
     UserSerializer,
     UserRegisterSerializer,
@@ -448,6 +451,9 @@ class UserAccountUpdateView(APIView):
             user.set_password(password)
 
         user.save()
+
+        if password:
+            bump_auth_version(user)
 
         serializer = UserSerializer(user)
 
@@ -966,7 +972,8 @@ class GoogleRegisterView(APIView):
         )
 
 
-# FORGOT PASSWORD - SEND RESET LINK
+# =========================================================
+# FORGOT PASSWORD - OTP REQUEST, VERIFY AND RESET
 # =========================================================
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -974,103 +981,261 @@ class PasswordResetRequestView(APIView):
     throttle_scope = "password_reset"
 
     def post(self, request):
-        email = request.data.get("email", "").strip().lower()
+        email = str(request.data.get("email", "")).strip().lower()
 
         if not email:
             return Response(
-                {"message": "Email is required."},
-                status=status.HTTP_400_BAD_REQUEST
+                {"message": "Please enter your registered email address."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user = User.objects.filter(email__iexact=email, is_active=True).first()
-
-        # Same response whether the email exists or not
-        message = "If this email is registered, a reset link has been sent."
-
-        if user:
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
-
-            reset_link = (
-                f"{settings.FRONTEND_URL}/password/reset/confirm/{uid}/{token}/"
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response(
+                {"message": "Please enter a valid email address."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        generic_message = (
+            "If this email is registered, a password reset OTP has been sent."
+        )
+
+        otp = f"{secrets.randbelow(1000000):06d}"
+        record = None
+
+        with transaction.atomic():
+            user = User.objects.select_for_update().filter(
+                email__iexact=email,
+                is_active=True,
+            ).first()
+
+            if user:
+                latest = PasswordResetOTP.objects.filter(
+                    user=user,
+                ).order_by("-created_at").first()
+
+                now = timezone.now()
+
+                # Keep resend timing without revealing account existence.
+                if latest and (now - latest.created_at).total_seconds() < 30:
+                    return Response(
+                        {"message": generic_message},
+                        status=status.HTTP_200_OK,
+                    )
+
+                PasswordResetOTP.objects.filter(
+                    user=user,
+                    is_used=False,
+                ).update(is_used=True)
+
+                record = PasswordResetOTP.objects.create(
+                    user=user,
+                    otp_hash=make_password(otp),
+                    expires_at=now + timedelta(seconds=30),
+                )
+
+        if record:
             try:
-              send_mail(
-                subject="ShopVerse Password Reset",
-                message=(
-                    f"Hello {user.username},\n\n"
-                    "You requested a password reset for your ShopVerse account.\n"
-                    "Open the link below to reset your password:\n\n"
-                    f"{reset_link}\n\n"
-                    "If you did not request this, ignore this email."
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL or None,
-                recipient_list=[user.email],
-                fail_silently=False,
-              )
+                send_mail(
+                    subject="ShopVerse Password Reset OTP",
+                    message=(
+                        f"Hello {user.username},\n\n"
+                        f"Your ShopVerse password reset OTP is: {otp}\n\n"
+                        "This OTP is valid for 30 seconds only.\n"
+                        "You have a maximum of 3 attempts.\n"
+                        "If you did not request this, please ignore this email."
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL or None,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
             except Exception:
                 import logging
-                logging.getLogger(__name__).exception("Password reset email failed")
+                logging.getLogger(__name__).exception(
+                    "Password reset OTP email failed"
+                )
+                record.is_used = True
+                record.save(update_fields=["is_used"])
 
-        return Response({"message": message}, status=status.HTTP_200_OK)
+        return Response(
+            {"message": generic_message},
+            status=status.HTTP_200_OK,
+        )
 
 
-# =========================================================
-# FORGOT PASSWORD - CONFIRM NEW PASSWORD
-# =========================================================
+class PasswordResetVerifyOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        otp = str(request.data.get("otp", "")).strip()
+
+        if not email or len(otp) != 6 or not otp.isdigit():
+            return Response(
+                {"message": "Enter your email and valid 6-digit OTP."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user = User.objects.select_for_update().filter(
+                email__iexact=email,
+                is_active=True,
+            ).first()
+
+            if not user:
+                return Response(
+                    {"message": "Invalid or expired OTP. Request a new OTP."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            record = PasswordResetOTP.objects.select_for_update().filter(
+                user=user,
+                is_used=False,
+                is_verified=False,
+            ).order_by("-created_at").first()
+
+            now = timezone.now()
+
+            if not record:
+                return Response(
+                    {"message": "Invalid or expired OTP. Request a new OTP."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if now >= record.expires_at or record.attempts >= 3:
+                record.is_used = True
+                record.save(update_fields=["is_used"])
+                return Response(
+                    {"message": "OTP expired. Request a new OTP."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not check_password(otp, record.otp_hash):
+                record.attempts += 1
+                if record.attempts >= 3:
+                    record.is_used = True
+                record.save(update_fields=["attempts", "is_used"])
+                remaining = max(0, 3 - record.attempts)
+
+                return Response(
+                    {
+                        "message": (
+                            "No attempts remaining. Request a new OTP."
+                            if remaining == 0
+                            else f"Incorrect OTP. {remaining} attempts remaining."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            reset_token = secrets.token_urlsafe(32)
+            record.is_verified = True
+            record.verified_at = now
+            record.reset_token_hash = make_password(reset_token)
+            record.reset_token_expires_at = now + timedelta(minutes=10)
+            record.save(update_fields=[
+                "is_verified",
+                "verified_at",
+                "reset_token_hash",
+                "reset_token_expires_at",
+            ])
+
+        return Response(
+            {
+                "message": "OTP verified successfully. Set your new password.",
+                "reset_token": reset_token,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request):
-        uid = request.data.get("uid")
-        token = request.data.get("token")
-        password = request.data.get("password")
+        email = str(request.data.get("email", "")).strip().lower()
+        reset_token = str(request.data.get("reset_token", "")).strip()
+        password = str(request.data.get("password", ""))
+        password_confirm = str(request.data.get("password_confirm", ""))
 
-        if not uid or not token or not password:
+        if not email or not reset_token or not password or not password_confirm:
             return Response(
-                {"message": "UID, token and password are required."},
-                status=status.HTTP_400_BAD_REQUEST
+                {"message": "Email, reset token and both password fields are required."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        try:
-            user_id = force_str(urlsafe_base64_decode(uid))
-            user = User.objects.get(pk=user_id, is_active=True)
-        except (ValueError, TypeError, OverflowError, User.DoesNotExist):
+        if password != password_confirm:
             return Response(
-                {"message": "Invalid or expired reset link."},
-                status=status.HTTP_400_BAD_REQUEST
+                {"message": "Passwords do not match."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not default_token_generator.check_token(user, token):
-            return Response(
-                {"message": "Invalid or expired reset link."},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+        with transaction.atomic():
+            user = User.objects.select_for_update().filter(
+                email__iexact=email,
+                is_active=True,
+            ).first()
 
-        from django.contrib.auth.password_validation import validate_password
-        from django.core.exceptions import ValidationError
+            if not user:
+                return Response(
+                    {"message": "Invalid or expired reset session."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        try:
-            validate_password(password, user=user)
-        except ValidationError as e:
-            return Response(
-                {"message": list(e.messages)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
+            record = PasswordResetOTP.objects.select_for_update().filter(
+                user=user,
+                is_verified=True,
+                is_used=False,
+            ).order_by("-created_at").first()
 
-        user.set_password(password)
-        user.save()
+            now = timezone.now()
+
+            if (
+                not record
+                or not record.reset_token_hash
+                or not record.reset_token_expires_at
+                or now >= record.reset_token_expires_at
+                or not check_password(reset_token, record.reset_token_hash)
+            ):
+                return Response(
+                    {"message": "Invalid or expired reset session. Verify your OTP again."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            try:
+                validate_password(password, user=user)
+            except DjangoValidationError as error:
+                return Response(
+                    {"message": list(error.messages)},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            user.set_password(password)
+            user.save(update_fields=["password"])
+
+            # Revoke existing JWTs after successful password reset.
+            bump_auth_version(user)
+
+            record.is_used = True
+            record.reset_token_hash = None
+            record.reset_token_expires_at = None
+            record.save(update_fields=[
+                "is_used",
+                "reset_token_hash",
+                "reset_token_expires_at",
+            ])
 
         return Response(
-            {"message": "Password reset successfully. Please sign in."},
-            status=status.HTTP_200_OK
+            {"message": "Password reset successfully. Please sign in again."},
+            status=status.HTTP_200_OK,
         )
 
 
-# =========================================================
 # USER PROFILE PHOTO API
 # =========================================================
 class UserProfilePhotoView(APIView):

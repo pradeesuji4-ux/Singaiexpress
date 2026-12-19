@@ -69,7 +69,6 @@ function DeleteUserAccount() {
                             <Form.Group controlId="password">
                                 <Form.Label>Password</Form.Label>
                                 <Form.Control
-                                    required
                                     type="password"
                                     placeholder="Enter your password"
                                     value={myPassword}
