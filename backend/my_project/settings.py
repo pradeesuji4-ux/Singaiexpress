@@ -75,7 +75,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
+CORS_ALLOWED_ORIGINS ='https://singaiexpress-dg61.vercel.app/'
 ROOT_URLCONF = 'my_project.urls'
 
 TEMPLATES = [
