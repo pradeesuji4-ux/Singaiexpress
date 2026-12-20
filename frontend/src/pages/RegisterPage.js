@@ -7,7 +7,7 @@ import {
   ArrowRight, Sparkles, ShieldCheck, CheckCircle2,
   AlertCircle, ArrowLeft
 } from 'lucide-react'
-import { validateEmailDetailed, validatePasswordDetailed, parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
+import { validateEmailDetailed, validateUsernameDetailed, validateOtpDetailed, validatePasswordDetailed, parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
 import './RegisterPage.css'
 
 const API = 'https://singaiexpress.onrender.com/account/'
@@ -158,14 +158,14 @@ function RegisterPage({ history }) {
     e.preventDefault()
 
     setInvalidField('')
-    if (!username.trim() || username.trim().length < 3) {
+    const userCheck = validateUsernameDetailed(username)
+    if (!userCheck.valid) {
       setInvalidField('username')
-      const msg = 'Please enter a username with at least 3 characters.'
-      setNotice({ type: 'error', text: msg })
-      setPopupAlert({ type: 'error', title: 'Username Required', message: msg })
+      setNotice({ type: 'error', text: userCheck.message })
+      setPopupAlert({ type: 'error', title: userCheck.title, message: userCheck.message })
       return
     }
-    const passCheck = validatePasswordDetailed(password, confirmPassword)
+    const passCheck = validatePasswordDetailed(password, confirmPassword, email)
     if (!passCheck.valid) {
       setInvalidField(passCheck.field)
       setNotice({ type: 'error', text: passCheck.message })

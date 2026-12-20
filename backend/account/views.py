@@ -117,7 +117,7 @@ class UserRegisterView(APIView):
 
         if User.objects.filter(email__iexact=email).exists():
             return Response(
-                {"message": "Email already registered. Please Sign In."},
+                {"field": "email", "code": "EMAIL_EXISTS", "message": "This email is already registered with ShopVerse. Please Sign In instead."},
                 status=status.HTTP_409_CONFLICT
             )
 
@@ -229,7 +229,7 @@ class RegisterVerifyOTPView(APIView):
                 record.is_used = True
                 record.save(update_fields=["is_used"])
                 return Response(
-                    {"message": "Email already registered. Please Sign In."},
+                    {"field": "email", "code": "EMAIL_EXISTS", "message": "This email is already registered with ShopVerse. Please Sign In instead."},
                     status=status.HTTP_409_CONFLICT
                 )
 
@@ -325,7 +325,7 @@ class RegisterCompleteView(APIView):
 
             if User.objects.filter(email__iexact=email).exists():
                 return Response(
-                    {"message": "Email already registered. Please Sign In."},
+                    {"field": "email", "code": "EMAIL_EXISTS", "message": "This email is already registered with ShopVerse. Please Sign In instead."},
                     status=status.HTTP_409_CONFLICT
                 )
 
@@ -983,7 +983,7 @@ class GoogleRegisterView(APIView):
 
         if User.objects.filter(email__iexact=email).exists():
             return Response(
-                {"message": "Email already registered. Please Sign In."},
+                {"field": "email", "code": "EMAIL_EXISTS", "message": "This email is already registered with ShopVerse. Please Sign In instead."},
                 status=status.HTTP_409_CONFLICT
             )
 
