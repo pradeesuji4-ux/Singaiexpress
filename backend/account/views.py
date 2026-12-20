@@ -79,12 +79,13 @@ def send_otp_email(to_email, subject, body_text):
             if resp.status not in (200, 201, 202):
                 raise RuntimeError("Brevo API failed")
         return
-    send_otp_email(
+    send_mail(
         subject=subject,
-        body_text=body_text,
+        message=body_text,
         from_email=sender_email,
         recipient_list=[to_email],
-            )
+        fail_silently=False,
+    )
 
 class UserRegisterView(APIView):
     permission_classes = [permissions.AllowAny]
@@ -360,12 +361,8 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         attrs["username"] = user.username
 
-        data = super().validate(attrs)
-
-        user_serializer = UserRegisterTokenSerializer(self.user).data
-        data.update(user_serializer)
-
-        return data
+        super().validate(attrs)
+        return UserRegisterTokenSerializer(self.user).data
 
 
 class MyTokenObtainPairView(TokenObtainPairView):
@@ -1071,6 +1068,7 @@ class PasswordResetRequestView(APIView):
         if record:
             try:
                 send_otp_email(
+                    to_email=user.email,
                     subject="ShopVerse Password Reset OTP",
                     body_text=(
                         f"Hello {user.username},\n\n"
@@ -1079,9 +1077,7 @@ class PasswordResetRequestView(APIView):
                         "You have a maximum of 3 attempts.\n"
                         "If you did not request this, please ignore this email."
                     ),
-                    from_email=settings.DEFAULT_FROM_EMAIL or None,
-                    recipient_list=[user.email],
-                                    )
+                )
             except Exception:
                 import logging
                 logging.getLogger(__name__).exception(
