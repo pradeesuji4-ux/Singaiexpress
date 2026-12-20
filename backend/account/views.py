@@ -358,18 +358,32 @@ class RegisterCompleteView(APIView):
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
-        email = (attrs.get("username") or "").strip().lower()
+        from rest_framework.exceptions import AuthenticationFailed
+        raw_email = (attrs.get("username") or "").strip().lower()
+        password = attrs.get("password") or ""
 
-        user = User.objects.filter(email__iexact=email).first()
+        if not raw_email:
+            raise AuthenticationFailed({"field": "email", "code": "EMAIL_EMPTY", "detail": "Please enter your email address."})
+        if "@" not in raw_email or "." not in raw_email.split("@")[-1]:
+            raise AuthenticationFailed({"field": "email", "code": "EMAIL_INVALID", "detail": "Enter a valid email address (e.g., name@gmail.com)."})
+        if not password:
+            raise AuthenticationFailed({"field": "password", "code": "PASSWORD_EMPTY", "detail": "Please enter your password."})
+
+        user = User.objects.filter(email__iexact=raw_email).first()
 
         if user is None:
-            from rest_framework.exceptions import AuthenticationFailed
-            raise AuthenticationFailed("Invalid email or password.")
+            raise AuthenticationFailed({"field": "email", "code": "EMAIL_NOT_FOUND", "detail": "No ShopVerse account exists with this email. Please create an account first."})
+        if not user.is_active:
+            raise AuthenticationFailed({"field": "email", "code": "ACCOUNT_DISABLED", "detail": "This ShopVerse account is disabled. Contact support."})
+        if not user.has_usable_password():
+            raise AuthenticationFailed({"field": "email", "code": "GOOGLE_ONLY", "detail": "This email was registered using Google. Tap Sign in with Google below."})
+        if not user.check_password(password):
+            raise AuthenticationFailed({"field": "password", "code": "WRONG_PASSWORD", "detail": "Incorrect password. Check Caps Lock or tap Forgot password? to reset."})
 
         attrs["username"] = user.username
-
         super().validate(attrs)
         return UserRegisterTokenSerializer(self.user).data
+
 
 
 class MyTokenObtainPairView(TokenObtainPairView):
