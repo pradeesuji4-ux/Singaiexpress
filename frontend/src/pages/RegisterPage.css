@@ -1,3 +1,7 @@
+@keyframes svBtnSweep {
+  0% { left: -75%; }
+  50%, 100% { left: 135%; }
+}
 /* =========================================
    SHOPVERSE - ULTRA-CLEAN PREMIUM REGISTER UI
    ========================================= */
@@ -304,6 +308,9 @@
 
 /* PRIMARY BUTTON */
 .sv-register-submit {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #0ea5e9 100%);
   width: 100%;
   min-height: 48px;
   border: none;
@@ -319,6 +326,22 @@
   cursor: pointer;
   box-shadow: 0 10px 22px -6px rgba(79, 70, 229, 0.45);
   transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.sv-register-submit::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: skewX(-22deg);
+  animation: svBtnSweep 3.8s infinite;
+}
+
+.sv-register-submit:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .sv-register-submit:hover:not(:disabled) {
