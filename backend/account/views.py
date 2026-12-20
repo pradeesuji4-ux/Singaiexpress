@@ -65,7 +65,7 @@ def send_otp_email(to_email, subject, body_text):
 
     if brevo_key:
         resp = requests.post(
-            "https://brevo.com",
+            "https://api.brevo.com/v3/smtp/email",
             json={
                 "sender": {"name": "ShopVerse", "email": sender_email},
                 "to": [{"email": to_email}],
@@ -84,8 +84,6 @@ def send_otp_email(to_email, subject, body_text):
             raise RuntimeError(f"Brevo {resp.status_code}: {resp.text}")
         return
 
-    if not getattr(settings, "DEBUG", False):
-        raise RuntimeError("BREVO_API_KEY is not loaded on Render server.")
     if not getattr(settings, "DEBUG", False):
         raise RuntimeError("BREVO_API_KEY is missing or empty in Render Environment!")
     send_mail(
