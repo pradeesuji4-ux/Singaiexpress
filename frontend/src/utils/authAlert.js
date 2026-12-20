@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AlertCircle, CheckCircle2, X, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, X, ShieldAlert } from 'lucide-react';
 
 // Smart Email Validator (Catches missing @, typos like gamil.com, invalid domains)
 export function validateEmailDetailed(rawEmail) {

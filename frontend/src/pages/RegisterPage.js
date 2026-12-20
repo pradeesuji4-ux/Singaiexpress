@@ -305,7 +305,7 @@ function RegisterPage({ history }) {
                 <div className="sv-register-input-wrap">
                   <Mail size={19} />
                   <input
-                    id="sv-register-email"
+                    id="sv-register-email" className={invalidField === "email" ? "sv-field-invalid" : ""}
                     type="email"
                     placeholder="Enter your email address"
                     value={email}
@@ -354,7 +354,7 @@ function RegisterPage({ history }) {
                 <div className="sv-register-input-wrap sv-register-otp-wrap">
                   <ShieldCheck size={19} />
                   <input
-                    id="sv-register-otp"
+                    id="sv-register-otp" className={invalidField === "otp" ? "sv-field-invalid" : ""}
                     type="text"
                     inputMode="numeric"
                     maxLength="6"
@@ -406,7 +406,7 @@ function RegisterPage({ history }) {
                 <div className="sv-register-input-wrap">
                   <User size={19} />
                   <input
-                    id="sv-register-username"
+                    id="sv-register-username" className={invalidField === "username" ? "sv-field-invalid" : ""}
                     type="text"
                     placeholder="Choose a username"
                     value={username}
@@ -423,7 +423,7 @@ function RegisterPage({ history }) {
                 <div className="sv-register-input-wrap">
                   <Lock size={19} />
                   <input
-                    id="sv-register-password"
+                    id="sv-register-password" className={invalidField === "password" ? "sv-field-invalid" : ""}
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Create a password"
                     value={password}
@@ -447,7 +447,7 @@ function RegisterPage({ history }) {
                 <div className="sv-register-input-wrap">
                   <Lock size={19} />
                   <input
-                    id="sv-register-confirm"
+                    id="sv-register-confirm" className={invalidField === "confirmPassword" ? "sv-field-invalid" : ""}
                     type={showConfirmPassword ? 'text' : 'password'}
                     placeholder="Re-enter your password"
                     value={confirmPassword}
