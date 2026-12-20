@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { login, googleLogin } from '../actions/userActions'
 import { GoogleLogin } from '@react-oauth/google'
-import Message from '../components/Message'
+import { validateEmailDetailed, parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
 import {
   ShoppingBag,
   User,
@@ -32,6 +32,8 @@ function LoginPage({ history }) {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
+  const [popupAlert, setPopupAlert] = useState(null)
+  const [invalidField, setInvalidField] = useState('')
 
   const dispatch = useDispatch()
   const userLoginReducer = useSelector(state => state.userLoginReducer)
@@ -46,10 +48,21 @@ function LoginPage({ history }) {
     return () => clearInterval(timer)
   }, [])
 
+  // Show exact popup alert when backend login fails
+  useEffect(() => {
+    if (error) {
+      const parsed = parseBackendAuthError(error, 'login')
+      setInvalidField(parsed.field)
+      setPopupAlert({ type: 'error', title: parsed.title, message: parsed.message })
+    }
+  }, [error])
+
   // Redirect after successful login
   useEffect(() => {
     if (userInfo && userInfo.token) {
-      history.replace('/stores/')
+      setPopupAlert({ type: 'success', title: 'Welcome Back!', message: 'Signed in successfully. Opening ShopVerse...' })
+      const t = setTimeout(() => history.replace('/stores/'), 600)
+      return () => clearTimeout(t)
     }
   }, [history, userInfo])
 
@@ -61,11 +74,26 @@ function LoginPage({ history }) {
 
   const submitHandler = (e) => {
     e.preventDefault()
-    dispatch(login(email.trim().toLowerCase(), password))
+    setPopupAlert(null)
+    setInvalidField('')
+
+    const emailCheck = validateEmailDetailed(email)
+    if (!emailCheck.valid) {
+      setInvalidField('email')
+      setPopupAlert({ type: 'error', title: emailCheck.title, message: emailCheck.message })
+      return
+    }
+    if (!password) {
+      setInvalidField('password')
+      setPopupAlert({ type: 'error', title: 'Password Required', message: 'Please enter your account password to sign in.' })
+      return
+    }
+    dispatch(login(emailCheck.email, password))
   }
 
   return (
     <div className="sv-login">
+      <AuthAlertPopup alert={popupAlert} onClose={() => setPopupAlert(null)} />
 
       {/* Background slideshow */}
       <div className="sv-background">
@@ -180,20 +208,15 @@ function LoginPage({ history }) {
             </p>
           </div>
 
-          {/* Error */}
-          {error && (
-            <div className="sv-error">
-              <Message variant="danger">{error}</Message>
-            </div>
-          )}
+          
 
           {/* Login form */}
-          <form onSubmit={submitHandler} className="sv-form">
+          <form onSubmit={submitHandler} className="sv-form" noValidate>
 
             <div className="sv-field">
               <label htmlFor="sv-email">Email Address</label>
 
-              <div className="sv-input-wrap">
+              <div className={`sv-input-wrap ${invalidField === 'email' ? 'sv-field-invalid' : ''}`}>
                 <User size={18} />
 
                 <input
@@ -211,7 +234,7 @@ function LoginPage({ history }) {
             <div className="sv-field">
               <label htmlFor="sv-password">Password</label>
 
-              <div className="sv-input-wrap">
+              <div className={`sv-input-wrap ${invalidField === 'password' ? 'sv-field-invalid' : ''}`}>
                 <Lock size={18} />
 
                 <input

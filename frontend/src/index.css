@@ -69,3 +69,106 @@ button {
     margin-inline: auto;
   }
 }
+
+
+/* =========================================
+   SHOPVERSE - AMAZON/FLIPKART STYLE ALERT POPUP
+   ========================================= */
+@keyframes svToastDrop {
+  0% { opacity: 0; transform: translate(-50%, -24px) scale(0.95); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes svFieldShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+.sv-toast-popup {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  width: calc(100% - 28px);
+  max-width: 460px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 22px 50px -10px rgba(15, 23, 42, 0.25), 0 6px 18px -4px rgba(15, 23, 42, 0.1);
+  animation: svToastDrop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-sizing: border-box;
+}
+
+.sv-toast-error {
+  border: 1.5px solid #fca5a5;
+  border-left: 5px solid #ef4444;
+}
+
+.sv-toast-success {
+  border: 1.5px solid #6ee7b7;
+  border-left: 5px solid #10b981;
+}
+
+.sv-toast-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.sv-toast-error .sv-toast-icon { color: #ef4444; }
+.sv-toast-success .sv-toast-icon { color: #10b981; }
+
+.sv-toast-body {
+  flex: 1;
+  text-align: left;
+}
+
+.sv-toast-body strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 3px;
+}
+
+.sv-toast-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.sv-toast-close {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+}
+
+.sv-toast-close:hover {
+  color: #0f172a;
+}
+
+/* Red highlight for the exact field that has an error */
+.sv-field-invalid {
+  border-color: #ef4444 !important;
+  background: #fef2f2 !important;
+  box-shadow: 0 0 0 3.5px rgba(239, 68, 68, 0.16) !important;
+  animation: svFieldShake 0.35s ease;
+}
+
+.sv-inline-field-err {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #dc2626;
+  text-align: left;
+}

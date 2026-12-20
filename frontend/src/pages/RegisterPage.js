@@ -7,6 +7,7 @@ import {
   ArrowRight, Sparkles, ShieldCheck, CheckCircle2,
   AlertCircle, ArrowLeft
 } from 'lucide-react'
+import { validateEmailDetailed, validatePasswordDetailed, parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
 import './RegisterPage.css'
 
 const API = 'https://singaiexpress.onrender.com/account/'
@@ -42,7 +43,7 @@ function RegisterPage({ history }) {
 
       setTimeout(() => history.replace('/login'), 1200)
     } catch (err) {
-      setNotice({ type: 'error', text: getErrorMessage(err) })
+      const pErr = parseBackendAuthError(err, 'register'); setInvalidField(pErr.field); setNotice({ type: 'error', text: pErr.message }); setPopupAlert({ type: 'error', title: pErr.title, message: pErr.message })
     } finally {
       setLoading(false)
     }
@@ -61,6 +62,8 @@ function RegisterPage({ history }) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [popupAlert, setPopupAlert] = useState(null)
+  const [invalidField, setInvalidField] = useState('')
 
   useEffect(() => {
     if (step !== 'otp' || seconds <= 0) return
@@ -74,8 +77,12 @@ function RegisterPage({ history }) {
     if (e) e.preventDefault()
     if (loading) return
 
-    if (!email.trim()) {
-      setNotice({ type: 'error', text: 'Please enter your email address.' })
+    setInvalidField('')
+    const emailCheck = validateEmailDetailed(email)
+    if (!emailCheck.valid) {
+      setInvalidField('email')
+      setNotice({ type: 'error', text: emailCheck.message })
+      setPopupAlert({ type: 'error', title: emailCheck.title, message: emailCheck.message })
       return
     }
 
@@ -101,7 +108,7 @@ function RegisterPage({ history }) {
       // Do not leave a false countdown running if OTP sending failed.
       setStep('email')
       setSeconds(0)
-      setNotice({ type: 'error', text: getErrorMessage(err) })
+      const pErr = parseBackendAuthError(err, 'register'); setInvalidField(pErr.field); setNotice({ type: 'error', text: pErr.message }); setPopupAlert({ type: 'error', title: pErr.title, message: pErr.message })
     } finally {
       setLoading(false)
       setSendingOtp(false)
@@ -141,7 +148,7 @@ function RegisterPage({ history }) {
         text: data.message || 'Email verified successfully.'
       })
     } catch (err) {
-      setNotice({ type: 'error', text: getErrorMessage(err) })
+      const pErr = parseBackendAuthError(err, 'register'); setInvalidField(pErr.field); setNotice({ type: 'error', text: pErr.message }); setPopupAlert({ type: 'error', title: pErr.title, message: pErr.message })
     } finally {
       setLoading(false)
     }
@@ -150,13 +157,19 @@ function RegisterPage({ history }) {
   const completeRegistration = async (e) => {
     e.preventDefault()
 
-    if (password !== confirmPassword) {
-      setNotice({ type: 'error', text: 'Passwords do not match.' })
+    setInvalidField('')
+    if (!username.trim() || username.trim().length < 3) {
+      setInvalidField('username')
+      const msg = 'Please enter a username with at least 3 characters.'
+      setNotice({ type: 'error', text: msg })
+      setPopupAlert({ type: 'error', title: 'Username Required', message: msg })
       return
     }
-
-    if (!password) {
-      setNotice({ type: 'error', text: 'Please enter a password.' })
+    const passCheck = validatePasswordDetailed(password, confirmPassword)
+    if (!passCheck.valid) {
+      setInvalidField(passCheck.field)
+      setNotice({ type: 'error', text: passCheck.message })
+      setPopupAlert({ type: 'error', title: passCheck.title, message: passCheck.message })
       return
     }
 
@@ -194,7 +207,7 @@ function RegisterPage({ history }) {
           text: message + ' Please request a new OTP.'
         })
       } else {
-        setNotice({ type: 'error', text: message })
+        const pErr = parseBackendAuthError(err, 'register'); setInvalidField(pErr.field); setNotice({ type: 'error', text: pErr.message }); setPopupAlert({ type: 'error', title: pErr.title, message: pErr.message })
       }
     } finally {
       setLoading(false)
@@ -217,6 +230,7 @@ function RegisterPage({ history }) {
 
   return (
     <div className="sv-register-page">
+      <AuthAlertPopup alert={popupAlert} onClose={() => setPopupAlert(null)} />
       <div className="sv-register-bg">
         <div className="sv-register-orb sv-orb-one" />
         <div className="sv-register-orb sv-orb-two" />
@@ -285,7 +299,7 @@ function RegisterPage({ history }) {
           )}
 
           {step === 'email' && (
-            <form onSubmit={sendOtp} className="sv-register-form">
+            <form onSubmit={sendOtp} className="sv-register-form" noValidate>
               <div className="sv-register-field">
                 <label htmlFor="sv-register-email">Email Address</label>
                 <div className="sv-register-input-wrap">
@@ -386,7 +400,7 @@ function RegisterPage({ history }) {
           )}
 
           {step === 'details' && (
-            <form onSubmit={completeRegistration} className="sv-register-form">
+            <form onSubmit={completeRegistration} className="sv-register-form" noValidate>
               <div className="sv-register-field">
                 <label htmlFor="sv-register-username">Username</label>
                 <div className="sv-register-input-wrap">
