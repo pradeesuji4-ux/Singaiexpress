@@ -163,7 +163,7 @@ class UserRegisterView(APIView):
             )
 
         return Response(
-            {"message": "OTP sent successfully. Check your email. Valid for 5 minutes."},
+            {"message": "OTP sent successfully. Please check your email."},
             status=status.HTTP_200_OK
         )
 

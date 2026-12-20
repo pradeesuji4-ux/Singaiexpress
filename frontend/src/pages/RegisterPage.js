@@ -92,7 +92,7 @@ function RegisterPage({ history }) {
       }, { timeout: 30000 })
 
       setStep('otp')
-      setSeconds(300)
+      setSeconds(30)
       setNotice({
         type: 'success',
         text: data.message || 'OTP sent successfully. Please check your email.'
@@ -354,13 +354,6 @@ function RegisterPage({ history }) {
                 <small>Check your inbox and enter the code we sent you.</small>
               </div>
 
-              <div className="sv-register-countdown">
-                <span><Clock size={17} /> OTP expires in</span>
-                <strong>{seconds > 0
-                  ? `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-                  : 'Expired'}</strong>
-              </div>
-
               <button type="submit" className="sv-register-submit" disabled={loading || otp.length !== 6}>
                 <span>{sendingOtp ? 'Sending OTP...' : loading ? 'Verifying...' : 'Verify Email'}</span>
                 {!loading && <ArrowRight size={19} />}
@@ -370,10 +363,10 @@ function RegisterPage({ history }) {
               <button
                 type="button"
                 className="sv-register-resend"
-                disabled={loading || seconds > 270}
+                disabled={loading || seconds > 0}
                 onClick={sendOtp}
               >
-                {seconds > 270 ? `Resend OTP in ${seconds - 270}s` : 'Resend OTP'}
+                {seconds > 0 ? `Resend OTP in ${seconds}s` : 'Resend OTP'}
               </button>
 
               <button
