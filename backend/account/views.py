@@ -86,6 +86,8 @@ def send_otp_email(to_email, subject, body_text):
 
     if not getattr(settings, "DEBUG", False):
         raise RuntimeError("BREVO_API_KEY is not loaded on Render server.")
+    if not getattr(settings, "DEBUG", False):
+        raise RuntimeError("BREVO_API_KEY is missing or empty in Render Environment!")
     send_mail(
         subject=subject,
         message=body_text,
