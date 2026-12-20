@@ -198,7 +198,7 @@ export const userDetails = (id) => async (dispatch, getState) => {
         }
 
         // call api
-        const { data } = await axios.get(`/account/user/${id}`, config)
+        const { data } = await axios.get(`/account/user/${id}/`, config)
 
         dispatch({
             type: USER_DETAILS_SUCCESS,
