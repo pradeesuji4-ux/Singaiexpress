@@ -118,8 +118,12 @@ function RegisterPage({ history }) {
   const verifyOtp = async (e) => {
     e.preventDefault()
 
-    if (!/^\d{6}$/.test(otp)) {
-      setNotice({ type: 'error', text: 'Please enter a valid 6-digit OTP.' })
+    setInvalidField('')
+    const otpCheck = validateOtpDetailed(otp)
+    if (!otpCheck.valid) {
+      setInvalidField('otp')
+      setNotice({ type: 'error', text: otpCheck.message })
+      setPopupAlert({ type: 'error', title: otpCheck.title, message: otpCheck.message })
       return
     }
 
