@@ -5,7 +5,7 @@ import axios from 'axios'
 import {
   ShoppingBag, User, Mail, Lock, Eye, EyeOff,
   ArrowRight, Sparkles, ShieldCheck, CheckCircle2,
-  AlertCircle, Clock, ArrowLeft
+  AlertCircle, ArrowLeft
 } from 'lucide-react'
 import './RegisterPage.css'
 
