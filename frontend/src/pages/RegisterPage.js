@@ -304,9 +304,9 @@ function RegisterPage({ history }) {
               </div>
 
               <button type="submit" className="sv-register-submit" disabled={loading}>
-                <span>{loading ? 'Sending OTP...' : 'Continue with Email'}</span>
-                {!loading && <ArrowRight size={19} />}
-                {loading && <span className="sv-register-spinner" />}
+                <span>{sendingOtp ? 'Sending OTP...' : 'Continue with Email'}</span>
+                {!sendingOtp && <ArrowRight size={19} />}
+                {sendingOtp && <span className="sv-register-spinner" />}
               </button>
             </form>
           )}
