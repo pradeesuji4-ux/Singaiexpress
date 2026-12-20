@@ -1,31 +1,37 @@
 /* =========================================
-   SHOPVERSE - ULTRA-ADVANCED CLOUD & GLASS LOGIN
+   SHOPVERSE - NEXT-GEN ANIMATED AURORA UI
    ========================================= */
 
-@keyframes svCloudDrift1 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(35px, -25px, 0) scale(1.08); }
-  66% { transform: translate3d(-20px, 20px, 0) scale(0.96); }
+@keyframes svAuroraMesh {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
-@keyframes svCloudDrift2 {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-35px, -30px, 0) scale(1.1); }
+@keyframes svOrbFloat1 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  33% { transform: translate3d(45px, -35px, 0) rotate(12deg) scale(1.12); }
+  66% { transform: translate3d(-30px, 25px, 0) rotate(-8deg) scale(0.95); }
 }
 
-@keyframes svCardEntrance {
-  0% { opacity: 0; transform: translateY(24px) scale(0.97); }
+@keyframes svOrbFloat2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-45px, -40px, 0) scale(1.15); }
+}
+
+@keyframes svBounceIn {
+  0% { opacity: 0; transform: translateY(28px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes svBtnSweep {
-  0% { left: -75%; }
-  50%, 100% { left: 135%; }
+@keyframes svIconBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
 }
 
-@keyframes svPulseBadge {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.25); }
-  50% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
+@keyframes svBtnSweep {
+  0% { left: -80%; }
+  45%, 100% { left: 140%; }
 }
 
 .sv-login {
@@ -34,12 +40,10 @@
   min-height: 100dvh;
   width: 100%;
   overflow-x: hidden;
-  padding: 24px 16px 36px;
-  background:
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.14) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.14) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
-    #f6f8ff;
+  padding: 24px 16px 40px;
+  background: linear-gradient(-45deg, #eef2ff, #f5f3ff, #fdf2f8, #ecfeff, #eef2ff);
+  background-size: 300% 300%;
+  animation: svAuroraMesh 14s ease infinite;
   color: #0f172a;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   box-sizing: border-box;
@@ -50,42 +54,42 @@
   display: none !important;
 }
 
-/* ANIMATED FLOATING CLOUDS */
+/* MULTI-COLOR FLOATING AURORA CLOUDS */
 .sv-glow {
   position: fixed;
   border-radius: 50%;
   pointer-events: none;
-  filter: blur(80px);
+  filter: blur(75px);
   z-index: -1;
 }
 
 .sv-glow-one {
-  width: 420px;
-  height: 420px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.28), rgba(129, 140, 248, 0.05));
-  top: -120px;
-  left: -100px;
-  animation: svCloudDrift1 14s ease-in-out infinite;
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.34), rgba(168, 85, 247, 0.12));
+  top: -130px;
+  left: -110px;
+  animation: svOrbFloat1 13s ease-in-out infinite;
 }
 
 .sv-glow-two {
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.25), rgba(56, 189, 248, 0.05));
-  bottom: -120px;
-  right: -100px;
-  animation: svCloudDrift2 16s ease-in-out infinite;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.24), rgba(14, 165, 233, 0.14));
+  bottom: -130px;
+  right: -110px;
+  animation: svOrbFloat2 15s ease-in-out infinite;
 }
 
 .sv-content {
   width: 100%;
-  max-width: 1050px;
+  max-width: 1060px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 445px;
   align-items: center;
   gap: 48px;
-  min-height: calc(100dvh - 60px);
+  min-height: calc(100dvh - 64px);
 }
 
 /* BRAND */
@@ -93,20 +97,21 @@
   grid-column: 1;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   margin-bottom: 18px;
-  animation: svCardEntrance 0.5s ease both;
+  animation: svBounceIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .sv-brand-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
   color: #ffffff;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #0ea5e9 100%);
-  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.32);
+  background: linear-gradient(135deg, #4f46e5, #9333ea, #ec4899);
+  box-shadow: 0 12px 28px rgba(124, 58, 237, 0.35);
+  animation: svIconBob 3.5s ease-in-out infinite;
 }
 
 .sv-brand h1 {
@@ -121,15 +126,17 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: #4f46e5;
+  background: linear-gradient(90deg, #4f46e5, #db2777);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   margin: 2px 0 0;
 }
 
-/* HERO SECTION */
+/* HERO */
 .sv-welcome {
   grid-column: 1;
   text-align: left;
-  animation: svCardEntrance 0.65s ease both;
+  animation: svBounceIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .sv-welcome-badge {
@@ -141,24 +148,24 @@
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #4f46e5;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #c7d2fe;
-  animation: svPulseBadge 3s infinite;
+  color: #6d28d9;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #ddd6fe;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.1);
   margin-bottom: 16px;
 }
 
 .sv-welcome h2 {
   font-size: 42px;
   font-weight: 800;
-  line-height: 1.16;
+  line-height: 1.15;
   color: #0f172a;
   margin: 0 0 14px;
   letter-spacing: -0.03em;
 }
 
 .sv-welcome h2 span {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #4f46e5 0%, #9333ea 50%, #ec4899 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -183,40 +190,40 @@
   gap: 7px;
   padding: 9px 15px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.95);
   font-size: 13px;
   font-weight: 600;
   color: #1e293b;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.08);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
 }
 
 .sv-benefits > div:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.12);
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 12px 24px rgba(124, 58, 237, 0.16);
 }
 
 .sv-benefits svg {
-  color: #4f46e5;
+  color: #7c3aed;
 }
 
-/* CLOUD GLASS CARD */
+/* GLASS CARD WITH GRADIENT BORDER GLOW */
 .sv-login-card {
   grid-column: 2;
   grid-row: 1 / span 3;
   width: 100%;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(26px);
-  -webkit-backdrop-filter: blur(26px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
   border: 1.5px solid rgba(255, 255, 255, 0.98);
   border-radius: 28px;
   padding: 34px 28px;
   box-shadow:
-    0 28px 60px -15px rgba(79, 70, 229, 0.16),
-    0 10px 24px -8px rgba(15, 23, 42, 0.06);
+    0 30px 65px -15px rgba(99, 102, 241, 0.22),
+    0 12px 28px -8px rgba(236, 72, 153, 0.1);
   box-sizing: border-box;
-  animation: svCardEntrance 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: svBounceIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
 
 .sv-card-heading {
@@ -225,22 +232,23 @@
 }
 
 .sv-card-icon {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 12px;
   border-radius: 16px;
   display: grid;
   place-items: center;
   color: #ffffff;
-  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
-  box-shadow: 0 12px 24px rgba(79, 70, 229, 0.28);
+  background: linear-gradient(135deg, #4f46e5, #9333ea, #ec4899);
+  box-shadow: 0 12px 24px rgba(124, 58, 237, 0.32);
+  animation: svIconBob 3.5s ease-in-out infinite;
 }
 
 .sv-eyebrow {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
-  color: #4f46e5;
+  color: #7c3aed;
   margin: 0 0 4px;
 }
 
@@ -252,7 +260,7 @@
 }
 
 .sv-card-heading h3 span {
-  background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  background: linear-gradient(135deg, #4f46e5, #db2777);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -267,12 +275,15 @@
   margin-bottom: 16px;
 }
 
-/* FORM & INPUTS */
+/* STAGGERED FORM FIELDS */
 .sv-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
+
+.sv-field:nth-child(1) { animation: svBounceIn 0.55s ease 0.2s both; }
+.sv-field:nth-child(2) { animation: svBounceIn 0.55s ease 0.28s both; }
 
 .sv-field label {
   display: block;
@@ -286,28 +297,29 @@
 .sv-input-wrap {
   display: flex;
   align-items: center;
-  background: rgba(248, 250, 252, 0.9);
+  background: rgba(248, 250, 252, 0.95);
   border: 1.5px solid #cbd5e1;
-  border-radius: 14px;
+  border-radius: 15px;
   padding: 0 14px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sv-input-wrap:focus-within {
   background: #ffffff;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
-  transform: translateY(-1px);
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.15), 0 8px 18px -6px rgba(124, 58, 237, 0.2);
+  transform: translateY(-2px);
 }
 
 .sv-input-wrap svg {
   color: #64748b;
   flex-shrink: 0;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 
 .sv-input-wrap:focus-within svg {
-  color: #4f46e5;
+  color: #7c3aed;
+  transform: scale(1.08);
 }
 
 .sv-input-wrap input {
@@ -317,7 +329,7 @@
   outline: none;
   color: #0f172a;
   font-size: 15px;
-  padding: 13.5px 10px;
+  padding: 14px 10px;
 }
 
 .sv-input-wrap input::placeholder {
@@ -335,7 +347,7 @@
 }
 
 .sv-eye-button:hover {
-  color: #0f172a;
+  color: #7c3aed;
 }
 
 .sv-form-options {
@@ -344,6 +356,7 @@
   justify-content: space-between;
   gap: 10px;
   margin-top: -2px;
+  animation: svBounceIn 0.55s ease 0.34s both;
 }
 
 .sv-secure {
@@ -362,7 +375,7 @@
 .sv-forgot {
   font-size: 13px;
   font-weight: 700;
-  color: #4f46e5 !important;
+  color: #6d28d9 !important;
   text-decoration: none !important;
 }
 
@@ -370,7 +383,7 @@
   text-decoration: underline !important;
 }
 
-/* PERFECT ANIMATED SHIMMER BUTTON */
+/* VIBRANT ANIMATED GRADIENT + SWEEP BUTTON */
 .sv-submit {
   position: relative;
   overflow: hidden;
@@ -378,7 +391,9 @@
   min-height: 52px;
   border: none;
   border-radius: 15px;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #0ea5e9 100%);
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #db2777, #4f46e5);
+  background-size: 250% 250%;
+  animation: svAuroraMesh 6s ease infinite, svBounceIn 0.55s ease 0.4s both;
   color: #ffffff;
   font-size: 15.5px;
   font-weight: 700;
@@ -388,29 +403,29 @@
   justify-content: center;
   gap: 9px;
   cursor: pointer;
-  box-shadow: 0 14px 28px -8px rgba(79, 70, 229, 0.5);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  box-shadow: 0 14px 28px -8px rgba(124, 58, 237, 0.52);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .sv-submit::after {
   content: "";
   position: absolute;
   top: 0;
-  left: -75%;
-  width: 50%;
+  left: -80%;
+  width: 55%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
   transform: skewX(-22deg);
-  animation: svBtnSweep 3.8s infinite;
+  animation: svBtnSweep 3.2s infinite;
 }
 
 .sv-submit:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 34px -8px rgba(79, 70, 229, 0.6);
+  transform: translateY(-2.5px);
+  box-shadow: 0 18px 36px -8px rgba(219, 39, 119, 0.52);
 }
 
 .sv-submit:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .sv-submit:disabled {
@@ -454,7 +469,7 @@
 }
 
 .sv-register a {
-  color: #4f46e5 !important;
+  color: #6d28d9 !important;
   font-weight: 700;
   text-decoration: none !important;
 }
