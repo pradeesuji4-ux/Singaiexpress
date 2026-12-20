@@ -28,3 +28,6 @@ urlpatterns = [
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+from django.http import JsonResponse
+urlpatterns += [path('health/', lambda r: JsonResponse({'status': 'ok'}))]
