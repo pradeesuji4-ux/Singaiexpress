@@ -149,11 +149,10 @@ class UserRegisterView(APIView):
                 ),
                                 to_email=email,
                             )
-        except Exception:
-            record.is_used = True
-            record.save(update_fields=["is_used"])
+        except Exception as e:
+            record.delete()
             return Response(
-                {"message": "Unable to send OTP. Please try again later."},
+                {"message": f"Unable to send OTP: {str(e)}"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
 

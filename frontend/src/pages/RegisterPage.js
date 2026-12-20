@@ -72,6 +72,7 @@ function RegisterPage({ history }) {
 
   const sendOtp = async (e) => {
     if (e) e.preventDefault()
+    if (loading) return
 
     if (!email.trim()) {
       setNotice({ type: 'error', text: 'Please enter your email address.' })
@@ -82,9 +83,6 @@ function RegisterPage({ history }) {
     setOtp('')
     setCompletionToken('')
 
-    // Show OTP screen and start countdown immediately on click.
-    setStep('otp')
-    setSeconds(30)
     setLoading(true)
     setSendingOtp(true)
 
@@ -93,6 +91,8 @@ function RegisterPage({ history }) {
         email: email.trim().toLowerCase()
       }, { timeout: 30000 })
 
+      setStep('otp')
+      setSeconds(30)
       setNotice({
         type: 'success',
         text: data.message || 'OTP sent successfully. Please check your email.'
