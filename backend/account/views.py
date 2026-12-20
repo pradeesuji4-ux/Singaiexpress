@@ -56,29 +56,34 @@ import urllib.request as _urllib_req
 import json as _json
 
 def send_otp_email(to_email, subject, body_text):
-    brevo_key = getattr(settings, "BREVO_API_KEY", "")
-    sender_email = getattr(settings, "DEFAULT_FROM_EMAIL", "") or "noreply@singaiexpress.com"
+    brevo_key = getattr(settings, "BREVO_API_KEY", "").strip()
+    sender_email = (
+        getattr(settings, "DEFAULT_FROM_EMAIL", "").strip()
+        or getattr(settings, "EMAIL_HOST_USER", "").strip()
+        or "pradeesuji4@gmail.com"
+    )
+
     if brevo_key:
-        payload = _json.dumps({
-            "sender": {"name": "SingaiExpress", "email": sender_email},
-            "to": [{"email": to_email}],
-            "subject": subject,
-            "textContent": body_text,
-        }).encode("utf-8")
-        req = _urllib_req.Request(
+        resp = requests.post(
             "https://brevo.com",
-            data=payload,
+            json={
+                "sender": {"name": "ShopVerse", "email": sender_email},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "textContent": body_text,
+            },
             headers={
                 "accept": "application/json",
                 "api-key": brevo_key,
                 "content-type": "application/json",
+                "User-Agent": "ShopVerse-Backend/1.0",
             },
-            method="POST",
+            timeout=10,
         )
-        with _urllib_req.urlopen(req, timeout=10) as resp:
-            if resp.status not in (200, 201, 202):
-                raise RuntimeError("Brevo API failed")
+        if resp.status_code not in (200, 201, 202):
+            raise RuntimeError(f"Brevo {resp.status_code}: {resp.text}")
         return
+
     send_mail(
         subject=subject,
         message=body_text,
@@ -86,6 +91,7 @@ def send_otp_email(to_email, subject, body_text):
         recipient_list=[to_email],
         fail_silently=False,
     )
+
 
 class UserRegisterView(APIView):
     permission_classes = [permissions.AllowAny]
