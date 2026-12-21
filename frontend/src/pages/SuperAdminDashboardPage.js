@@ -6,14 +6,14 @@ import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings,
 import { AuthAlertPopup } from '../utils/authAlert'
 
 const MODULES = [
-  { id: 'users', title: 'User Management', desc: 'Create, edit, block, delete users', icon: Users, color: '#059669' },
-  { id: 'roles', title: 'Role & Permission Management', desc: 'Create roles and assign permissions', icon: ShieldCheck, color: '#0284c7' },
-  { id: 'products', title: 'Product Management', desc: 'Add, edit, delete all products', icon: Package, color: '#4f46e5' },
-  { id: 'orders', title: 'Order Management', desc: 'View and manage all orders', icon: ShoppingCart, color: '#d97706' },
-  { id: 'payments', title: 'Payment Management', desc: 'View payment records and refunds', icon: CreditCard, color: '#7c3aed' },
-  { id: 'settings', title: 'Website Settings', desc: 'Manage all website configurations', icon: Settings, color: '#475569' },
-  { id: 'analytics', title: 'Reports & Analytics', desc: 'Access all business reports', icon: BarChart3, color: '#e11d48' },
-  { id: 'system', title: 'System Management', desc: 'Manage system-level operations', icon: Server, color: '#0f172a' },
+  { id: 'users', title: 'User Management', desc: 'Create, edit, block, delete users', icon: Users },
+  { id: 'roles', title: 'Role & Permission Management', desc: 'Create roles and assign permissions', icon: ShieldCheck },
+  { id: 'products', title: 'Product Management', desc: 'Add, edit, delete all products', icon: Package },
+  { id: 'orders', title: 'Order Management', desc: 'View and manage all orders', icon: ShoppingCart },
+  { id: 'payments', title: 'Payment Management', desc: 'View payment records and refunds', icon: CreditCard },
+  { id: 'settings', title: 'Website Settings', desc: 'Manage all website configurations', icon: Settings },
+  { id: 'analytics', title: 'Reports & Analytics', desc: 'Access all business reports', icon: BarChart3 },
+  { id: 'system', title: 'System Management', desc: 'Manage system-level operations', icon: Server },
 ]
 
 function SuperAdminDashboardPage() {
@@ -24,13 +24,11 @@ function SuperAdminDashboardPage() {
   const [activeMod, setActiveMod] = useState('users')
   const [alert, setAlert] = useState(null)
 
-  // Create User form state
   const [newUsername, setNewUsername] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [newIsStaff, setNewIsStaff] = useState(false)
 
-  // Role assignment form state
   const [roleEmail, setRoleEmail] = useState('')
   const [roleStore, setRoleStore] = useState('standard')
   const [roleName, setRoleName] = useState('staff')
@@ -107,14 +105,21 @@ function SuperAdminDashboardPage() {
   const maxStoreRev = Math.max(...stores.map(s => Number(s.revenue || 0)), 1)
 
   return (
-    <div className="container pb-5" style={{ maxWidth: 960 }}>
+    <div className="container pb-5" style={{ maxWidth: 960, animation: 'svCardEntrance 0.45s ease both' }}>
+      <style>{`
+        .sa-mod-card { transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer; }
+        .sa-mod-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -8px rgba(16, 185, 129, 0.25); }
+        .sa-mod-card:active { transform: scale(0.985); }
+        .sa-panel-fade { animation: svFadePanel 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes svFadePanel { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* EXACT REFERENCE CARD: SUPER ADMIN - FULL CONTROL */}
-      <div className="rounded-4 border shadow-sm p-4 mb-4" style={{ background: '#f8fafc' }}>
+      {/* TOP MASTER CARD */}
+      <div className="rounded-4 border shadow-sm p-3 p-md-4 mb-4" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
         <div className="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
           <div className="d-flex align-items-center gap-3">
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: '#fef3c7', color: '#eab308', display: 'grid', placeItems: 'center' }}>
+            <div style={{ width: 46, height: 46, borderRadius: 14, background: '#fef3c7', color: '#eab308', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(234,179,8,0.2)' }}>
               <Crown size={25} />
             </div>
             <div>
@@ -127,7 +132,6 @@ function SuperAdminDashboardPage() {
           </span>
         </div>
 
-        {/* 8 FULL-CONTROL MODULES LIST */}
         <div className="d-flex flex-column gap-2">
           {MODULES.map(m => {
             const Icon = m.icon
@@ -138,18 +142,16 @@ function SuperAdminDashboardPage() {
                 onClick={() => setActiveMod(m.id)}
                 role="button"
                 tabIndex={0}
-                className="d-flex align-items-center justify-content-between p-3 rounded-3 border"
+                className="sa-mod-card d-flex align-items-center justify-content-between p-3 rounded-3 border"
                 style={{
-                  cursor: 'pointer',
                   background: isSelected ? '#ecfdf5' : '#ffffff',
                   borderColor: isSelected ? '#10b981' : '#e2e8f0',
-                  transition: 'all 0.2s ease'
                 }}
               >
                 <div className="d-flex align-items-center gap-3">
                   <div style={{ color: '#059669' }}><Icon size={22} /></div>
                   <div>
-                    <strong className="d-block text-dark" style={{ fontSize: 16 }}>{m.title}</strong>
+                    <strong className="d-block text-dark" style={{ fontSize: 15.5 }}>{m.title}</strong>
                     <small className="text-muted">{m.desc}</small>
                   </div>
                 </div>
@@ -165,10 +167,10 @@ function SuperAdminDashboardPage() {
         </div>
       </div>
 
-      {/* SUB-WORKS WORKSPACE FOR ACTIVE MODULE */}
-      <div className="bg-white rounded-4 border shadow-sm p-4">
+      {/* SUB-WORKS WORKSPACE (MOBILE-OPTIMIZED CARDS + SMOOTH FADE) */}
+      <div key={activeMod} className="sa-panel-fade bg-white rounded-4 border shadow-sm p-3 p-md-4">
 
-        {/* 1. USER MANAGEMENT SUB-WORKS (CREATE, EDIT, BLOCK, DELETE) */}
+        {/* 1. USER MANAGEMENT */}
         {activeMod === 'users' && (
           <div>
             <h5 className="fw-bold mb-3">👥 User Management — Create, Edit, Block & Delete</h5>
@@ -182,10 +184,10 @@ function SuperAdminDashboardPage() {
               }}
               className="row g-2 mb-4 p-3 bg-light rounded-3 border"
             >
-              <div className="col-md-3"><input type="text" required className="form-control" placeholder="New Username" value={newUsername} onChange={e => setNewUsername(e.target.value)} /></div>
-              <div className="col-md-3"><input type="email" required className="form-control" placeholder="User Email" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
-              <div className="col-md-3"><input type="password" required className="form-control" placeholder="Password (6+ chars)" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
-              <div className="col-md-3 d-flex gap-2 align-items-center">
+              <div className="col-12 col-md-3"><input type="text" required className="form-control" placeholder="New Username" value={newUsername} onChange={e => setNewUsername(e.target.value)} /></div>
+              <div className="col-12 col-md-3"><input type="email" required className="form-control" placeholder="User Email" value={newEmail} onChange={e => setNewEmail(e.target.value)} /></div>
+              <div className="col-12 col-md-3"><input type="password" required className="form-control" placeholder="Password (6+ chars)" value={newPassword} onChange={e => setNewPassword(e.target.value)} /></div>
+              <div className="col-12 col-md-3 d-flex gap-2 align-items-center">
                 <label className="small fw-bold mb-0 d-flex align-items-center gap-1">
                   <input type="checkbox" checked={newIsStaff} onChange={e => setNewIsStaff(e.target.checked)} /> Staff
                 </label>
@@ -193,170 +195,142 @@ function SuperAdminDashboardPage() {
               </div>
             </form>
 
-            <div className="table-responsive">
-              <table className="table align-middle">
-                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Sub-Works</th></tr></thead>
-                <tbody>
-                  {users.map(u => (
-                    <tr key={u.id}>
-                      <td><strong>{u.username}</strong><br /><small className="text-muted">{u.orders_count} orders · ₹{u.total_spent.toFixed(0)}</small></td>
-                      <td>{u.email}</td>
-                      <td className="fw-bold text-primary">{u.phone}</td>
-                      <td>{u.is_active ? <span className="badge bg-success">Active</span> : <span className="badge bg-danger">Blocked</span>}</td>
-                      <td>
-                        {u.is_superuser ? <span className="badge bg-warning text-dark">SuperAdmin</span> : (
-                          <div className="d-flex flex-wrap gap-1">
-                            <button onClick={() => handleEditUser(u)} className="btn btn-sm btn-outline-primary">Edit</button>
-                            <button onClick={() => runAction({ action: 'toggle_user_block', user_id: u.id })} className="btn btn-sm btn-outline-warning">
-                              {u.is_active ? 'Block' : 'Unblock'}
-                            </button>
-                            <button onClick={() => { if (window.confirm(`Delete user ${u.username}?`)) runAction({ action: 'delete_user', user_id: u.id }) }} className="btn btn-sm btn-outline-danger">
-                              Delete
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="d-flex flex-column gap-2">
+              {users.map(u => (
+                <div key={u.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div>
+                    <div className="d-flex align-items-center gap-2">
+                      <strong>{u.username}</strong>
+                      {u.is_superuser ? <span className="badge bg-warning text-dark">SuperAdmin</span> : (u.is_active ? <span className="badge bg-success">Active</span> : <span className="badge bg-danger">Blocked</span>)}
+                    </div>
+                    <div className="small text-muted">{u.email}</div>
+                    <div className="small">📞 <strong>{u.phone}</strong> · {u.orders_count} orders · ₹{u.total_spent.toFixed(0)}</div>
+                  </div>
+                  {!u.is_superuser && (
+                    <div className="d-flex gap-2">
+                      <button onClick={() => handleEditUser(u)} className="btn btn-sm btn-outline-primary fw-bold">Edit</button>
+                      <button onClick={() => runAction({ action: 'toggle_user_block', user_id: u.id })} className="btn btn-sm btn-outline-warning fw-bold">
+                        {u.is_active ? 'Block' : 'Unblock'}
+                      </button>
+                      <button onClick={() => { if (window.confirm(`Delete user ${u.username}?`)) runAction({ action: 'delete_user', user_id: u.id }) }} className="btn btn-sm btn-outline-danger fw-bold">
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* 2. ROLE & PERMISSION MANAGEMENT SUB-WORKS */}
+        {/* 2. ROLE & PERMISSION MANAGEMENT */}
         {activeMod === 'roles' && (
           <div>
             <h5 className="fw-bold mb-3">🛡️ Role & Permission Management</h5>
             <form onSubmit={e => { e.preventDefault(); runAction({ action: 'assign_role', email: roleEmail, business_type: roleStore, role: roleName }, () => setRoleEmail('')) }} className="row g-2 mb-4 p-3 bg-light rounded-3 border">
-              <div className="col-md-4"><input type="email" required className="form-control" placeholder="User Email" value={roleEmail} onChange={e => setRoleEmail(e.target.value)} /></div>
-              <div className="col-md-3">
+              <div className="col-12 col-md-4"><input type="email" required className="form-control" placeholder="User Email" value={roleEmail} onChange={e => setRoleEmail(e.target.value)} /></div>
+              <div className="col-6 col-md-3">
                 <select className="form-select" value={roleStore} onChange={e => setRoleStore(e.target.value)}>
                   <option value="standard">ShopVerse (24/7)</option>
                   <option value="daily_needs">SingaiExpress (8AM-8PM)</option>
                   <option value="nightbite">NightBite (4PM-10PM)</option>
                 </select>
               </div>
-              <div className="col-md-3">
+              <div className="col-6 col-md-3">
                 <select className="form-select" value={roleName} onChange={e => setRoleName(e.target.value)}>
                   <option value="staff">Staff</option>
                   <option value="manager">Manager</option>
                   <option value="store_admin">Store Admin</option>
                 </select>
               </div>
-              <div className="col-md-2"><button type="submit" className="btn btn-success w-100 fw-bold">Assign Role</button></div>
+              <div className="col-12 col-md-2"><button type="submit" className="btn btn-success w-100 fw-bold">Assign Role</button></div>
             </form>
-            <div className="table-responsive">
-              <table className="table align-middle">
-                <thead><tr><th>User</th><th>Email</th><th>Store</th><th>Assigned Role</th><th>Action</th></tr></thead>
-                <tbody>
-                  {memberships.length === 0 ? <tr><td colSpan="5" className="text-muted text-center">No staff roles assigned yet.</td></tr> : memberships.map(m => (
-                    <tr key={m.id}>
-                      <td><strong>{m.username}</strong></td><td>{m.email}</td><td>{m.business_type}</td>
-                      <td><span className="badge bg-primary">{m.role}</span></td>
-                      <td><button onClick={() => runAction({ action: 'remove_role', membership_id: m.id })} className="btn btn-sm btn-outline-danger">Remove</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="d-flex flex-column gap-2">
+              {memberships.length === 0 ? <p className="text-muted text-center">No staff roles assigned yet.</p> : memberships.map(m => (
+                <div key={m.id} className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                  <div>
+                    <strong>{m.username}</strong> <span className="badge bg-primary">{m.role}</span>
+                    <div className="small text-muted">{m.email} · Store: {m.business_type}</div>
+                  </div>
+                  <button onClick={() => runAction({ action: 'remove_role', membership_id: m.id })} className="btn btn-sm btn-outline-danger">Remove</button>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* 3. PRODUCT MANAGEMENT SUB-WORKS */}
+        {/* 3. PRODUCT MANAGEMENT */}
         {activeMod === 'products' && (
           <div>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold mb-0">📦 Product Management ({products.length} Items)</h5>
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h5 className="fw-bold mb-0">📦 Product Management ({products.length})</h5>
               <div className="d-flex gap-2">
-                <Link to="/new-product/" className="btn btn-sm btn-success fw-bold">+ Add New Product</Link>
-                <Link to="/nightbite-costs/" className="btn btn-sm btn-outline-dark fw-bold">Cost & Profit Editor</Link>
+                <Link to="/new-product/" className="btn btn-sm btn-success fw-bold">+ Add Product</Link>
+                <Link to="/nightbite-costs/" className="btn btn-sm btn-outline-dark fw-bold">Cost & Profit</Link>
               </div>
             </div>
-            <div className="table-responsive">
-              <table className="table align-middle">
-                <thead><tr><th>Store</th><th>Product</th><th>Price</th><th>Cost</th><th>Profit</th><th>Stock</th><th>Actions</th></tr></thead>
-                <tbody>
-                  {products.length === 0 ? <tr><td colSpan="7" className="text-center text-muted py-3">No products yet. Click "+ Add New Product" to add items!</td></tr> : products.map(p => (
-                    <tr key={p.id}>
-                      <td><span className="badge bg-secondary">{p.business_type}</span></td>
-                      <td><strong>{p.name}</strong><br /><small className="text-muted">{p.category_name}</small></td>
-                      <td className="fw-bold">₹{p.price.toFixed(2)}</td>
-                      <td>₹{p.total_cost.toFixed(2)}</td>
-                      <td className="text-success fw-bold">₹{p.profit.toFixed(2)}</td>
-                      <td>{p.stock}</td>
-                      <td>
-                        <Link to={`/product-update/${p.id}/`} className="btn btn-sm btn-outline-primary me-1">Edit</Link>
-                        <button onClick={() => handleDeleteProduct(p.id, p.name)} className="btn btn-sm btn-outline-danger">Delete</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="d-flex flex-column gap-2">
+              {products.length === 0 ? <p className="text-muted text-center py-3">No products yet. Tap "+ Add Product" above!</p> : products.map(p => (
+                <div key={p.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div>
+                    <span className="badge bg-secondary me-2">{p.business_type}</span><strong>{p.name}</strong>
+                    <div className="small text-muted">Price: ₹{p.price.toFixed(0)} · Cost: ₹{p.total_cost.toFixed(0)} · Profit: <strong className="text-success">₹{p.profit.toFixed(0)}</strong> · Stock: {p.stock}</div>
+                  </div>
+                  <div className="d-flex gap-2">
+                    <Link to={`/product-update/${p.id}/`} className="btn btn-sm btn-outline-primary">Edit</Link>
+                    <button onClick={() => handleDeleteProduct(p.id, p.name)} className="btn btn-sm btn-outline-danger">Delete</button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* 4. ORDER MANAGEMENT SUB-WORKS */}
+        {/* 4. ORDER MANAGEMENT */}
         {activeMod === 'orders' && (
           <div>
-            <h5 className="fw-bold mb-3">🛒 Order Management ({orders.length} Orders)</h5>
-            <div className="table-responsive">
-              <table className="table align-middle">
-                <thead><tr><th>Order</th><th>Store</th><th>Customer</th><th>Amount</th><th>Status Control</th><th>Date</th></tr></thead>
-                <tbody>
-                  {orders.map(o => (
-                    <tr key={o.id}>
-                      <td><strong>#{o.id}</strong></td>
-                      <td><span className="badge bg-info text-dark">{o.business_type}</span></td>
-                      <td>{o.customer_name}</td>
-                      <td className="fw-bold">₹{o.total_price.toFixed(2)}</td>
-                      <td>
-                        <select className="form-select form-select-sm fw-bold" value={o.status} onChange={e => handleOrderStatusChange(o.id, e.target.value)}>
-                          <option value="pending">Pending</option>
-                          <option value="paid">Paid</option>
-                          <option value="shipped">Shipped</option>
-                          <option value="delivered">Delivered</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                      </td>
-                      <td><small>{o.created_at}</small></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <h5 className="fw-bold mb-3">🛒 Order Management ({orders.length})</h5>
+            <div className="d-flex flex-column gap-2">
+              {orders.length === 0 ? <p className="text-muted text-center">No orders yet.</p> : orders.map(o => (
+                <div key={o.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <div>
+                    <strong>#{o.id} · {o.customer_name}</strong> <span className="badge bg-info text-dark">{o.business_type}</span>
+                    <div className="small text-muted">₹{o.total_price.toFixed(2)} · {o.created_at}</div>
+                  </div>
+                  <select className="form-select form-select-sm fw-bold" style={{ width: 'auto' }} value={o.status} onChange={e => handleOrderStatusChange(o.id, e.target.value)}>
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* 5. PAYMENT MANAGEMENT SUB-WORKS */}
+        {/* 5. PAYMENT MANAGEMENT */}
         {activeMod === 'payments' && (
           <div>
-            <h5 className="fw-bold mb-3">💳 Payment & Refund Records</h5>
-            <div className="row g-3 mb-3">
-              <div className="col-md-4"><div className="p-3 bg-light rounded-3 border"><small className="text-muted fw-bold">SETTLED TRANSFERS</small><h4 className="text-success fw-bold mb-0">₹{summary.settled_transfers.toFixed(2)}</h4></div></div>
-              <div className="col-md-4"><div className="p-3 bg-light rounded-3 border"><small className="text-muted fw-bold">PENDING TRANSFERS</small><h4 className="text-warning fw-bold mb-0">₹{summary.pending_transfers.toFixed(2)}</h4></div></div>
-              <div className="col-md-4"><div className="p-3 bg-light rounded-3 border"><small className="text-muted fw-bold">CANCELLED / REFUNDS</small><h4 className="text-danger fw-bold mb-0">₹{summary.refunded_amount.toFixed(2)}</h4></div></div>
+            <h5 className="fw-bold mb-3">💳 Payment & Money Transfer Records</h5>
+            <div className="row g-2 mb-3">
+              <div className="col-4"><div className="p-2 p-md-3 bg-light rounded-3 border"><small className="text-muted fw-bold">SETTLED</small><h5 className="text-success fw-bold mb-0">₹{summary.settled_transfers.toFixed(0)}</h5></div></div>
+              <div className="col-4"><div className="p-2 p-md-3 bg-light rounded-3 border"><small className="text-muted fw-bold">PENDING</small><h5 className="text-warning fw-bold mb-0">₹{summary.pending_transfers.toFixed(0)}</h5></div></div>
+              <div className="col-4"><div className="p-2 p-md-3 bg-light rounded-3 border"><small className="text-muted fw-bold">REFUNDS</small><h5 className="text-danger fw-bold mb-0">₹{summary.refunded_amount.toFixed(0)}</h5></div></div>
             </div>
-            <div className="table-responsive">
-              <table className="table align-middle">
-                <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Payment Ref</th><th>Paid</th><th>Status</th></tr></thead>
-                <tbody>
-                  {orders.map(o => (
-                    <tr key={o.id}>
-                      <td>#{o.id}</td><td>{o.customer_name}</td><td className="fw-bold">₹{o.total_price.toFixed(2)}</td>
-                      <td><code>{o.payment_reference}</code></td>
-                      <td>{o.paid_status ? <span className="badge bg-success">Yes</span> : <span className="badge bg-secondary">No</span>}</td>
-                      <td>{o.status.toUpperCase()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="d-flex flex-column gap-2">
+              {orders.map(o => (
+                <div key={o.id} className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                  <div><strong>#{o.id} · {o.customer_name}</strong><div className="small text-muted">Ref: {o.payment_reference}</div></div>
+                  <div className="text-end"><strong>₹{o.total_price.toFixed(2)}</strong><div><span className="badge bg-success">{o.status.toUpperCase()}</span></div></div>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* 6. WEBSITE SETTINGS SUB-WORKS */}
+        {/* 6. WEBSITE SETTINGS */}
         {activeMod === 'settings' && (
           <div>
             <h5 className="fw-bold mb-3">⚙️ Website & Store Timing Configuration</h5>
@@ -365,7 +339,7 @@ function SuperAdminDashboardPage() {
                 <div className="col-md-4" key={st.business_type}>
                   <div className="p-3 border rounded-3 bg-light">
                     <h6 className="fw-bold">{st.name}</h6>
-                    <p className="small text-muted mb-2">Live IST Store Hours & Category Rules active.</p>
+                    <p className="small text-muted mb-2">Live IST Store Hours enforced automatically.</p>
                     <Link to={`/home?business=${st.business_type}`} className="btn btn-sm btn-success">Open Live Store</Link>
                   </div>
                 </div>
@@ -374,18 +348,18 @@ function SuperAdminDashboardPage() {
           </div>
         )}
 
-        {/* 7. REPORTS & ANALYTICS SUB-WORKS */}
+        {/* 7. REPORTS & ANALYTICS */}
         {activeMod === 'analytics' && (
           <div>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="fw-bold mb-0">📈 Reports & Visual Analytics</h5>
               <button onClick={loadData} className="btn btn-sm btn-outline-success fw-bold">↻ Refresh</button>
             </div>
-            <div className="row g-3 mb-4">
-              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">TOTAL REVENUE</small><h4 className="fw-bold text-primary mb-0">₹{summary.total_revenue.toFixed(2)}</h4></div></div>
-              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">SETTLED</small><h4 className="fw-bold text-success mb-0">₹{summary.settled_transfers.toFixed(2)}</h4></div></div>
-              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">TOTAL COST</small><h4 className="fw-bold text-danger mb-0">₹{summary.total_cost.toFixed(2)}</h4></div></div>
-              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">NET PROFIT</small><h4 className="fw-bold text-dark mb-0">₹{summary.net_profit.toFixed(2)}</h4></div></div>
+            <div className="row g-2 mb-4">
+              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">REVENUE</small><h4 className="fw-bold text-primary mb-0">₹{summary.total_revenue.toFixed(0)}</h4></div></div>
+              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">SETTLED</small><h4 className="fw-bold text-success mb-0">₹{summary.settled_transfers.toFixed(0)}</h4></div></div>
+              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">COST</small><h4 className="fw-bold text-danger mb-0">₹{summary.total_cost.toFixed(0)}</h4></div></div>
+              <div className="col-6 col-md-3"><div className="p-3 rounded-3 bg-light border"><small className="text-muted fw-bold">NET PROFIT</small><h4 className="fw-bold text-dark mb-0">₹{summary.net_profit.toFixed(0)}</h4></div></div>
             </div>
             <div className="row g-3">
               <div className="col-md-6">
@@ -395,7 +369,7 @@ function SuperAdminDashboardPage() {
                     {daily_sales.map(d => (
                       <div key={d.date} className="text-center flex-fill d-flex flex-column justify-content-end h-100">
                         <small className="fw-bold text-success" style={{ fontSize: 10 }}>₹{Math.round(d.revenue)}</small>
-                        <div style={{ height: `${Math.max(10, Math.round((d.revenue / maxDailyRev) * 100))}%`, background: 'linear-gradient(180deg, #10b981, #059669)', borderRadius: '8px 8px 3px 3px' }} />
+                        <div style={{ height: `${Math.max(10, Math.round((d.revenue / maxDailyRev) * 100))}%`, background: 'linear-gradient(180deg, #10b981, #059669)', borderRadius: '8px 8px 3px 3px', transition: 'height 0.5s ease' }} />
                         <small className="text-muted fw-bold mt-1" style={{ fontSize: 10 }}>{d.date}</small>
                       </div>
                     ))}
@@ -404,15 +378,15 @@ function SuperAdminDashboardPage() {
               </div>
               <div className="col-md-6">
                 <div className="p-3 border rounded-3 h-100">
-                  <h6 className="fw-bold mb-3">🏪 3-Store Revenue & Profit Chart</h6>
+                  <h6 className="fw-bold mb-3">🏪 3-Store Revenue Chart</h6>
                   {stores.map(st => (
                     <div key={st.business_type} className="mb-3">
                       <div className="d-flex justify-content-between small fw-bold mb-1">
                         <span>{st.name}</span>
-                        <span>₹{st.revenue.toFixed(2)}</span>
+                        <span>₹{st.revenue.toFixed(0)}</span>
                       </div>
                       <div style={{ height: 10, background: '#f1f5f9', borderRadius: 999 }}>
-                        <div style={{ width: `${Math.max(6, Math.round((st.revenue / maxStoreRev) * 100))}%`, height: '100%', background: '#10b981', borderRadius: 999 }} />
+                        <div style={{ width: `${Math.max(6, Math.round((st.revenue / maxStoreRev) * 100))}%`, height: '100%', background: '#10b981', borderRadius: 999, transition: 'width 0.5s ease' }} />
                       </div>
                     </div>
                   ))}
@@ -422,13 +396,13 @@ function SuperAdminDashboardPage() {
           </div>
         )}
 
-        {/* 8. SYSTEM MANAGEMENT SUB-WORKS */}
+        {/* 8. SYSTEM MANAGEMENT */}
         {activeMod === 'system' && (
           <div>
             <h5 className="fw-bold mb-3">🗄️ System Management & Health</h5>
             <ul className="list-group">
               <li className="list-group-item d-flex justify-content-between"><span>Backend API Server</span><span className="badge bg-success">Online · 24/7 Active</span></li>
-              <li className="list-group-item d-flex justify-content-between"><span>Password Hashing</span><span className="badge bg-primary">PBKDF2-SHA256 (1M Iterations + Salt)</span></li>
+              <li className="list-group-item d-flex justify-content-between"><span>Password Security</span><span className="badge bg-primary">PBKDF2-SHA256 (1M Iterations + Salt)</span></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Users</span><strong>{summary.total_users}</strong></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Categories</span><strong>{summary.total_categories}</strong></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Products</span><strong>{summary.total_products}</strong></li>
