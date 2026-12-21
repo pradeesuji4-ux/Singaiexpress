@@ -275,6 +275,9 @@ class ProductCreateView(APIView):
                 import os
                 from django.conf import settings
                 os.makedirs(os.path.join(settings.MEDIA_ROOT, "products"), exist_ok=True)
+                from django.db import connection
+                with connection.cursor() as cur:
+                    cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;")
                 product = serializer.save()
             except Exception as exc:
                 return Response(
