@@ -5,6 +5,25 @@ import { ShoppingBag, ShoppingBasket, Utensils, ArrowRight, Clock, Sparkles } fr
 import { getStoreStatus } from '../utils/storeTiming'
 import './StoreSelectionPage.css'
 
+const makeBanner = (c1, c2, title, sub, emoji) =>
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://w3.org" width="800" height="420" viewBox="0 0 800 420">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="100%" stop-color="${c2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="420" fill="url(#g)"/>
+      <circle cx="680" cy="90" r="140" fill="rgba(255,255,255,0.10)"/>
+      <circle cx="120" cy="360" r="160" fill="rgba(255,255,255,0.08)"/>
+      <text x="640" y="235" font-size="135" text-anchor="middle">${emoji}</text>
+      <text x="52" y="170" font-family="sans-serif" font-size="38" font-weight="800" fill="#ffffff">${title}</text>
+      <text x="52" y="215" font-family="sans-serif" font-size="21" font-weight="600" fill="rgba(255,255,255,0.88)">${sub}</text>
+    </svg>`
+  )
+
 const stores = [
   {
     id: 'standard',
@@ -12,7 +31,7 @@ const stores = [
     label: '24/7 MEGA STORE',
     description: 'Electronics, fashion, accessories, home appliances and rental items.',
     icon: ShoppingBag,
-    image: 'https://unsplash.com',
+    image: makeBanner('#312e81', '#4f46e5', 'ShopVerse Marketplace', 'Fashion · Electronics · Home · 24/7', '🛍️'),
     className: 'store-standard',
     button: 'Explore Marketplace'
   },
@@ -22,7 +41,7 @@ const stores = [
     label: 'MORNING TO EVENING · 8 AM – 8 PM',
     description: 'Fresh milk, eggs, bread, groceries and everyday essentials.',
     icon: ShoppingBasket,
-    image: 'https://unsplash.com',
+    image: makeBanner('#065f46', '#10b981', 'SingaiExpress Daily', 'Milk · Eggs · Groceries · 8 AM - 8 PM', '🛒'),
     className: 'store-daily',
     button: 'Shop Daily Needs'
   },
@@ -32,7 +51,7 @@ const stores = [
     label: 'EVENING TO NIGHT · 4 PM – 10 PM',
     description: 'Burgers, sandwiches, fries, egg specials, milkshakes and desserts.',
     icon: Utensils,
-    image: 'https://unsplash.com',
+    image: makeBanner('#881337', '#e11d48', 'NightBite Cravings', 'Burgers · Shakes · Snacks · 4 PM - 10 PM', '🍔'),
     className: 'store-nightbite',
     button: 'Order Food'
   }
@@ -72,7 +91,6 @@ function StoreSelectionPage() {
             <article className={`store-selection-card ${store.className}`} key={store.id}>
               <div className="store-selection-image">
                 <img src={store.image} alt={store.name} />
-                <div className="store-selection-image-overlay" />
                 <span className="store-selection-label">{store.label}</span>
                 <div className="store-selection-icon"><Icon size={24} /></div>
               </div>
