@@ -271,8 +271,16 @@ class ProductCreateView(APIView):
         )
 
         if serializer.is_valid():
-
-            product = serializer.save()
+            try:
+                import os
+                from django.conf import settings
+                os.makedirs(os.path.join(settings.MEDIA_ROOT, "products"), exist_ok=True)
+                product = serializer.save()
+            except Exception as exc:
+                return Response(
+                    {"success": False, "detail": f"Could not save product: {str(exc)}"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
             return Response(
                 {

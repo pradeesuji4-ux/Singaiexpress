@@ -207,6 +207,9 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static'),] # new
 
 # user uploaded media or image gets uploaded at this media root (which is static/images folder)
 MEDIA_ROOT = BASE_DIR / 'static/images'
+os.makedirs(MEDIA_ROOT, exist_ok=True)
+os.makedirs(os.path.join(MEDIA_ROOT, "products"), exist_ok=True)
+
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
