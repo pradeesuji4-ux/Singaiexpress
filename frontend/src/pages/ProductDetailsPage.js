@@ -12,6 +12,7 @@ import {
     UPDATE_PRODUCT_RESET,
     CARD_CREATE_RESET
 } from '../constants'
+import { AuthAlertPopup } from '../utils/authAlert'
 import './ProductDetailsPage.css'
 import { canManageProducts, canDeleteProducts } from '../utils/permissions'
 
@@ -23,6 +24,7 @@ function ProductDetailsPage({ history, match }) {
     const [qty, setQty] = useState(1)
     
     const [addedToCart, setAddedToCart] = useState(false)
+    const [shopAlert, setShopAlert] = useState(null)
 
     const { loading, error, product } = useSelector(
         state => state.productDetailsReducer
@@ -77,7 +79,7 @@ function ProductDetailsPage({ history, match }) {
     
     const handleWishlistToggle = async () => {
         if (!userInfo?.token) {
-            alert("Please login to use Wishlist.")
+            setShopAlert({ type: "error", title: "Sign In Required", message: "Please sign in to save items to your Wishlist.", id: Date.now() })
             return
         }
 
@@ -101,12 +103,12 @@ const handleAddToCart = () => {
         const currentQty = existingItem ? Number(existingItem.qty) : 0
 
         if (currentQty + qty > stock) {
-            alert(`Only ${stock} item(s) available in stock.`)
+            setShopAlert({ type: "error", title: "Stock Limit Reached", message: `Only ${stock} unit(s) available in stock.`, id: Date.now() })
             return
         }
 
         dispatch(addToCart(product, currentQty + qty))
-        setAddedToCart(true)
+        setAddedToCart(true); setShopAlert({ type: "success", title: "Added to Cart", message: `${product.name} has been added to your shopping cart.`, id: Date.now() })
     }
 
     const confirmDelete = () => {
@@ -141,6 +143,7 @@ const handleAddToCart = () => {
 
     return (
         <div className="pd-page">
+            <AuthAlertPopup alert={shopAlert} onClose={() => setShopAlert(null)} />
             <div className="pd-breadcrumb">
                 <Link to="/home">Home</Link>
                 <span>/</span>

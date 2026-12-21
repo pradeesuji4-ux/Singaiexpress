@@ -36,7 +36,7 @@ function NavBar() {
         <header>
             <Navbar bg="dark" variant="dark" expand="lg" collapseOnSelect>
                 <Container>
-                    <LinkContainer to="/">
+                    <LinkContainer to="/stores/">
                         <Navbar.Brand><i className="mb-2 fas fa-home"> Home</i></Navbar.Brand>
                     </LinkContainer>
                     <Navbar.Toggle aria-controls="basic-navbar-nav" />
@@ -44,7 +44,7 @@ function NavBar() {
                         <Nav className="mr-auto">
 
                             {/* All Products */}
-                            <LinkContainer to="/">
+                            <LinkContainer to="/stores/">
                                 <Nav.Link >All Products</Nav.Link>
                             </LinkContainer>
 
