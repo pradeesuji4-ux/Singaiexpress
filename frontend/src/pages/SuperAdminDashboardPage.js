@@ -402,7 +402,7 @@ function SuperAdminDashboardPage() {
             <h5 className="fw-bold mb-3">🗄️ System Management & Health</h5>
             <ul className="list-group">
               <li className="list-group-item d-flex justify-content-between"><span>Backend API Server</span><span className="badge bg-success">Online · 24/7 Active</span></li>
-              <li className="list-group-item d-flex justify-content-between"><span>Password Security</span><span className="badge bg-primary">PBKDF2-SHA256 (1M Iterations + Salt)</span></li>
+              <li className="list-group-item d-flex justify-content-between"><span>Password Security</span><span className="badge bg-primary text-wrap text-end" style={{ maxWidth: 185 }}>PBKDF2-SHA256 · 1M + Salt</span></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Users</span><strong>{summary.total_users}</strong></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Categories</span><strong>{summary.total_categories}</strong></li>
               <li className="list-group-item d-flex justify-content-between"><span>Total Products</span><strong>{summary.total_products}</strong></li>

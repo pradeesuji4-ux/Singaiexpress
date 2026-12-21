@@ -1,61 +1,42 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Link, useHistory } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import {
-    userDetails,
-    logout,
-    checkTokenValidation
-} from '../actions/userActions'
-import Message from '../components/Message'
-import {
-    getProfilePhoto,
-    uploadProfilePhoto,
-    deleteProfilePhoto
-} from '../actions/profilePhotoActions'
+import { userDetails, logout, checkTokenValidation } from '../actions/userActions'
+import { getProfilePhoto, uploadProfilePhoto, deleteProfilePhoto } from '../actions/profilePhotoActions'
+import { User, Lock, MapPin, CreditCard, Package, LogOut, Trash2, Camera, ChevronRight, ShieldCheck } from 'lucide-react'
+import { AuthAlertPopup } from '../utils/authAlert'
 import './AccountPage.css'
 
 function AccountPage() {
     const history = useHistory()
     const dispatch = useDispatch()
 
-    const { userInfo } = useSelector(
-        state => state.userLoginReducer || {}
-    )
+    const { userInfo } = useSelector(state => state.userLoginReducer || {})
+    const { user, loading } = useSelector(state => state.userDetailsReducer || {})
+    const { error: tokenError } = useSelector(state => state.checkTokenValidationReducer || {})
 
-    const { user, loading, error } = useSelector(
-        state => state.userDetailsReducer || {}
-    )
-
-    const { error: tokenError } = useSelector(
-        state => state.checkTokenValidationReducer || {}
-    )
+    const [profilePhoto, setProfilePhoto] = useState(null)
+    const [selectedPhoto, setSelectedPhoto] = useState(null)
+    const [photoPreview, setPhotoPreview] = useState(null)
+    const [photoLoading, setPhotoLoading] = useState(false)
+    const [alert, setAlert] = useState(null)
+    const photoInputRef = useRef(null)
 
     useEffect(() => {
         if (!userInfo) {
             history.replace('/login')
             return
         }
-
         dispatch(checkTokenValidation())
         dispatch(userDetails(userInfo.id))
     }, [dispatch, history, userInfo])
 
     useEffect(() => {
         if (tokenError && String(tokenError).includes('401')) {
-            alert('Session expired. Please login again.')
             dispatch(logout())
             history.replace('/login')
         }
     }, [tokenError, dispatch, history])
-
-    
-const [profilePhoto, setProfilePhoto] = useState(null)
-    const [selectedPhoto, setSelectedPhoto] = useState(null)
-    const [photoPreview, setPhotoPreview] = useState(null)
-    const [photoLoading, setPhotoLoading] = useState(false)
-    const [photoMessage, setPhotoMessage] = useState('')
-    const [photoError, setPhotoError] = useState('')
-    const photoInputRef = useRef(null)
 
     useEffect(() => {
         if (!userInfo) return
@@ -67,43 +48,33 @@ const [profilePhoto, setProfilePhoto] = useState(null)
     const photoSelectHandler = (event) => {
         const file = event.target.files?.[0]
         if (!file) return
-
-        setPhotoError('')
-        setPhotoMessage('')
-
         const allowed = ['image/jpeg', 'image/png', 'image/webp']
         if (!allowed.includes(file.type)) {
-            setPhotoError('Select JPG, PNG or WebP image.')
+            setAlert({ type: 'error', title: 'Invalid Image', message: 'Please select a JPG, PNG, or WebP photo.', id: Date.now() })
             event.target.value = ''
             return
         }
-
         if (file.size > 5 * 1024 * 1024) {
-            setPhotoError('Photo must be smaller than 5 MB.')
+            setAlert({ type: 'error', title: 'File Too Large', message: 'Photo must be smaller than 5 MB.', id: Date.now() })
             event.target.value = ''
             return
         }
-
         setSelectedPhoto(file)
         setPhotoPreview(URL.createObjectURL(file))
     }
 
     const photoUploadHandler = async () => {
         if (!selectedPhoto || !userInfo) return
-
         setPhotoLoading(true)
-        setPhotoError('')
-        setPhotoMessage('')
-
         try {
             const data = await uploadProfilePhoto(userInfo, selectedPhoto)
             setProfilePhoto(data.profile_photo)
             setSelectedPhoto(null)
             setPhotoPreview(null)
-            setPhotoMessage('Profile photo saved successfully.')
+            setAlert({ type: 'success', title: 'Photo Updated', message: 'Your profile photo has been saved.', id: Date.now() })
             if (photoInputRef.current) photoInputRef.current.value = ''
         } catch (err) {
-            setPhotoError(err.response?.data?.detail || 'Photo upload failed.')
+            setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
         } finally {
             setPhotoLoading(false)
         }
@@ -111,20 +82,15 @@ const [profilePhoto, setProfilePhoto] = useState(null)
 
     const photoRemoveHandler = async () => {
         if (!userInfo) return
-
         setPhotoLoading(true)
-        setPhotoError('')
-        setPhotoMessage('')
-
         try {
             await deleteProfilePhoto(userInfo)
             setProfilePhoto(null)
             setSelectedPhoto(null)
             setPhotoPreview(null)
-            setPhotoMessage('Profile photo removed.')
-            if (photoInputRef.current) photoInputRef.current.value = ''
+            setAlert({ type: 'success', title: 'Photo Removed', message: 'Profile photo deleted.', id: Date.now() })
         } catch (err) {
-            setPhotoError(err.response?.data?.detail || 'Unable to remove photo.')
+            setAlert({ type: 'error', title: 'Remove Failed', message: 'Could not remove photo.', id: Date.now() })
         } finally {
             setPhotoLoading(false)
         }
@@ -133,291 +99,125 @@ const [profilePhoto, setProfilePhoto] = useState(null)
     const logoutHandler = () => {
         dispatch(logout())
         history.push('/login')
+        window.location.reload()
     }
 
     if (!userInfo) return null
 
-    if (loading) {
-        return (
-            <div className="account-loading">
-                <div className="account-loader"></div>
-                <p>Loading your account...</p>
-            </div>
-        )
-    }
+    const displayName = user?.username || userInfo.username || 'User'
+    const displayEmail = user?.email || userInfo.email || ''
+    const activeAvatar = photoPreview || profilePhoto
 
-    if (error) {
-        return (
-            <div className="account-page">
-                <Message variant="danger">
-                    Unable to load account information.
-                </Message>
-                <button className="account-primary-btn" onClick={logoutHandler}>
-                    Login Again
-                </button>
-            </div>
-        )
-    }
-
-    if (!user) {
-        return (
-            <div className="account-page">
-                <Message variant="warning">
-                    User information not available.
-                </Message>
-            </div>
-        )
-    }
-
-    const username = user.username || 'Customer'
-    const email = user.email || 'Email not available'
-    const initial = username.charAt(0).toUpperCase()
-
-    const accountSections = [
-        {
-            icon: '📦',
-            title: 'My Orders',
-            subtitle: 'View orders and purchase history',
-            link: '/all-orders/',
-            color: 'blue'
-        },
-        {
-            icon: '📍',
-            title: 'My Addresses',
-            subtitle: 'Manage your delivery addresses',
-            link: '/all-addresses/',
-            color: 'green'
-        },
-        {
-            icon: '💳',
-            title: 'Payment Methods',
-            subtitle: 'Manage your saved payment methods',
-            link: '/stripe-card-details',
-            color: 'purple'
-        },
-        {
-            icon: '❤️',
-            title: 'My Wishlist',
-            subtitle: 'View and manage your saved products',
-            link: '/wishlist/',
-            color: 'red'
-        },
-        {
-            icon: '👤',
-            title: 'Personal Information',
-            subtitle: 'Update your username and email',
-            link: '/account/update/',
-            color: 'orange'
-        },
-        {
-            icon: '🔐',
-            title: 'Account Security',
-            subtitle: 'Manage your account and security',
-            link: '/account/update/',
-            color: 'dark'
-        }
+    const settingsItems = [
+        { to: '/account/update/', title: 'Personal Information', desc: 'Update your username & email address', icon: User, bg: '#eef2ff', color: '#4f46e5' },
+        { to: '/password/reset', title: 'Security & Password', desc: 'Change or reset your account password', icon: Lock, bg: '#ecfdf5', color: '#059669' },
+        { to: '/all-addresses/', title: 'Saved Addresses', desc: 'Manage delivery addresses & phone numbers', icon: MapPin, bg: '#f0f9ff', color: '#0284c7' },
+        { to: '/stripe-card-details/', title: 'Payment Cards', desc: 'Manage saved Stripe cards for fast checkout', icon: CreditCard, bg: '#f5f3ff', color: '#7c3aed' },
+        { to: '/all-orders/', title: 'My Orders', desc: 'Track active deliveries & order history', icon: Package, bg: '#fffbeb', color: '#d97706' },
     ]
 
     return (
-        <main className="account-page">
-            <div className="account-dashboard">
+        <div className="container pb-5" style={{ maxWidth: 680 }}>
+            <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-                {/* Header */}
-                <div className="account-heading">
-                    <div>
-                        <span className="account-eyebrow">YOUR ACCOUNT</span>
-                        <h1>My Account</h1>
-                        <p>Manage your profile, orders and preferences.</p>
-                    </div>
-                </div>
-
-                {/* Profile card */}
-                <section className="account-profile-card">
-                    <div className="account-profile-top">
-                        <div className="account-avatar account-avatar-photo">
-                            {photoPreview || profilePhoto ? (
-                                <img src={photoPreview || profilePhoto} alt="Profile" />
-                            ) : initial}
+            {/* PROFILE HEADER CARD */}
+            <div className="bg-white rounded-4 border shadow-sm p-4 mb-4 text-center">
+                <div className="position-relative d-inline-block mb-3">
+                    {activeAvatar ? (
+                        <img
+                            src={activeAvatar}
+                            alt={displayName}
+                            style={{ width: 88, height: 88, borderRadius: '50%', objectFit: 'cover', border: '3px solid #4f46e5' }}
+                        />
+                    ) : (
+                        <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'linear-gradient(135deg, #4f46e5, #0ea5e9)', color: '#fff', fontSize: 34, fontWeight: 800, display: 'grid', placeItems: 'center' }}>
+                            {displayName.charAt(0).toUpperCase()}
                         </div>
-
-                        <div className="account-profile-details">
-                            <span className="account-welcome">Welcome back,</span>
-                            <h2>{username}</h2>
-                            <p>{email}</p>
-                            <span className="account-member-badge">
-                                ● Account Active
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="account-photo-controls">
-                    <input
-                        ref={photoInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={photoSelectHandler}
-                        hidden
-                    />
-
+                    )}
                     <button
                         type="button"
-                        className="account-photo-select-btn"
                         onClick={() => photoInputRef.current?.click()}
-                        disabled={photoLoading}
+                        className="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0"
+                        style={{ width: 32, height: 32, padding: 0, display: 'grid', placeItems: 'center' }}
+                        title="Change Photo"
                     >
-                        {profilePhoto ? 'Change Photo' : 'Upload Photo'}
+                        <Camera size={15} />
                     </button>
-
-                    {selectedPhoto && (
-                        <button
-                            type="button"
-                            className="account-photo-upload-btn"
-                            onClick={photoUploadHandler}
-                            disabled={photoLoading}
-                        >
-                            {photoLoading ? 'Uploading...' : 'Save Photo'}
-                        </button>
-                    )}
-
-                    {(profilePhoto || photoPreview) && (
-                        <button
-                            type="button"
-                            className="account-photo-remove-btn"
-                            onClick={photoRemoveHandler}
-                            disabled={photoLoading}
-                        >
-                            Remove
-                        </button>
-                    )}
-
-                    <span className="account-photo-hint">JPG, PNG or WebP · Max 5 MB</span>
-
-                    {photoMessage && <div className="account-photo-success">{photoMessage}</div>}
-                    {photoError && <div className="account-photo-error">{photoError}</div>}
+                    <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="d-none" onChange={photoSelectHandler} />
                 </div>
+
+                <h4 className="fw-bold mb-1">{loading ? 'Loading...' : displayName}</h4>
+                <p className="text-muted small mb-2">{displayEmail}</p>
+                <span className="badge rounded-pill px-3 py-1" style={{ background: '#dcfce7', color: '#15803d' }}>
+                    <ShieldCheck size={13} className="me-1" />
+                    {userInfo.is_superuser ? 'SuperAdmin Verified' : 'Verified Member'}
+                </span>
+
+                {(selectedPhoto || profilePhoto) && (
+                    <div className="d-flex justify-content-center gap-2 mt-3">
+                        {selectedPhoto && (
+                            <button type="button" disabled={photoLoading} onClick={photoUploadHandler} className="btn btn-sm btn-success fw-bold">
+                                {photoLoading ? 'Saving...' : 'Save Photo'}
+                            </button>
+                        )}
+                        {profilePhoto && !selectedPhoto && (
+                            <button type="button" disabled={photoLoading} onClick={photoRemoveHandler} className="btn btn-sm btn-outline-danger">
+                                Remove Photo
+                            </button>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* CLEAN ACCOUNT & SECURITY SETTINGS LIST */}
+            <div className="bg-white rounded-4 border shadow-sm p-3 mb-4">
+                <small className="text-muted fw-bold px-2 d-block mb-2">ACCOUNT & SECURITY SETTINGS</small>
+                <div className="d-flex flex-column gap-2">
+                    {settingsItems.map(item => {
+                        const Icon = item.icon
+                        return (
+                            <Link
+                                key={item.to}
+                                to={item.to}
+                                className="d-flex align-items-center justify-content-between p-3 rounded-3 border text-decoration-none text-dark"
+                                style={{ transition: 'all 0.2s ease' }}
+                            >
+                                <div className="d-flex align-items-center gap-3">
+                                    <div style={{ width: 40, height: 40, borderRadius: 12, background: item.bg, color: item.color, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                                        <Icon size={20} />
+                                    </div>
+                                    <div>
+                                        <strong className="d-block" style={{ fontSize: 15 }}>{item.title}</strong>
+                                        <small className="text-muted">{item.desc}</small>
+                                    </div>
+                                </div>
+                                <ChevronRight size={18} className="text-muted" />
+                            </Link>
+                        )
+                    })}
+                </div>
+            </div>
+
+            {/* LOGOUT & DANGER ZONE INSIDE ACCOUNT SETTINGS */}
+            <div className="bg-white rounded-4 border shadow-sm p-3 d-flex flex-column gap-2">
+                <button
+                    type="button"
+                    onClick={logoutHandler}
+                    className="btn btn-outline-dark fw-bold py-2 d-flex align-items-center justify-content-center gap-2 rounded-3"
+                >
+                    <LogOut size={18} />
+                    <span>Logout from ShopVerse</span>
+                </button>
 
                 <Link
-                        to="/account/update/"
-                        className="account-edit-profile"
-                    >
-                        Edit Profile <span>↗</span>
-                    </Link>
-                </section>
-
-                {/* Quick stats */}
-                <section className="account-quick-grid">
-                    <Link to="/all-orders/" className="account-quick-card">
-                        <div className="account-quick-icon orders-icon">📦</div>
-                        <div>
-                            <h3>My Orders</h3>
-                            <p>View purchases</p>
-                        </div>
-                        <span className="account-arrow">›</span>
-                    </Link>
-
-                    <Link to="/all-addresses/" className="account-quick-card">
-                        <div className="account-quick-icon address-icon">📍</div>
-                        <div>
-                            <h3>Addresses</h3>
-                            <p>Delivery details</p>
-                        </div>
-                        <span className="account-arrow">›</span>
-                    </Link>
-                </section>
-
-                {/* Account management */}
-                <section className="account-section">
-                    <div className="account-section-heading">
-                        <h2>Account Management</h2>
-                        <p>Your account and shopping settings</p>
-                    </div>
-
-                    <div className="account-menu-list">
-                        {accountSections.map((item, index) => (
-                            <Link
-                                to={item.link}
-                                className="account-menu-item"
-                                key={index}
-                            >
-                                <div className={`account-menu-icon ${item.color}`}>
-                                    {item.icon}
-                                </div>
-
-                                <div className="account-menu-text">
-                                    <h3>{item.title}</h3>
-                                    <p>{item.subtitle}</p>
-                                </div>
-
-                                <span className="account-menu-arrow">›</span>
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-
-                {/* More shopping */}
-                <section className="account-section">
-                    <div className="account-section-heading">
-                        <h2>Shopping & Support</h2>
-                        <p>Explore and get help when you need it</p>
-                    </div>
-
-                    <div className="account-menu-list">
-
-                        <Link to="/home" className="account-menu-item">
-                            <div className="account-menu-icon pink">🛍️</div>
-                            <div className="account-menu-text">
-                                <h3>Continue Shopping</h3>
-                                <p>Discover products in our store</p>
-                            </div>
-                            <span className="account-menu-arrow">›</span>
-                        </Link>
-
-                        <Link to="/cart/" className="account-menu-item">
-                            <div className="account-menu-icon orange">🛒</div>
-                            <div className="account-menu-text">
-                                <h3>My Cart</h3>
-                                <p>View products added to your cart</p>
-                            </div>
-                            <span className="account-menu-arrow">›</span>
-                        </Link>
-
-                        <a
-                            href="mailto:support@yourstore.com"
-                            className="account-menu-item"
-                        >
-                            <div className="account-menu-icon blue">🎧</div>
-                            <div className="account-menu-text">
-                                <h3>Customer Support</h3>
-                                <p>Get help with your account or order</p>
-                            </div>
-                            <span className="account-menu-arrow">›</span>
-                        </a>
-                    </div>
-                </section>
-
-                {/* Account actions */}
-                <section className="account-bottom-actions">
-                    <Link
-                        to="/account/delete/"
-                        className="account-delete-link"
-                    >
-                        Delete Account
-                    </Link>
-
-                    <button
-                        type="button"
-                        className="account-logout-btn"
-                        onClick={logoutHandler}
-                    >
-                        <span>↪</span> Logout
-                    </button>
-                </section>
-
-                <p className="account-footer">
-                    Your account · Your shopping · Your convenience
-                </p>
+                    to="/account/delete/"
+                    className="btn btn-outline-danger fw-bold py-2 d-flex align-items-center justify-content-center gap-2 rounded-3"
+                >
+                    <Trash2 size={18} />
+                    <span>Delete Account Permanently</span>
+                </Link>
             </div>
-        </main>
+        </div>
     )
 }
 
