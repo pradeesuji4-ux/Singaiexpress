@@ -28,6 +28,7 @@ def save_card_in_db(cardData, email, cardId, customer_id, user):
 
 # Just for testing
 class TestStripeImplementation(APIView):
+    permission_classes = [permissions.IsAdminUser]
 
     def post(self, request):
         test_payment_process = stripe.PaymentIntent.create(
