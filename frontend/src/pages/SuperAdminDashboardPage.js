@@ -34,7 +34,11 @@ function SuperAdminDashboardPage() {
   const [roleStore, setRoleStore] = useState('standard')
   const [roleName, setRoleName] = useState('staff')
 
-  const authHeader = { headers: { Authorization: `Bearer ${userInfo?.token}` } }
+  const getToken = () => {
+    if (userInfo?.token) return userInfo.token
+    try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' }
+  }
+  const authHeader = { headers: { Authorization: `Bearer ${getToken()}` } }
 
   const loadData = async () => {
     if (!userInfo?.token) return
