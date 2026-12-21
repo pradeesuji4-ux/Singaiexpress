@@ -48,7 +48,7 @@ function FloatingMenu() {
                             </Link>
 
                             <Link to="/home?business=standard" onClick={() => setOpen(false)}>
-                                <span>🛍️</span> Standard Store
+                                <span>🛍️</span> ShopVerse Store
                             </Link>
 
                             {userInfo ? (
@@ -77,7 +77,13 @@ function FloatingMenu() {
                                         <span>👤</span> Account Settings
                                     </Link>
 
-                                    {canManageProducts(userInfo) && (
+                                    {(userInfo?.is_superuser || userInfo?.admin) && (
+                                <Link to="/superadmin/" onClick={() => setOpen(false)}>
+                                    <span>👑</span> SuperAdmin Dashboard
+                                </Link>
+                            )}
+
+                            {canManageProducts(userInfo) && (
                                         <Link to="/new-product/" onClick={() => setOpen(false)}>
                                             <span>➕</span> Add New Product
                                         </Link>

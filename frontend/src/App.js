@@ -27,6 +27,7 @@ import CartPage from './pages/CartPage'
 import WishlistPage from './pages/WishlistPage'
 import FloatingMenu from './components/FloatingMenu'
 import NightBiteCostManagementPage from './pages/NightBiteCostManagementPage'
+import SuperAdminDashboardPage from './pages/SuperAdminDashboardPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import { canManageProducts, canManageCosts } from './utils/permissions'
 
@@ -54,6 +55,7 @@ const AppLayout = () => {
           <ProtectedRoute path="/wishlist/" component={WishlistPage} exact />
           <ProtectedRoute path="/new-product/" component={ProductCreatePage} allow={canManageProducts} exact />
           <ProtectedRoute path="/nightbite-costs/" component={NightBiteCostManagementPage} allow={canManageCosts} exact />
+          <ProtectedRoute path="/superadmin/" component={SuperAdminDashboardPage} allow={u => Boolean(u?.is_superuser || u?.admin)} exact />
           <Route path="/product/:id/" component={ProductDetailsPage} exact />
           <ProtectedRoute path="/product-update/:id/" component={ProductUpdatePage} allow={canManageProducts} exact />
           <ProtectedRoute path="/product/:id/checkout/" component={CheckoutPage} exact />
