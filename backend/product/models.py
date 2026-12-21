@@ -86,12 +86,6 @@ class Product(models.Model):
         null=True
     )
 
-    image_url = models.URLField(
-        max_length=1000,
-        blank=True,
-        default=""
-    )
-
     # Product status
     is_active = models.BooleanField(
         default=True,
