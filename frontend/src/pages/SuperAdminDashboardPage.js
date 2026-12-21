@@ -33,6 +33,7 @@ function SuperAdminDashboardPage() {
       return
     }
     loadData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userInfo, history])
 
   const handleDeleteProduct = async (prodId, prodName) => {
