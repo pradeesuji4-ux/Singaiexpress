@@ -49,14 +49,14 @@ const AppLayout = () => {
       <div className={isAuthPage ? 'login-fullscreen' : 'container mt-4'}>
         <Switch>
           <Route path="/" component={Login} exact />
-          <Route path="/stores/" component={StoreSelectionPage} exact />
-          <Route path="/home" component={ProductListPage} exact />
+          <ProtectedRoute path="/stores/" component={StoreSelectionPage} exact />
+          <ProtectedRoute path="/home" component={ProductListPage} exact />
           <ProtectedRoute path="/cart/" component={CartPage} exact />
           <ProtectedRoute path="/wishlist/" component={WishlistPage} exact />
           <ProtectedRoute path="/new-product/" component={ProductCreatePage} allow={canManageProducts} exact />
           <ProtectedRoute path="/nightbite-costs/" component={NightBiteCostManagementPage} allow={canManageCosts} exact />
           <ProtectedRoute path="/superadmin/" component={SuperAdminDashboardPage} allow={u => Boolean(u?.is_superuser || u?.admin || u?.is_staff)} exact />
-          <Route path="/product/:id/" component={ProductDetailsPage} exact />
+          <ProtectedRoute path="/product/:id/" component={ProductDetailsPage} exact />
           <ProtectedRoute path="/product-update/:id/" component={ProductUpdatePage} allow={canManageProducts} exact />
           <ProtectedRoute path="/product/:id/checkout/" component={CheckoutPage} exact />
           <ProtectedRoute path="/checkout/cart/" component={MultiCartCheckoutPage} exact />

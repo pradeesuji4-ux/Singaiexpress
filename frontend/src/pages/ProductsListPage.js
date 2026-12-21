@@ -8,7 +8,6 @@ import Message from '../components/Message'
 import { Spinner } from 'react-bootstrap'
 import { useHistory } from 'react-router-dom'
 import { CREATE_PRODUCT_RESET } from '../constants'
-import { getStoreStatus } from '../utils/storeTiming'
 import './ProductsListPage.css'
 
 function ProductsListPage() {
@@ -54,7 +53,6 @@ function ProductsListPage() {
     }
 
     const currentStore = storeConfig[businessType] || storeConfig.standard
-    const liveStoreStatus = getStoreStatus(businessType, userInfo)
 
     const [activeCategory, setActiveCategory] = useState('all')
     const [storeCategories, setStoreCategories] = useState([])

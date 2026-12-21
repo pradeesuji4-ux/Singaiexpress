@@ -111,11 +111,19 @@ class UpdateOrderStatusView(APIView):
 
     def put(self, request, pk):
         new_status = request.data.get("status")
-        order = get_object_or_404(OrderModel, pk=pk)
 
         stores = allowed_store_types(request.user)
-        if stores is not None and order.business_type not in stores:
-            return Response({"detail": "You do not manage this store."}, status=403)
+
+        order_queryset = OrderModel.objects.all()
+        if stores is not None:
+            order_queryset = order_queryset.filter(
+                business_type__in=stores
+            )
+
+        order = get_object_or_404(
+            order_queryset,
+            pk=pk
+        )
 
         if new_status not in NEXT_STATUS:
             return Response({"detail": "Invalid status.", "allowed": list(NEXT_STATUS)}, status=400)

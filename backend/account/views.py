@@ -764,24 +764,20 @@ class OrdersListView(APIView):
     def get(self, request):
 
         user = request.user
+        stores = allowed_store_types(user)
 
-        privileged_groups = ["Staff", "Manager", "StoreAdmin"]
-
-        if (
-            user.is_superuser
-            or user.groups.filter(name__in=privileged_groups).exists()
-        ):
-
+        if user.is_superuser:
             orders = OrderModel.objects.all()
-            stores = allowed_store_types(user)
-            if stores is not None:
-                orders = orders.filter(business_type__in=stores)
+
+        elif stores:
+            orders = OrderModel.objects.filter(
+                business_type__in=stores
+            )
 
         else:
+            orders = OrderModel.objects.filter(user=user)
 
-            orders = OrderModel.objects.filter(
-                user=user
-            )
+        orders = orders.select_related("user").order_by("-created_at")
 
         serializer = AllOrdersListSerializer(
             orders,
@@ -804,17 +800,18 @@ class ChangeOrderStatus(APIView):
 
     def put(self, request, pk):
 
+        stores = allowed_store_types(request.user)
+
+        order_queryset = OrderModel.objects.all()
+        if stores is not None:
+            order_queryset = order_queryset.filter(
+                business_type__in=stores
+            )
+
         order = get_object_or_404(
-            OrderModel,
+            order_queryset,
             id=pk
         )
-
-        stores = allowed_store_types(request.user)
-        if stores is not None and order.business_type not in stores:
-            return Response(
-                {"detail": "You do not manage this store."},
-                status=status.HTTP_403_FORBIDDEN
-            )
 
         is_delivered = request.data.get("is_delivered")
 

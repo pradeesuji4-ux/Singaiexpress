@@ -14,7 +14,8 @@ from .serializers import ProductSerializer, CategorySerializer, ProductCostSeria
 from account.permissions import (
     CanManageProducts,
     CanManageCosts,
-    IsOwnerRole,
+    can_manage_store,
+    VALID_STORE_TYPES,
 )
 
 
@@ -38,7 +39,7 @@ class ProductPagination(PageNumberPagination):
 
 class ProductView(APIView):
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
 
@@ -231,7 +232,7 @@ class ProductView(APIView):
 
 class ProductDetailView(APIView):
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, pk):
 
@@ -271,18 +272,26 @@ class ProductCreateView(APIView):
         )
 
         if serializer.is_valid():
-            try:
-                import os
-                from django.conf import settings
-                os.makedirs(os.path.join(settings.MEDIA_ROOT, "products"), exist_ok=True)
-                from django.db import connection
-                with connection.cursor() as cur:
-                    cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;")
-                product = serializer.save()
-            except Exception as exc:
+            business_type = serializer.validated_data.get(
+                "business_type", "standard"
+            )
+
+            if not can_manage_store(request.user, business_type):
                 return Response(
-                    {"success": False, "detail": f"Could not save product: {str(exc)}"},
-                    status=status.HTTP_400_BAD_REQUEST
+                    {"success": False, "detail": "You do not manage this store."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            try:
+                product = serializer.save()
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception(
+                    "Product creation failed."
+                )
+                return Response(
+                    {"success": False, "detail": "Could not create product."},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 )
 
             return Response(
@@ -316,10 +325,13 @@ class ProductEditView(APIView):
 
     def put(self, request, pk):
 
-        product = get_object_or_404(
-            Product,
-            pk=pk
-        )
+        product = get_object_or_404(Product, pk=pk)
+
+        if not can_manage_store(request.user, product.business_type):
+            return Response(
+                {"success": False, "detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = ProductSerializer(
             product,
@@ -328,6 +340,15 @@ class ProductEditView(APIView):
         )
 
         if serializer.is_valid():
+            target_store = serializer.validated_data.get(
+                "business_type", product.business_type
+            )
+
+            if not can_manage_store(request.user, target_store):
+                return Response(
+                    {"success": False, "detail": "You cannot move products into this store."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
             updated_product = serializer.save()
 
@@ -353,10 +374,13 @@ class ProductEditView(APIView):
 
     def patch(self, request, pk):
 
-        product = get_object_or_404(
-            Product,
-            pk=pk
-        )
+        product = get_object_or_404(Product, pk=pk)
+
+        if not can_manage_store(request.user, product.business_type):
+            return Response(
+                {"success": False, "detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = ProductSerializer(
             product,
@@ -366,6 +390,15 @@ class ProductEditView(APIView):
         )
 
         if serializer.is_valid():
+            target_store = serializer.validated_data.get(
+                "business_type", product.business_type
+            )
+
+            if not can_manage_store(request.user, target_store):
+                return Response(
+                    {"success": False, "detail": "You cannot move products into this store."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
             updated_product = serializer.save()
 
@@ -396,14 +429,17 @@ class ProductEditView(APIView):
 
 class ProductDeleteView(APIView):
 
-    permission_classes = [IsOwnerRole]
+    permission_classes = [CanManageProducts]
 
     def delete(self, request, pk):
 
-        product = get_object_or_404(
-            Product,
-            pk=pk
-        )
+        product = get_object_or_404(Product, pk=pk)
+
+        if not can_manage_store(request.user, product.business_type):
+            return Response(
+                {"success": False, "detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         product.delete()
 
@@ -421,7 +457,7 @@ class ProductDeleteView(APIView):
 # CATEGORY LIST API
 # ==================================================
 class CategoryListView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         categories = Category.objects.filter(
@@ -478,13 +514,26 @@ class ProductCostListView(APIView):
 
         business_type = request.query_params.get("business_type")
 
-        if business_type:
-            allowed = ["daily_needs", "nightbite", "standard"]
+        if business_type and business_type not in VALID_STORE_TYPES:
+            return Response(
+                {"success": False, "message": "Invalid business type."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-            if business_type not in allowed:
+        if not request.user.is_superuser and not business_type:
+            return Response(
+                {
+                    "success": False,
+                    "message": "business_type is required for store cost access.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if business_type:
+            if not can_manage_store(request.user, business_type):
                 return Response(
-                    {"success": False, "message": "Invalid business type."},
-                    status=status.HTTP_400_BAD_REQUEST
+                    {"success": False, "detail": "You do not manage this store."},
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             products = products.filter(business_type=business_type)
@@ -509,6 +558,12 @@ class ProductCostDetailView(APIView):
 
         product = get_object_or_404(Product, pk=pk)
 
+        if not can_manage_store(request.user, product.business_type):
+            return Response(
+                {"success": False, "detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         serializer = ProductCostSerializer(product)
 
         return Response({
@@ -519,6 +574,12 @@ class ProductCostDetailView(APIView):
     def patch(self, request, pk):
 
         product = get_object_or_404(Product, pk=pk)
+
+        if not can_manage_store(request.user, product.business_type):
+            return Response(
+                {"success": False, "detail": "You do not manage this store."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = ProductCostSerializer(
             product,

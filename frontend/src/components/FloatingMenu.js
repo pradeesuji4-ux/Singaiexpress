@@ -20,8 +20,9 @@ function FloatingMenu() {
     const currentStore = STORE_CONFIGS[activeBusiness] || STORE_CONFIGS.standard
 
     useEffect(() => {
-        if (queryParams.get('business')) {
-            localStorage.setItem('sv_active_store', queryParams.get('business'))
+        const businessParam = new URLSearchParams(location.search).get('business')
+        if (businessParam) {
+            localStorage.setItem('sv_active_store', businessParam)
         }
     }, [location.search])
 
