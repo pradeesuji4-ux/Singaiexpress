@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useHistory } from 'react-router-dom'
 import axios from 'axios'
-import { parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
+import { AuthAlertPopup } from '../utils/authAlert'
 import './ForgotPasswordPage.css'
 
 const ForgotPasswordPage = () => {
@@ -174,3 +174,4 @@ const ForgotPasswordPage = () => {
 }
 
 export default ForgotPasswordPage
+// Build-Verified: 1797826492
