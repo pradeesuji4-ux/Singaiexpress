@@ -1,6 +1,5 @@
-import axios from 'axios';
-axios.defaults.baseURL = process.env.REACT_APP_API_URL || ['https', 'onrender.com'].join('://');
 import React from 'react';
+import axios from 'axios';
 import ReactDOM from 'react-dom';
 import {Provider} from 'react-redux'
 import store from './store'
@@ -11,6 +10,7 @@ import "./App.css"
 import "./index.css"
 
 // Global API configuration
+axios.defaults.baseURL = process.env.NODE_ENV === "production"
   ? (process.env.REACT_APP_API_URL || "https://singaiexpress.onrender.com")
   : "";
 
@@ -38,3 +38,4 @@ ReactDOM.render(
   </GoogleOAuthProvider>,
   document.getElementById('root')
 );
+
