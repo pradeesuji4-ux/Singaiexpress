@@ -91,7 +91,16 @@ export const login = (email, password) => async (dispatch) => {
 }
 
 // Logout
-export const logout = () => (dispatch) => {
+export const logout = (revoke = true) => (dispatch) => {
+    try {
+        const current = JSON.parse(localStorage.getItem('userInfo') || 'null')
+        if (revoke && current?.refresh) {
+            axios.post('/account/logout/', { refresh: current.refresh }).catch(() => {})
+        }
+    } catch (error) {
+        // Local logout must complete even if stored session data is invalid.
+    }
+
     localStorage.removeItem('userInfo')
     dispatch({
         type: USER_LOGOUT

@@ -1,7 +1,7 @@
 from django.urls import path
 from account import views
 from account import order_views
-from account.superadmin_views import SuperAdminOverviewView
+from account.superadmin_views import SuperAdminOverviewView, SuperAdminActionView
 from account.auth_session_views import SessionTokenRefreshView, SessionLogoutView
 
 urlpatterns = [
@@ -44,4 +44,5 @@ urlpatterns = [
 
     path('profile-photo/', views.UserProfilePhotoView.as_view(), name='profile-photo'),
     path('superadmin/overview/', SuperAdminOverviewView.as_view(), name='superadmin-overview'),
+    path('superadmin/action/', SuperAdminActionView.as_view(), name='superadmin-action'),
 ]

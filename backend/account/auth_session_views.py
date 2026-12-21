@@ -8,7 +8,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from .token_security import VersionedTokenRefreshSerializer, bump_auth_version
+from .token_security import (VersionedTokenRefreshSerializer, bump_auth_version, get_current_auth_version)
 
 
 class SessionTokenRefreshView(TokenRefreshView):
@@ -35,6 +35,15 @@ class SessionLogoutView(APIView):
             ).first()
             if user is None:
                 raise TokenError("Unknown user.")
+
+            try:
+                token_version = int(token.get("auth_version", -1))
+            except (TypeError, ValueError):
+                raise TokenError("Invalid token version.")
+
+            if token_version != get_current_auth_version(user):
+                raise TokenError("Stale refresh token.")
+
             bump_auth_version(user)
         except (TokenError, TypeError, ValueError):
             return Response(

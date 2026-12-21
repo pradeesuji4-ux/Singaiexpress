@@ -15,7 +15,7 @@ from product.models import Product, Category
 class IsSuperOrStaff(permissions.BasePermission):
     def has_permission(self, request, view):
         u = request.user
-        return bool(u and u.is_authenticated and (u.is_superuser or u.is_staff))
+        return bool(u and u.is_authenticated and u.is_superuser)
 
 class SuperAdminOverviewView(APIView):
     permission_classes = [IsSuperOrStaff]

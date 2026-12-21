@@ -151,6 +151,7 @@ axios.interceptors.response.use(
             // Preserve it on temporary network/server failures.
             if (refreshStatus === 400 || refreshStatus === 401) {
                 clearUserInfo()
+                window.dispatchEvent(new Event('shopverse:auth-expired'))
             }
 
             return Promise.reject(refreshError)

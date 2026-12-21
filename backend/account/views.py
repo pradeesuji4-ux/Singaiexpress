@@ -143,7 +143,7 @@ class UserRegisterView(APIView):
         record = PendingRegistrationOTP.objects.create(
             email=email,
             otp_hash=make_password(otp),
-            expires_at=now + timedelta(minutes=5)
+            expires_at=now + timedelta(seconds=30)
         )
 
         try:
@@ -152,16 +152,20 @@ class UserRegisterView(APIView):
                 body_text=(
                     "Hello,\n\n"
                     f"Your ShopVerse registration OTP is: {otp}\n\n"
-                    "This OTP is valid for 5 minutes.\n"
+                    "This OTP is valid for 30 seconds.\n"
                     "You have a maximum of 3 attempts.\n"
                     "If you did not request this, please ignore this email."
                 ),
                                 to_email=email,
                             )
-        except Exception as e:
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception(
+                "Registration OTP email delivery failed"
+            )
             record.delete()
             return Response(
-                {"message": f"Unable to send OTP: {str(e)}"},
+                {"message": "Unable to send the verification code right now. Please try again later."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
 
@@ -1081,7 +1085,7 @@ class PasswordResetRequestView(APIView):
                 record = PasswordResetOTP.objects.create(
                     user=user,
                     otp_hash=make_password(otp),
-                    expires_at=now + timedelta(minutes=5),
+                    expires_at=now + timedelta(seconds=30),
                 )
 
         if record:
@@ -1092,7 +1096,7 @@ class PasswordResetRequestView(APIView):
                     body_text=(
                         f"Hello {user.username},\n\n"
                         f"Your ShopVerse password reset OTP is: {otp}\n\n"
-                        "This OTP is valid for 5 minutes.\n"
+                        "This OTP is valid for 30 seconds.\n"
                         "You have a maximum of 3 attempts.\n"
                         "If you did not request this, please ignore this email."
                     ),

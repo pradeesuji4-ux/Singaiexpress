@@ -60,7 +60,7 @@ function SuperAdminDashboardPage() {
   }
 
   useEffect(() => {
-    if (!userInfo || !(userInfo.is_superuser || userInfo.admin || userInfo.is_staff)) {
+    if (!userInfo?.is_superuser) {
       history.replace('/stores/')
       return
     }
