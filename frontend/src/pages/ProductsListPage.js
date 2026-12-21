@@ -101,7 +101,7 @@ function ProductsListPage() {
     const pageLoading = isStandardStore ? standardLoading : loading
     const pageError = isStandardStore ? standardError : error
 
-    // Wait 400ms after typing before requesting Standard Store search.
+    // Wait 400ms after typing before requesting ShopVerse Marketplace search.
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(standardSearch)
@@ -115,7 +115,7 @@ function ProductsListPage() {
         dispatch({ type: CREATE_PRODUCT_RESET })
     }, [dispatch, businessType])
 
-    // Standard Store uses backend-driven filtering and pagination.
+    // ShopVerse Marketplace uses backend-driven filtering and pagination.
     useEffect(() => {
         if (businessType !== 'standard') {
             dispatch(getProductsList(businessType))
@@ -278,7 +278,7 @@ function ProductsListPage() {
                             value={standardSearch}
                             onChange={(e) => { setStandardSearch(e.target.value); setCurrentPage(1) }}
                             placeholder="Search products, brands and more..."
-                            aria-label="Search Standard Store products"
+                            aria-label="Search ShopVerse Marketplace products"
                         />
                         {standardSearch && (
                             <button type="button" onClick={() => { setStandardSearch(''); setCurrentPage(1) }}>
