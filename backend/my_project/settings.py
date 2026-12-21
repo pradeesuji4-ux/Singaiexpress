@@ -248,3 +248,12 @@ DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
 EMAIL_TIMEOUT = 8
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+
+
+# Safe Media Storage Fallback (never 500 if Cloudinary env vars are missing/invalid)
+import os as _os
+_has_cld = bool(_os.environ.get("CLOUDINARY_URL") or (_os.environ.get("CLOUDINARY_CLOUD_NAME") and _os.environ.get("CLOUDINARY_API_KEY") and _os.environ.get("CLOUDINARY_API_SECRET")))
+if not _has_cld:
+    DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+    if "STORAGES" in globals() and isinstance(STORAGES, dict):
+        STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}

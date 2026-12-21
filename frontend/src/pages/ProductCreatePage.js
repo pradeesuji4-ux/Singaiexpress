@@ -155,9 +155,9 @@ const ProductCreatePage = () => {
                         value={businessType}
                         onChange={(e) => setBusinessType(e.target.value)}
                     >
-                        <option value="standard">Standard Store (24 Hours)</option>
-                        <option value="daily_needs">Daily Needs Express (10 AM - 8 PM)</option>
-                        <option value="nightbite">NightBite (5 PM - 10 PM)</option>
+                        <option value="standard">ShopVerse Marketplace (24 Hours · 2 Days Delivery)</option>
+                        <option value="daily_needs">SingaiExpress Daily Needs (8 AM - 8 PM · 1 Hr) (10 AM - 8 PM)</option>
+                        <option value="nightbite">NightBite Cravings (4 PM - 10 PM · 1 Hr) (5 PM - 10 PM)</option>
                     </Form.Control>
                 </Form.Group>
 
