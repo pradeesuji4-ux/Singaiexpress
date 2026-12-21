@@ -1,14 +1,10 @@
 import React, { useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { useHistory, Link } from 'react-router-dom'
-import { logout } from '../actions/userActions'
+import { useSelector } from 'react-redux'
+import { Link } from 'react-router-dom'
 import './FloatingMenu.css'
-import { canManageProducts, canManageCosts } from '../utils/permissions'
 
 function FloatingMenu() {
     const [open, setOpen] = useState(false)
-    const dispatch = useDispatch()
-    const history = useHistory()
 
     const userLoginReducer = useSelector(state => state.userLoginReducer)
     const { userInfo } = userLoginReducer || {}
@@ -17,13 +13,6 @@ function FloatingMenu() {
 
     const cartCount = cartItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
     const wishlistCount = wishlistProducts.length
-
-    const logoutHandler = () => {
-        setOpen(false)
-        dispatch(logout())
-        history.push('/login')
-        window.location.reload()
-    }
 
     return (
         <div className="floating-menu-wrapper">
@@ -45,10 +34,6 @@ function FloatingMenu() {
                         <div className="floating-menu-links">
                             <Link to="/stores/" onClick={() => setOpen(false)}>
                                 <span>🏪</span> Switch Store
-                            </Link>
-
-                            <Link to="/home?business=standard" onClick={() => setOpen(false)}>
-                                <span>🛍️</span> ShopVerse Store
                             </Link>
 
                             {userInfo ? (
@@ -78,26 +63,10 @@ function FloatingMenu() {
                                     </Link>
 
                                     {(userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff) && (
-                                <Link to="/superadmin/" onClick={() => setOpen(false)}>
-                                    <span>👑</span> SuperAdmin Dashboard
-                                </Link>
-                            )}
-
-                            {canManageProducts(userInfo) && (
-                                        <Link to="/new-product/" onClick={() => setOpen(false)}>
-                                            <span>➕</span> Add New Product
+                                        <Link to="/superadmin/" onClick={() => setOpen(false)}>
+                                            <span>👑</span> SuperAdmin Dashboard
                                         </Link>
                                     )}
-
-                                    {canManageCosts(userInfo) && (
-                                        <Link to="/nightbite-costs/" onClick={() => setOpen(false)}>
-                                            <span>📊</span> Cost Management
-                                        </Link>
-                                    )}
-
-                                    <button onClick={logoutHandler} className="floating-menu-logout">
-                                        <span>↪</span> Logout
-                                    </button>
                                 </>
                             ) : (
                                 <Link to="/login" onClick={() => setOpen(false)}>

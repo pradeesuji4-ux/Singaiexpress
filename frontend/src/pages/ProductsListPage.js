@@ -8,6 +8,7 @@ import Message from '../components/Message'
 import { Spinner } from 'react-bootstrap'
 import { useHistory } from 'react-router-dom'
 import { CREATE_PRODUCT_RESET } from '../constants'
+import { getStoreStatus } from '../utils/storeTiming'
 import './ProductsListPage.css'
 
 function ProductsListPage() {
@@ -30,26 +31,30 @@ function ProductsListPage() {
 
     const storeConfig = {
         standard: {
-            name: 'Standard Store',
+            name: 'ShopVerse Marketplace',
             heading: 'Discover something special',
-            description: 'Explore electronics, fashion, accessories and more.',
-            icon: '🛍️'
+            description: 'Explore electronics, fashion, home appliances and rentals 24/7.',
+            icon: '🛍️',
+            bannerBg: 'linear-gradient(135deg, #312e81 0%, #4f46e5 60%, #0284c7 100%)'
         },
         daily_needs: {
-            name: 'Daily Needs Express',
+            name: 'SingaiExpress Daily Needs',
             heading: 'Your daily essentials',
-            description: 'Groceries and everyday essentials delivered with convenience.',
-            icon: '🛒'
+            description: 'Fresh milk, eggs, bread and groceries delivered fast (8:00 AM – 8:00 PM).',
+            icon: '🛒',
+            bannerBg: 'linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%)'
         },
         nightbite: {
-            name: 'NightBite',
+            name: 'NightBite Cravings',
             heading: 'Your cravings, our bites',
-            description: 'Delicious food and refreshing drinks for your cravings.',
-            icon: '🍔'
+            description: 'Hot burgers, sandwiches, snacks, shakes and desserts (4:00 PM – 10:00 PM).',
+            icon: '🍔',
+            bannerBg: 'linear-gradient(135deg, #881337 0%, #e11d48 60%, #f97316 100%)'
         }
     }
 
     const currentStore = storeConfig[businessType] || storeConfig.standard
+    const liveStoreStatus = getStoreStatus(businessType, userInfo)
 
     const [activeCategory, setActiveCategory] = useState('all')
     const [storeCategories, setStoreCategories] = useState([])
