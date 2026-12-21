@@ -119,17 +119,23 @@ class SuperAdminOverviewView(APIView):
                 "is_active": p.is_active,
             })
 
+        eta_map = {"standard": "2 Days Delivery", "daily_needs": "1 Hour Express", "nightbite": "1 Hour Hot Delivery"}
         recent_orders = []
-        for o in OrderModel.objects.all().order_by("-created_at")[:80]:
+        for o in OrderModel.objects.select_related("user").all().order_by("-created_at")[:80]:
+            addr = BillingAddress.objects.filter(user=o.user).first() if o.user else None
+            bt = o.business_type or "standard"
             recent_orders.append({
                 "id": o.id,
-                "business_type": o.business_type or "standard",
+                "business_type": bt,
+                "eta": eta_map.get(bt, "2 Days Delivery"),
                 "customer_name": o.name,
+                "customer_phone": addr.phone_number if addr else "Check Address",
+                "address": o.address or (f"{addr.house_no}, {addr.city} - {addr.pin_code}" if addr else "No address"),
                 "items": o.ordered_item,
                 "total_price": float(o.total_price or 0),
                 "status": o.status,
                 "paid_status": o.paid_status,
-                "payment_reference": o.payment_reference or "COD / Pending",
+                "payment_reference": o.payment_reference or "Online / Pending",
                 "created_at": o.created_at.strftime("%Y-%m-%d %H:%M"),
             })
 

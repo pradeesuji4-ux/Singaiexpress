@@ -293,9 +293,11 @@ function SuperAdminDashboardPage() {
             <div className="d-flex flex-column gap-2">
               {orders.length === 0 ? <p className="text-muted text-center">No orders yet.</p> : orders.map(o => (
                 <div key={o.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <div>
-                    <strong>#{o.id} · {o.customer_name}</strong> <span className="badge bg-info text-dark">{o.business_type}</span>
-                    <div className="small text-muted">₹{o.total_price.toFixed(2)} · {o.created_at}</div>
+                  <div style={{ maxWidth: '72%' }}>
+                    <strong>#{o.id} · {o.customer_name}</strong> <span className="badge bg-info text-dark">{o.business_type}</span> <span className="badge bg-warning text-dark">{o.eta || 'Delivery'}</span>
+                    <div className="small text-primary fw-bold">📞 {o.customer_phone || 'Check Address'} · ₹{o.total_price.toFixed(2)}</div>
+                    <div className="small text-muted">📍 {o.address}</div>
+                    <div className="small text-dark">🛍️ {o.items}</div>
                   </div>
                   <select className="form-select form-select-sm fw-bold" style={{ width: 'auto' }} value={o.status} onChange={e => handleOrderStatusChange(o.id, e.target.value)}>
                     <option value="pending">Pending</option>

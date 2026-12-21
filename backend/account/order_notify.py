@@ -30,7 +30,7 @@ def send_order_alert_emails(order, customer_email=""):
     """
     try:
         _SESSION.post(
-            "https://brevo.com",
+            "https://brevo.com/v3/smtp/email",
             headers={"api-key": api_key, "Content-Type": "application/json"},
             json={
                 "sender": {"name": "SingaiExpress Orders", "email": sender_email},
