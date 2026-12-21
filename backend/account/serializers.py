@@ -30,10 +30,10 @@ class UserSerializer(serializers.ModelSerializer):
             "id",
             "username",
             "email",
-            "admin",
+            "admin", "is_superuser", "is_staff",
             "role",
         ]
-        read_only_fields = ["id", "admin", "role"]
+        read_only_fields = ["id", "admin", "is_superuser", "is_staff", "role"]
 
     def get_role(self, obj):
         if obj.is_superuser:

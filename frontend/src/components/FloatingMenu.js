@@ -77,7 +77,7 @@ function FloatingMenu() {
                                         <span>👤</span> Account Settings
                                     </Link>
 
-                                    {(userInfo?.is_superuser || userInfo?.admin) && (
+                                    {(userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff) && (
                                 <Link to="/superadmin/" onClick={() => setOpen(false)}>
                                     <span>👑</span> SuperAdmin Dashboard
                                 </Link>
