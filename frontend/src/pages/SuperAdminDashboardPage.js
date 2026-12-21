@@ -5,7 +5,6 @@ import { Link, useHistory } from 'react-router-dom'
 import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings, BarChart3, Server, ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
 
-const API_BASE = process.env.REACT_APP_API_URL || ('https://' + 'singaiexpress.' + 'onrender.com')
 
 const MODULES = [
   { id: 'users', title: 'User Management', desc: 'Create, edit, block, delete users', icon: Users },
@@ -41,7 +40,7 @@ function SuperAdminDashboardPage() {
     if (!userInfo?.token) return
     setLoading(true)
     try {
-      const res = await axios.get(`${API_BASE}/account/superadmin/overview/`, authHeader)
+      const res = await axios.get(`/account/superadmin/overview/`, authHeader)
       setData(res.data)
     } catch (err) {
       setAlert({ type: 'error', title: 'Access Denied', message: err.response?.data?.detail || 'SuperAdmin access required.' })
@@ -61,7 +60,7 @@ function SuperAdminDashboardPage() {
 
   const runAction = async (payload, onSuccessReset = null) => {
     try {
-      const res = await axios.post(`${API_BASE}/account/superadmin/action/`, payload, authHeader)
+      const res = await axios.post(`/account/superadmin/action/`, payload, authHeader)
       setAlert({ type: 'success', title: 'Success', message: res.data.detail, id: Date.now() })
       if (onSuccessReset) onSuccessReset()
       loadData()
@@ -81,7 +80,7 @@ function SuperAdminDashboardPage() {
   const handleDeleteProduct = async (prodId, prodName) => {
     if (!window.confirm(`Delete "${prodName}" permanently?`)) return
     try {
-      await axios.delete(`${API_BASE}/api/product-delete/${prodId}/`, authHeader)
+      await axios.delete(`/api/product-delete/${prodId}/`, authHeader)
       setAlert({ type: 'success', title: 'Product Deleted', message: `${prodName} removed.`, id: Date.now() })
       loadData()
     } catch (err) {
@@ -91,7 +90,7 @@ function SuperAdminDashboardPage() {
 
   const handleOrderStatusChange = async (orderId, newStatus) => {
     try {
-      await axios.post(`${API_BASE}/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
+      await axios.post(`/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
       setAlert({ type: 'success', title: 'Order Updated', message: `Order #${orderId} -> ${newStatus.toUpperCase()}`, id: Date.now() })
       loadData()
     } catch (err) {
