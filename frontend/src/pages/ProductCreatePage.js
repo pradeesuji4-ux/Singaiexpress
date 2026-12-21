@@ -19,6 +19,7 @@ const ProductCreatePage = () => {
     const [price, setPrice] = useState("")
     const [stock, setStock] = useState("0")
     const [image, setImage] = useState(null)
+    const [imageUrl, setImageUrl] = useState('')
     const [businessType, setBusinessType] = useState("standard")
 
     // login reducer
@@ -185,7 +186,8 @@ const ProductCreatePage = () => {
                     <Form.Control
                         required
                         type="file"
-                        onChange={(e) => setImage(e.target.files[0])}
+                        onChange={(e) => setImage(e.target.files[0])} />
+                    <input type="url" className="form-control mt-2" placeholder="Or paste permanent Image URL (https://...)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
                     >
                     </Form.Control>
                 </Form.Group>

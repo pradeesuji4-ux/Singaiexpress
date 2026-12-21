@@ -39,6 +39,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "price",
             "stock",
             "image",
+            "image_url",
             "is_active",
             "stock_status",
             "is_in_stock",
@@ -53,6 +54,13 @@ class ProductSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not data.get("image") and instance.image_url:
+            data["image"] = instance.image_url
+        return data
 
     # Product name validation
     def validate_name(self, value):

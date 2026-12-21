@@ -75,6 +75,7 @@ function ProductDetailsPage({ history, match }) {
     const stock = Number(product?.stock || 0)
     const price = Number(product?.price || 0)
     const inStock = stock > 0
+    const pStoreCfg = STORE_CONFIGS[product?.business_type || 'standard'] || STORE_CONFIGS.standard
 
     
     const handleWishlistToggle = async () => {
@@ -178,6 +179,7 @@ const handleAddToCart = () => {
                 <div className="pd-info">
                     <div className="pd-brand-label">PRADEEPSTORE</div>
 
+                    <span className="badge bg-success-subtle text-success fw-bold mb-2">{pStoreCfg.name} · {pStoreCfg.deliveryEta}</span>
                     <h1 className="pd-title">{product.name}</h1>
 
 
