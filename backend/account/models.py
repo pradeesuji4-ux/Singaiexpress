@@ -454,3 +454,16 @@ class AuthTokenVersion(models.Model):
 
     def __str__(self):
         return f"{self.user_id}: v{self.version}"
+
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=OrderModel)
+def notify_admin_on_new_order(sender, instance, created, **kwargs):
+    if created:
+        try:
+            from account.order_notify import send_order_alert_emails
+            send_order_alert_emails(instance, instance.user.email if instance.user else "")
+        except Exception:
+            pass
