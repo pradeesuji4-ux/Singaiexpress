@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useHistory } from 'react-router-dom'
 import axios from 'axios'
+import { parseBackendAuthError, AuthAlertPopup } from '../utils/authAlert'
 import './ForgotPasswordPage.css'
 
 const ForgotPasswordPage = () => {
@@ -11,6 +12,7 @@ const ForgotPasswordPage = () => {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [popupAlert, setPopupAlert] = useState(null)
 
   const requestOtp = async (e) => {
     e.preventDefault()
@@ -77,6 +79,7 @@ const ForgotPasswordPage = () => {
 
   return (
     <div className="sv-reset-page">
+      <AuthAlertPopup alert={popupAlert} onClose={() => setPopupAlert(null)} />
       <div className="sv-reset-card">
         <div className="sv-reset-icon">🔐</div>
         <p className="sv-reset-eyebrow">ACCOUNT RECOVERY</p>
