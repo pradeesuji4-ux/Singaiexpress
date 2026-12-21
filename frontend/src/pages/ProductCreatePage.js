@@ -187,9 +187,8 @@ const ProductCreatePage = () => {
                         required
                         type="file"
                         onChange={(e) => setImage(e.target.files[0])} />
-                    <input type="url" className="form-control mt-2" placeholder="Or paste permanent Image URL (https://...)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)}
-                    >
-                    </Form.Control>
+                    />
+                    <input type="url" className="form-control mt-2" placeholder="Or paste permanent Image URL (https://...)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
                 </Form.Group>
 
                 <Button
