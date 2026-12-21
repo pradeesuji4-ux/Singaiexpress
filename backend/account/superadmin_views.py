@@ -6,8 +6,8 @@ from django.db.models import Sum
 from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from account.models import OrderModel, BillingAddress, OrderItem
-from product.models import Product
+from account.models import OrderModel, BillingAddress, OrderItem, StoreMembership
+from product.models import Product, Category
 
 
 class SuperAdminOverviewView(APIView):
@@ -60,7 +60,6 @@ class SuperAdminOverviewView(APIView):
         pending_amount = OrderModel.objects.filter(paid_status=False).exclude(status="cancelled").aggregate(s=Sum("total_price"))["s"] or Decimal("0.00")
         cancelled_refunds = OrderModel.objects.filter(status="cancelled").aggregate(s=Sum("total_price"))["s"] or Decimal("0.00")
 
-        # 7-Day Daily Sales Trend for Visual Bar Chart
         today = timezone.localdate()
         daily_sales = []
         for i in range(6, -1, -1):
@@ -73,9 +72,7 @@ class SuperAdminOverviewView(APIView):
                 "orders": day_orders.count(),
             })
 
-        status_breakdown = {}
-        for s_key in ["pending", "paid", "shipped", "delivered", "cancelled"]:
-            status_breakdown[s_key] = OrderModel.objects.filter(status=s_key).count()
+        status_breakdown = {k: OrderModel.objects.filter(status=k).count() for k in ["pending", "paid", "shipped", "delivered", "cancelled"]}
 
         users_data = []
         for u in User.objects.all().order_by("-date_joined")[:150]:
@@ -88,11 +85,24 @@ class SuperAdminOverviewView(APIView):
                 "email": u.email,
                 "phone": addr.phone_number if addr else "Not added",
                 "city": f"{addr.city}, {addr.state}" if addr else "—",
+                "is_active": u.is_active,
                 "is_superuser": u.is_superuser,
                 "is_staff": u.is_staff,
                 "orders_count": u_orders.count(),
                 "total_spent": float(spent),
                 "joined": u.date_joined.strftime("%Y-%m-%d"),
+            })
+
+        memberships = []
+        for m in StoreMembership.objects.select_related("user").all():
+            memberships.append({
+                "id": m.id,
+                "user_id": m.user.id,
+                "username": m.user.username,
+                "email": m.user.email,
+                "business_type": m.business_type,
+                "role": m.role,
+                "is_active": m.is_active,
             })
 
         products_data = []
@@ -134,11 +144,85 @@ class SuperAdminOverviewView(APIView):
                 "total_users": User.objects.count(),
                 "total_orders": OrderModel.objects.count(),
                 "total_products": Product.objects.count(),
+                "total_categories": Category.objects.count(),
             },
             "daily_sales": daily_sales,
             "status_breakdown": status_breakdown,
             "stores": store_stats,
             "users": users_data,
+            "memberships": memberships,
             "products": products_data,
             "orders": recent_orders,
         })
+
+
+class SuperAdminActionView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+        action = request.data.get("action")
+
+        if action == "create_user":
+            username = (request.data.get("username") or "").strip()
+            email = (request.data.get("email") or "").strip().lower()
+            password = request.data.get("password") or ""
+            is_staff = bool(request.data.get("is_staff", False))
+            if not username or not email or len(password) < 6:
+                return Response({"detail": "Provide username, valid email, and password (6+ chars)."}, status=400)
+            if User.objects.filter(email__iexact=email).exists():
+                return Response({"detail": "A user with this email already exists."}, status=400)
+            if User.objects.filter(username__iexact=username).exists():
+                return Response({"detail": "Username already taken."}, status=400)
+            u = User.objects.create_user(username=username, email=email, password=password, is_staff=is_staff)
+            return Response({"detail": f"Created user {u.username} ({u.email}) successfully."})
+
+        if action == "edit_user":
+            target = User.objects.filter(pk=request.data.get("user_id")).first()
+            if not target:
+                return Response({"detail": "User not found."}, status=404)
+            new_name = (request.data.get("username") or "").strip()
+            new_email = (request.data.get("email") or "").strip().lower()
+            if new_name:
+                target.username = new_name
+            if new_email:
+                target.email = new_email
+            target.save(update_fields=["username", "email"])
+            return Response({"detail": f"Updated user #{target.id} details."})
+
+        if action == "toggle_user_block":
+            target = User.objects.filter(pk=request.data.get("user_id")).first()
+            if not target or target.is_superuser:
+                return Response({"detail": "Cannot block SuperAdmin or invalid user."}, status=400)
+            target.is_active = not target.is_active
+            target.save(update_fields=["is_active"])
+            return Response({"detail": f"User {target.username} is now {'Active' if target.is_active else 'Blocked'}."})
+
+        if action == "delete_user":
+            target = User.objects.filter(pk=request.data.get("user_id")).first()
+            if not target or target.is_superuser:
+                return Response({"detail": "Cannot delete SuperAdmin."}, status=400)
+            name = target.username
+            target.delete()
+            return Response({"detail": f"User {name} deleted permanently."})
+
+        if action == "assign_role":
+            email = (request.data.get("email") or "").strip().lower()
+            b_type = request.data.get("business_type", "standard")
+            role = request.data.get("role", "staff")
+            target = User.objects.filter(email__iexact=email).first()
+            if not target:
+                return Response({"detail": "No user found with this email."}, status=404)
+            target.is_staff = True
+            target.save(update_fields=["is_staff"])
+            StoreMembership.objects.update_or_create(
+                user=target,
+                business_type=b_type,
+                defaults={"role": role, "is_active": True}
+            )
+            return Response({"detail": f"Assigned {role} in {b_type} to {target.username}."})
+
+        if action == "remove_role":
+            StoreMembership.objects.filter(pk=request.data.get("membership_id")).delete()
+            return Response({"detail": "Role removed."})
+
+        return Response({"detail": "Unknown action."}, status=400)
