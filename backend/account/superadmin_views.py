@@ -1,3 +1,5 @@
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 from decimal import Decimal
 from datetime import timedelta
 from django.utils import timezone
@@ -10,8 +12,13 @@ from account.models import OrderModel, BillingAddress, OrderItem, StoreMembershi
 from product.models import Product, Category
 
 
+class IsSuperOrStaff(permissions.BasePermission):
+    def has_permission(self, request, view):
+        u = request.user
+        return bool(u and u.is_authenticated and (u.is_superuser or u.is_staff))
+
 class SuperAdminOverviewView(APIView):
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsSuperOrStaff]
 
     def get(self, request):
         stores = ["standard", "daily_needs", "nightbite"]
@@ -162,8 +169,9 @@ class SuperAdminOverviewView(APIView):
         })
 
 
+@method_decorator(csrf_exempt, name='dispatch')
 class SuperAdminActionView(APIView):
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsSuperOrStaff]
 
     def post(self, request):
         action = request.data.get("action")
