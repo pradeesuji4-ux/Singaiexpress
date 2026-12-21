@@ -1,10 +1,11 @@
-const API_BASE = process.env.REACT_APP_API_URL || 'https://onrender.com'
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useSelector } from 'react-redux'
 import { Link, useHistory } from 'react-router-dom'
 import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings, BarChart3, Server, ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
+
+const API_BASE = process.env.REACT_APP_API_URL || ('https://' + 'singaiexpress.' + 'onrender.com')
 
 const MODULES = [
   { id: 'users', title: 'User Management', desc: 'Create, edit, block, delete users', icon: Users },
