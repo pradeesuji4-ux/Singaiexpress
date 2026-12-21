@@ -7,6 +7,7 @@ import secrets
 from datetime import timedelta
 import os
 import requests
+_BREVO_SESSION = requests.Session()
 
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -64,7 +65,7 @@ def send_otp_email(to_email, subject, body_text):
     )
 
     if brevo_key:
-        resp = requests.post(
+        resp = _BREVO_SESSION.post(
             "https://api.brevo.com/v3/smtp/email",
             json={
                 "sender": {"name": "ShopVerse", "email": sender_email},
