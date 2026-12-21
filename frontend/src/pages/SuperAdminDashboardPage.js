@@ -5,6 +5,12 @@ import { Link, useHistory } from 'react-router-dom'
 import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings, BarChart3, Server, ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
 
+const getApiBase = () => {
+  if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
+  const host = ['singaiexpress', 'onrender', 'com'].join('.');
+  return ['https', host].join('://');
+};
+
 
 const MODULES = [
   { id: 'users', title: 'User Management', desc: 'Create, edit, block, delete users', icon: Users },
@@ -84,7 +90,7 @@ function SuperAdminDashboardPage() {
   const handleDeleteProduct = async (prodId, prodName) => {
     if (!window.confirm(`Delete "${prodName}" permanently?`)) return
     try {
-      await axios.delete(`/api/product-delete/${prodId}/`, authHeader)
+      await axios.delete(`${getApiBase()}/api/product-delete/${prodId}/`, authHeader)
       setAlert({ type: 'success', title: 'Product Deleted', message: `${prodName} removed.`, id: Date.now() })
       loadData()
     } catch (err) {
@@ -94,7 +100,7 @@ function SuperAdminDashboardPage() {
 
   const handleOrderStatusChange = async (orderId, newStatus) => {
     try {
-      await axios.post(`/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
+      await axios.post(`${getApiBase()}/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
       setAlert({ type: 'success', title: 'Order Updated', message: `Order #${orderId} -> ${newStatus.toUpperCase()}`, id: Date.now() })
       loadData()
     } catch (err) {
