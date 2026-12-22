@@ -102,7 +102,8 @@ function ProductsListPage() {
     const token = userInfo?.token
     const cfg = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
     const catQ = selectedCategory ? `&category=${encodeURIComponent(selectedCategory)}` : ''
-    axios.get(`/api/products/?business_type=${encodeURIComponent(businessType)}${catQ}`, cfg)
+    const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`;
+    axios.get(`${apiBase}/api/products/?business_type=${encodeURIComponent(businessType)}${catQ}`, cfg)
       .then(res => setProducts(Array.isArray(res.data) ? res.data : (res.data?.results || [])))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false))
