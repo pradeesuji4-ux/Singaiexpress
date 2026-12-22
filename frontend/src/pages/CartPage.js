@@ -5,8 +5,7 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import { getAllAddress } from '../actions/userActions'
 import {
   ShoppingBag, ShoppingBasket, Utensils, Trash2, Zap,
-  MapPin, ShieldCheck, CheckCircle2, Bookmark, Flame, Clock,
-  Home, LayoutGrid, User, ShoppingCart, ArrowLeft
+  MapPin, ShieldCheck, CheckCircle2, Bookmark, Flame, Clock, ArrowLeft
 } from 'lucide-react'
 import { STORE_CONFIGS, getStoreStatus } from '../utils/storeTiming'
 import { getDeliveryAreas } from '../utils/deliveryAreas'
@@ -27,10 +26,10 @@ function CartPage() {
   const [alert, setAlert] = useState(null)
 
   const availableAreas = getDeliveryAreas()
-  const [selectedArea] = useState(() => {
+  const selectedArea = (() => {
     const saved = localStorage.getItem('sv_delivery_area')
     return (saved && availableAreas.includes(saved)) ? saved : availableAreas[0]
-  })
+  })()
 
   useEffect(() => {
     if (userInfo?.token) {
@@ -65,7 +64,6 @@ function CartPage() {
 
   const subtotal = visibleItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0)
   const totalQty = visibleItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
-  const allCartBadge = allCartItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
 
   const hasBoth1HrStores =
     visibleItems.some(i => i.business_type === 'daily_needs') &&
@@ -120,65 +118,59 @@ function CartPage() {
   ]
 
   return (
-    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 155, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 92, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* TOP FLIPKART-STYLE MY CART BAR */}
-      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 20 }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', padding: '11px 72px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+      {/* 1. CLEAN TOP HEADER (Safe right padding so FloatingMenu never overlaps) */}
+      <header style={{
+        background: '#ffffff',
+        borderBottom: '1px solid #e2e8f0',
+        position: 'sticky',
+        top: 0,
+        zIndex: 20,
+      }}>
+        <div style={{
+          maxWidth: 760,
+          margin: '0 auto',
+          padding: '13px 76px 13px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+        }}>
           <button
             type="button"
             onClick={() => history.push(`/home?business=${selectedStore}`)}
-            style={{ border: 'none', background: 'transparent', padding: 4, display: 'flex', cursor: 'pointer', color: '#0f172a' }}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              border: '1px solid #e2e8f0',
+              background: '#f8fafc',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              color: '#0f172a',
+              flexShrink: 0,
+            }}
+            aria-label="Back to store"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
           </button>
-          <h4 style={{ fontSize: 17.5, fontWeight: 800, margin: 0, color: '#0f172a' }}>
-            My Cart {totalQty > 0 ? `(${totalQty})` : ''}
-          </h4>
-        </div>
-
-        {/* Deliver to: Name, Pincode [HOME]  [Change] */}
-        <div style={{ background: '#ffffff', borderTop: '1px solid #f1f5f9', padding: '9px 14px' }}>
-          <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#0f172a' }}>
-                <MapPin size={14} color="#2874f0" style={{ flexShrink: 0 }} />
-                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Deliver to: <strong>{defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'}, 630502`}</strong>
-                </span>
-                <span style={{ fontSize: 9.5, fontWeight: 800, background: '#f1f5f9', color: '#475569', padding: '1.5px 6px', borderRadius: 4 }}>
-                  HOME
-                </span>
-              </div>
-              <div style={{ fontSize: 11, color: '#64748b', marginLeft: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {defaultAddr ? `${defaultAddr.house_no}, ${defaultAddr.city || selectedArea}` : `${selectedArea}, Kannamangalapatti`}
-              </div>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: '#0f172a', lineHeight: 1.2 }}>
+              My Cart {totalQty > 0 ? `(${totalQty})` : ''}
+            </h1>
+            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+              {storeCfg.name}
             </div>
-
-            <Link
-              to="/all-addresses/"
-              style={{
-                flexShrink: 0,
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#2874f0',
-                fontWeight: 800,
-                fontSize: 12,
-                padding: '5px 13px',
-                borderRadius: 6,
-                textDecoration: 'none',
-              }}
-            >
-              Change
-            </Link>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '10px 12px' }}>
-        {/* 3-STORE TABS */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
+      <main style={{ maxWidth: 760, margin: '0 auto', padding: '12px' }}>
+        {/* 2. STORE SELECTOR TABS (Aligned 3 Equal Columns) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 12 }}>
           {tabs.map(t => {
             const Icon = t.icon
             const count = allCartItems.filter(i => (i.business_type || 'standard') === t.id).reduce((s, i) => s + Number(i.qty || 0), 0)
@@ -192,56 +184,151 @@ function CartPage() {
                   background: active ? '#ffffff' : '#e2e8f0',
                   border: active ? `2px solid ${t.color}` : '1px solid #cbd5e1',
                   borderRadius: 12,
-                  padding: '8px',
+                  padding: '9px 10px',
                   textAlign: 'left',
                   cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-                  <Icon size={15} color={t.color} />
-                  <span style={{ background: count > 0 ? t.color : '#94a3b8', color: '#fff', fontSize: 10, fontWeight: 800, padding: '1px 6px', borderRadius: 999 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 4 }}>
+                  <Icon size={16} color={t.color} />
+                  <span style={{
+                    background: count > 0 ? t.color : '#94a3b8',
+                    color: '#ffffff',
+                    fontSize: 10,
+                    fontWeight: 800,
+                    padding: '1px 7px',
+                    borderRadius: 999,
+                  }}>
                     {count}
                   </span>
                 </div>
-                <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>{t.label}</div>
-                <div style={{ fontSize: 9.5, color: '#64748b', fontWeight: 600 }}>{t.sub}</div>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>{t.label}</div>
+                <div style={{ fontSize: 10, color: '#64748b', fontWeight: 600, marginTop: 1 }}>{t.sub}</div>
               </button>
             )
           })}
         </div>
 
-        {/* STORE-CUSTOMIZED BANNER (Basic Flipkart Strip Layout) */}
+        {/* 3. DELIVERY LOCATION CARD (Properly Aligned Left Details + Right Change Button) */}
+        <div style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: 12,
+          padding: '12px 14px',
+          marginBottom: 12,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
+            <div style={{
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              background: '#eff6ff',
+              color: '#2874f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              marginTop: 1,
+            }}>
+              <MapPin size={17} />
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
+                <span style={{ fontSize: 13, color: '#0f172a', fontWeight: 600 }}>
+                  Deliver to: <strong>{defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'}, 630502`}</strong>
+                </span>
+                <span style={{
+                  fontSize: 9.5,
+                  fontWeight: 800,
+                  background: '#f1f5f9',
+                  color: '#475569',
+                  padding: '2px 6px',
+                  borderRadius: 4,
+                  letterSpacing: '0.03em',
+                }}>
+                  HOME
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {defaultAddr
+                  ? `${defaultAddr.house_no}${defaultAddr.landmark ? `, ${defaultAddr.landmark}` : ''}, ${defaultAddr.city || selectedArea}`
+                  : `${selectedArea}, Singampunari`}
+              </div>
+            </div>
+          </div>
+
+          <Link
+            to="/all-addresses/"
+            style={{
+              flexShrink: 0,
+              border: '1px solid #cbd5e1',
+              background: '#ffffff',
+              color: '#2874f0',
+              fontWeight: 800,
+              fontSize: 12,
+              padding: '6px 14px',
+              borderRadius: 8,
+              textDecoration: 'none',
+            }}
+          >
+            Change
+          </Link>
+        </div>
+
+        {/* 4. STORE DELIVERY STRIP / 1-HR COMBO TOGGLE */}
         {selectedStore === 'standard' ? (
           <div style={{
             background: '#ffffff',
             border: '1px solid #e2e8f0',
-            borderRadius: 10,
-            padding: '9px 12px',
-            marginBottom: 10,
+            borderRadius: 12,
+            padding: '10px 14px',
+            marginBottom: 12,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: 12,
+            gap: 10,
           }}>
-            <span style={{ color: '#0f172a' }}><strong>ShopVerse 24/7</strong> · Add more items for 2-Day Express</span>
-            <Link to="/home?business=standard" style={{ border: '1px solid #cbd5e1', padding: '3px 10px', borderRadius: 6, fontWeight: 800, color: '#2874f0', textDecoration: 'none', fontSize: 11.5 }}>
-              Add
+            <span style={{ fontSize: 12, color: '#0f172a' }}>
+              <strong>ShopVerse 24/7</strong> · Assured 2-Day Doorstep Delivery
+            </span>
+            <Link
+              to="/home?business=standard"
+              style={{
+                flexShrink: 0,
+                border: '1px solid #cbd5e1',
+                padding: '4px 12px',
+                borderRadius: 7,
+                fontWeight: 800,
+                color: '#2874f0',
+                textDecoration: 'none',
+                fontSize: 11.5,
+              }}
+            >
+              + Add
             </Link>
           </div>
         ) : (
           <div style={{
             background: selectedStore === 'daily_needs' ? '#ecfdf5' : '#fff1f2',
             border: selectedStore === 'daily_needs' ? '1px solid #a7f3d0' : '1px solid #fecdd3',
-            borderRadius: 10,
-            padding: '9px 12px',
-            marginBottom: 10,
+            borderRadius: 12,
+            padding: '10px 14px',
+            marginBottom: 12,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 8,
+            gap: 10,
           }}>
-            <div style={{ fontSize: 11.5, color: selectedStore === 'daily_needs' ? '#065f46' : '#881337' }}>
-              <strong>{selectedStore === 'daily_needs' ? '⚡ 60-Min Express Grocery' : '🔥 45-Min Hot Kitchen'}</strong> ·{' '}
+            <div style={{ fontSize: 12, color: selectedStore === 'daily_needs' ? '#065f46' : '#881337' }}>
+              <strong>{selectedStore === 'daily_needs' ? '⚡ 60-Min Express' : '🔥 45-Min Hot Kitchen'}</strong> ·{' '}
               {sameAddressCombo ? 'Same Address: Daily Needs + NightBite Combined' : 'Single Store Order'}
             </div>
             <button
@@ -250,9 +337,9 @@ function CartPage() {
               style={{
                 flexShrink: 0,
                 border: 'none',
-                borderRadius: 6,
-                padding: '4px 9px',
-                fontSize: 10.5,
+                borderRadius: 7,
+                padding: '5px 10px',
+                fontSize: 11,
                 fontWeight: 800,
                 background: sameAddressCombo ? '#059669' : '#e11d48',
                 color: '#ffffff',
@@ -264,17 +351,29 @@ function CartPage() {
           </div>
         )}
 
-        {/* CART ITEM CARDS */}
+        {/* 5. CART ITEM CARDS (Clean Straight Alignment) */}
         {visibleItems.length === 0 ? (
-          <div className="bg-white rounded-4 border p-5 text-center shadow-sm">
-            <h5 className="fw-bold mb-1">Your {storeCfg.name} cart is empty</h5>
-            <p className="text-muted small mb-3">Browse items with {storeCfg.deliveryEta}.</p>
-            <Link to={`/home?business=${selectedStore}`} className="btn btn-primary fw-bold px-4 rounded-pill">
+          <div style={{ background: '#ffffff', borderRadius: 14, border: '1px solid #e2e8f0', padding: '40px 20px', textAlign: 'center' }}>
+            <h5 style={{ fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>Your {storeCfg.name} cart is empty</h5>
+            <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>Browse items with {storeCfg.deliveryEta}.</p>
+            <Link
+              to={`/home?business=${selectedStore}`}
+              style={{
+                display: 'inline-block',
+                background: '#2874f0',
+                color: '#ffffff',
+                fontWeight: 800,
+                fontSize: 13,
+                padding: '10px 24px',
+                borderRadius: 999,
+                textDecoration: 'none',
+              }}
+            >
               Shop {storeCfg.shortName}
             </Link>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {visibleItems.map(item => {
               const bt = item.business_type || 'standard'
               const itemStore = STORE_CONFIGS[bt] || STORE_CONFIGS.standard
@@ -289,9 +388,10 @@ function CartPage() {
                     boxShadow: '0 2px 8px rgba(15,23,42,0.04)',
                   }}
                 >
-                  <div style={{ padding: '12px', display: 'flex', gap: 12 }}>
-                    <div style={{ width: 84, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                      <div style={{ width: 84, height: 84, borderRadius: 10, overflow: 'hidden', border: '1px solid #f1f5f9' }}>
+                  <div style={{ padding: '14px', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                    {/* Left Column: Square Image + Matching Width Qty Selector */}
+                    <div style={{ width: 84, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ width: 84, height: 84, borderRadius: 10, overflow: 'hidden', border: '1px solid #e2e8f0', background: '#f8fafc' }}>
                         <ProductArtwork product={item} />
                       </div>
                       <select
@@ -305,13 +405,15 @@ function CartPage() {
                           business_type: bt,
                         }, Number(e.target.value)))}
                         style={{
-                          width: '100%',
-                          padding: '4px 6px',
+                          width: 84,
+                          padding: '5px 6px',
                           borderRadius: 6,
                           border: '1px solid #cbd5e1',
                           fontSize: 12,
                           fontWeight: 800,
+                          color: '#0f172a',
                           background: '#f8fafc',
+                          textAlign: 'center',
                         }}
                       >
                         {[...Array(Math.min(Number(item.stock || 10), 10)).keys()].map(x => (
@@ -320,53 +422,55 @@ function CartPage() {
                       </select>
                     </div>
 
+                    {/* Right Column: Title, Badge, Price & Delivery */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <Link
                         to={`/product/${item.product}/`}
                         style={{
                           display: 'block',
-                          fontSize: 14.5,
+                          fontSize: 15,
                           fontWeight: 700,
                           color: '#0f172a',
                           textDecoration: 'none',
-                          marginBottom: 3,
+                          lineHeight: 1.3,
+                          marginBottom: 6,
                         }}
                       >
                         {item.name}
                       </Link>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                         {bt === 'standard' ? (
-                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#2874f0', background: '#eff6ff', padding: '1.5px 6px', borderRadius: 4 }}>
-                            <CheckCircle2 size={10} className="me-1" />Assured
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#2874f0', background: '#eff6ff', padding: '2px 7px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <CheckCircle2 size={11} /> Assured
                           </span>
                         ) : bt === 'daily_needs' ? (
-                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '1.5px 6px', borderRadius: 4 }}>
-                            <Zap size={10} className="me-1" />Fresh 60m
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '2px 7px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <Zap size={11} /> Fresh 60m
                           </span>
                         ) : (
-                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#e11d48', background: '#fff1f2', padding: '1.5px 6px', borderRadius: 4 }}>
-                            <Flame size={10} className="me-1" />Hot Kitchen
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#e11d48', background: '#fff1f2', padding: '2px 7px', borderRadius: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <Flame size={11} /> Hot Kitchen
                           </span>
                         )}
-                        <span style={{ fontSize: 11, color: '#64748b' }}>₹{Number(item.price).toFixed(0)} / unit</span>
+                        <span style={{ fontSize: 11.5, color: '#64748b' }}>₹{Number(item.price).toFixed(0)} each</span>
                       </div>
 
-                      <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 4 }}>
+                      <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 5 }}>
                         ₹{(Number(item.price) * Number(item.qty)).toLocaleString('en-IN')}
                       </div>
 
-                      <div style={{ fontSize: 11.5, color: '#0f172a', fontWeight: 600 }}>
-                        <Clock size={12} className="me-1 text-success" />
-                        {itemStore.deliveryEta} · {defaultAddr?.city || selectedArea}
+                      <div style={{ fontSize: 12, color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <Clock size={13} />
+                        <span>{itemStore.deliveryEta} · {defaultAddr?.city || selectedArea}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Save for later | Remove | Buy this now */}
+                  {/* Bottom 3-Column Action Strip: Save for later | Remove | Buy this now */}
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: '1fr 1fr 1fr',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
                     borderTop: '1px solid #e2e8f0',
                     background: '#fafafa',
                   }}>
@@ -377,14 +481,14 @@ function CartPage() {
                         border: 'none',
                         borderRight: '1px solid #e2e8f0',
                         background: 'transparent',
-                        padding: '10px 4px',
-                        fontSize: 11.5,
+                        padding: '11px 4px',
+                        fontSize: 12,
                         fontWeight: 700,
                         color: '#475569',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 4,
+                        gap: 5,
                         cursor: 'pointer',
                       }}
                     >
@@ -398,14 +502,14 @@ function CartPage() {
                         border: 'none',
                         borderRight: '1px solid #e2e8f0',
                         background: 'transparent',
-                        padding: '10px 4px',
-                        fontSize: 11.5,
+                        padding: '11px 4px',
+                        fontSize: 12,
                         fontWeight: 700,
                         color: '#475569',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 4,
+                        gap: 5,
                         cursor: 'pointer',
                       }}
                     >
@@ -418,14 +522,14 @@ function CartPage() {
                       style={{
                         border: 'none',
                         background: 'transparent',
-                        padding: '10px 4px',
-                        fontSize: 11.5,
+                        padding: '11px 4px',
+                        fontSize: 12,
                         fontWeight: 800,
                         color: '#2874f0',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 4,
+                        gap: 5,
                         cursor: 'pointer',
                       }}
                     >
@@ -440,12 +544,29 @@ function CartPage() {
 
         {/* SAVED FOR LATER */}
         {savedItems.length > 0 && (
-          <div className="mt-3 bg-white rounded-3 border p-3">
-            <div className="fw-bold small text-muted mb-2">SAVED FOR LATER ({savedItems.length})</div>
+          <div style={{ marginTop: 14, background: '#ffffff', borderRadius: 12, border: '1px solid #e2e8f0', padding: '12px 14px' }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#64748b', marginBottom: 8 }}>
+              SAVED FOR LATER ({savedItems.length})
+            </div>
             {savedItems.map(it => (
-              <div key={it.product} className="d-flex align-items-center justify-content-between py-2 border-top">
-                <span className="fw-bold small text-dark">{it.name} · ₹{Number(it.price).toFixed(0)}</span>
-                <button type="button" onClick={() => toggleSaveForLater(it.product)} className="btn btn-sm btn-outline-primary fw-bold">
+              <div key={it.product} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #f1f5f9' }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                  {it.name} · ₹{Number(it.price).toFixed(0)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleSaveForLater(it.product)}
+                  style={{
+                    border: '1px solid #2874f0',
+                    background: '#ffffff',
+                    color: '#2874f0',
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                  }}
+                >
                   Move to Cart
                 </button>
               </div>
@@ -453,32 +574,33 @@ function CartPage() {
           </div>
         )}
 
-        <div style={{ padding: '12px', textAlign: 'center', fontSize: 11.5, color: '#64748b' }}>
+        <div style={{ padding: '14px', textAlign: 'center', fontSize: 11.5, color: '#64748b' }}>
           <ShieldCheck size={15} className="me-1 text-success" />
           Safe and Secure Payments · 100% Authentic Products
         </div>
-      </div>
+      </main>
 
-      {/* FLIPKART-STYLE STICKY PLACE ORDER + 4-TAB BOTTOM BAR */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        background: '#ffffff',
-        borderTop: '1px solid #cbd5e1',
-        zIndex: 30,
-        boxShadow: '0 -6px 20px rgba(15,23,42,0.08)',
-      }}>
-        {visibleItems.length > 0 && (
-          <div style={{ maxWidth: 760, margin: '0 auto', padding: '9px 14px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* CLEAN STICKY BOTTOM PLACE ORDER BAR ONLY (No Extra Bottom Tabs) */}
+      {visibleItems.length > 0 && (
+        <div style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          background: '#ffffff',
+          borderTop: '1px solid #cbd5e1',
+          padding: '10px 16px',
+          zIndex: 30,
+          boxShadow: '0 -4px 16px rgba(15,23,42,0.08)',
+        }}>
+          <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <div style={{ fontSize: 19, fontWeight: 900, color: '#0f172a', lineHeight: 1.1 }}>
+              <div style={{ fontSize: 19, fontWeight: 900, color: '#0f172a', lineHeight: 1.15 }}>
                 ₹{subtotal.toLocaleString('en-IN')}
               </div>
-              <small style={{ fontSize: 11, color: '#2874f0', fontWeight: 700 }}>
+              <div style={{ fontSize: 11, color: '#2874f0', fontWeight: 700 }}>
                 {totalQty} {totalQty === 1 ? 'item' : 'items'} · {(isExpress1HrStore && sameAddressCombo && hasBoth1HrStores) ? '1-Hr Express Combo' : storeCfg.shortName}
-              </small>
+              </div>
             </div>
 
             <button
@@ -489,45 +611,18 @@ function CartPage() {
                 color: '#0f172a',
                 border: 'none',
                 borderRadius: 9,
-                padding: '10px 26px',
-                fontSize: 14.5,
+                padding: '11px 28px',
+                fontSize: 15,
                 fontWeight: 900,
                 cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(255, 194, 0, 0.4)',
+                boxShadow: '0 4px 12px rgba(255, 194, 0, 0.35)',
               }}
             >
               Place Order
             </button>
           </div>
-        )}
-
-        {/* 4-Tab Flipkart Bottom Nav: Home | Stores | Account | Cart */}
-        <div style={{ maxWidth: 760, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: '6px 0' }}>
-          <Link to={`/home?business=${selectedStore}`} style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
-            <Home size={18} />
-            <span>Home</span>
-          </Link>
-          <Link to="/home?business=daily_needs" style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
-            <LayoutGrid size={18} />
-            <span>3 Stores</span>
-          </Link>
-          <Link to="/account" style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
-            <User size={18} />
-            <span>Account</span>
-          </Link>
-          <div style={{ color: '#2874f0', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 800, position: 'relative' }}>
-            <div style={{ position: 'relative' }}>
-              <ShoppingCart size={18} />
-              {allCartBadge > 0 && (
-                <span style={{ position: 'absolute', top: -5, right: -9, background: '#e11d48', color: '#fff', fontSize: 9, fontWeight: 900, padding: '0 4px', borderRadius: 999 }}>
-                  {allCartBadge}
-                </span>
-              )}
-            </div>
-            <span>Cart</span>
-          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
