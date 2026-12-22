@@ -46,7 +46,7 @@ const AppLayout = () => {
     <>
       {!isAuthPage && <FloatingMenu />}
 
-      <div className={isAuthPage ? 'login-fullscreen' : 'container mt-4'}>
+      <div className={isAuthPage ? 'login-fullscreen' : 'w-100 m-0 p-0'}>
         <Switch>
           <Route path="/" component={Login} exact />
           <ProtectedRoute path="/stores/" component={StoreSelectionPage} exact />
