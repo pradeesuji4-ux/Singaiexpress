@@ -83,6 +83,12 @@ const AppLayout = () => {
 const App = () => {
   return (
     <Router>
+      <div className="sv-sky-stage" aria-hidden="true">
+        <div className="sv-cloud sv-c1" />
+        <div className="sv-cloud sv-c2" />
+        <div className="sv-cloud sv-c3" />
+        <div className="sv-cloud sv-c4" />
+      </div>
       <AppLayout />
     </Router>
   )
