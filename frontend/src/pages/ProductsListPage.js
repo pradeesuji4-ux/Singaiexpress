@@ -313,54 +313,114 @@ function ProductsListPage() {
         </div>
       </header>
 
-      {/* DEDICATED FULL-SCREEN STORE CLOSED & TOMORROW OPENING NEWS PAGE */}
+      {/* DEDICATED FULL-SCREEN ANIMATED STORE CLOSED & TOMORROW OPENING NEWS PAGE */}
       {!liveStatus.isOpen ? (
-        <div style={{ maxWidth: 680, margin: '20px auto', padding: '0 14px' }}>
+        <div style={{ maxWidth: 680, margin: '18px auto 28px', padding: '0 14px' }}>
+          <style>{`
+            @keyframes floatMoonSun {
+              0%, 100% { transform: translateY(0px) rotate(0deg); }
+              50% { transform: translateY(-6px) rotate(6deg); }
+            }
+            @keyframes sunRayPulse {
+              0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
+              50% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+            }
+            @keyframes signSwing {
+              0%, 100% { transform: rotate(-2deg); }
+              50% { transform: rotate(2deg); }
+            }
+            @keyframes tickerSlide {
+              0% { opacity: 0.75; transform: translateX(0px); }
+              50% { opacity: 1; transform: translateX(4px); }
+              100% { opacity: 0.75; transform: translateX(0px); }
+            }
+          `}</style>
+
           <div style={{
             background: theme.heroGrad,
-            borderRadius: 24,
-            padding: '28px 20px',
+            borderRadius: 26,
+            padding: '26px 18px 24px',
             color: '#ffffff',
             textAlign: 'center',
-            boxShadow: '0 20px 44px rgba(15, 23, 42, 0.25)',
+            boxShadow: '0 22px 48px rgba(15, 23, 42, 0.28)',
             position: 'relative',
             overflow: 'hidden',
+            border: '1px solid rgba(255, 255, 255, 0.16)',
           }}>
+            {/* Glowing Ambient Orbs */}
+            <div style={{ position: 'absolute', top: -30, left: -30, width: 160, height: 160, borderRadius: '50%', background: 'radial-gradient(circle, rgba(250,204,21,0.22), transparent 70%)', filter: 'blur(20px)', pointerEvents: 'none' }} />
+            <div style={{ position: 'absolute', bottom: -30, right: -30, width: 180, height: 180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(56,189,248,0.22), transparent 70%)', filter: 'blur(20px)', pointerEvents: 'none' }} />
+
+            {/* ANIMATED NIGHT-TO-MORNING OPENING VISUAL */}
             <div style={{
-              width: 64,
-              height: 64,
-              borderRadius: 20,
-              background: 'rgba(255, 255, 255, 0.14)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.25)',
-              display: 'inline-flex',
+              display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              gap: 14,
               marginBottom: 14,
             }}>
-              <Moon size={30} color="#fde047" />
+              {/* Sleeping Moon */}
+              <div style={{
+                width: 46,
+                height: 46,
+                borderRadius: 15,
+                background: 'rgba(15, 23, 42, 0.45)',
+                border: '1px solid rgba(255,255,255,0.18)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                animation: 'floatMoonSun 3.2s ease-in-out infinite',
+              }}>
+                <span style={{ fontSize: 22 }}>🌙</span>
+              </div>
+
+              {/* Animated Arrow */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, animation: 'tickerSlide 1.8s ease-in-out infinite' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgba(255,255,255,0.4)' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'rgba(255,255,255,0.7)' }} />
+                <ArrowRight size={16} color="#fde047" />
+              </div>
+
+              {/* Rising Sun (Tomorrow Opening) */}
+              <div style={{
+                width: 56,
+                height: 56,
+                borderRadius: 18,
+                background: 'linear-gradient(135deg, rgba(250,204,21,0.28), rgba(249,115,22,0.28))',
+                border: '1.5px solid rgba(253, 224, 71, 0.55)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                animation: 'sunRayPulse 2.4s infinite',
+              }}>
+                <span style={{ fontSize: 28 }}>{bType === 'nightbite' ? '🔥' : '☀️'}</span>
+              </div>
             </div>
 
+            {/* Swinging Hanging Sign Board */}
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              background: 'rgba(239, 68, 68, 0.25)',
-              border: '1px solid rgba(252, 165, 165, 0.45)',
+              background: 'rgba(239, 68, 68, 0.28)',
+              border: '1px solid rgba(252, 165, 165, 0.5)',
               color: '#fecaca',
               fontSize: 11,
-              fontWeight: 800,
-              padding: '4px 12px',
+              fontWeight: 900,
+              padding: '4.5px 13px',
               borderRadius: 999,
               marginBottom: 10,
+              animation: 'signSwing 3s ease-in-out infinite',
+              transformOrigin: 'top center',
             }}>
-              🔒 STORE CURRENTLY CLOSED
+              🔒 CLOSED NOW · SEE YOU TOMORROW!
             </div>
 
-            <h2 style={{ fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 900, margin: '0 0 6px' }}>
-              {theme.title} is Closed Right Now
+            <h2 style={{ fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 900, margin: '0 0 6px', letterSpacing: '-0.02em' }}>
+              {theme.title}
             </h2>
 
+            {/* Next Opening Highlight Pill */}
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -369,34 +429,75 @@ function ProductsListPage() {
               color: theme.accentDark,
               fontSize: 13.5,
               fontWeight: 900,
-              padding: '8px 16px',
-              borderRadius: 12,
-              marginTop: 8,
+              padding: '9px 18px',
+              borderRadius: 13,
+              marginTop: 6,
               marginBottom: 18,
-              boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
+              boxShadow: '0 10px 24px rgba(0,0,0,0.22)',
             }}>
               <CalendarClock size={17} />
               <span>{liveStatus.nextOpenLabel}</span>
             </div>
 
-            {/* STORE NEWS & TOMORROW UPDATES CARD */}
+            {/* DETAILED STORE NEWS & BULLET UPDATES BOARD */}
             <div style={{
-              background: 'rgba(15, 23, 42, 0.45)',
-              backdropFilter: 'blur(10px)',
+              background: 'rgba(15, 23, 42, 0.5)',
+              backdropFilter: 'blur(12px)',
               border: '1px solid rgba(255, 255, 255, 0.16)',
-              borderRadius: 16,
-              padding: '15px 16px',
+              borderRadius: 18,
+              padding: '16px',
               textAlign: 'left',
               marginBottom: 18,
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 800, color: '#fde047', marginBottom: 6 }}>
-                <Newspaper size={14} /> STORE NEWS & UPDATES · SINGAMPUNARI
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 900, color: '#fde047' }}>
+                  <Newspaper size={14} /> STORE BULLETIN & NEWS
+                </span>
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8' }}>Singampunari</span>
               </div>
-              <p style={{ fontSize: 13, lineHeight: 1.55, color: '#f1f5f9', margin: 0 }}>
+
+              <p style={{ fontSize: 13, lineHeight: 1.55, color: '#f8fafc', fontWeight: 600, margin: '0 0 12px' }}>
                 {liveStatus.config.closedNews}
               </p>
-              <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: 11, color: '#cbd5e1' }}>
-                Regular Store Hours: <strong>{liveStatus.config.hoursText}</strong> · Delivery Zone: <strong>{selectedArea}</strong>
+
+              {/* Store-Specific Tomorrow Highlights */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 11.5, color: '#e2e8f0' }}>
+                {bType === 'daily_needs' ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>🥛</span>
+                      <span>Fresh morning milk, country eggs & bakery items restocked before opening.</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>🥬</span>
+                      <span>Farm-fresh vegetables & fruits delivered within 60 mins in {selectedArea}.</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>💳</span>
+                      <span>Easy Cash on Delivery (COD) & UPI available as soon as we open.</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>🍔</span>
+                      <span>Hot grilled burgers, club sandwiches & loaded fries cooked fresh to order.</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>🍹</span>
+                      <span>Chilled mint mojitos & thick chocolate shakes delivered hot/cold in 45–60 mins.</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <span>🛵</span>
+                      <span>Fast evening doorstep delivery across {selectedArea} & nearby villages.</span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div style={{ marginTop: 12, paddingTop: 9, borderTop: '1px solid rgba(255,255,255,0.12)', fontSize: 11, color: '#cbd5e1', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <span>Hours: <strong>{liveStatus.config.hoursText}</strong></span>
+                <span>Area: <strong>{selectedArea}</strong></span>
               </div>
             </div>
 
@@ -406,9 +507,9 @@ function ProductsListPage() {
               onClick={() => history.push('/home?business=standard')}
               style={{
                 width: '100%',
-                padding: '13px 18px',
+                padding: '13.5px 18px',
                 borderRadius: 14,
-                border: 'none',
+                border: '1px solid rgba(255,255,255,0.25)',
                 background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
                 color: '#ffffff',
                 fontSize: 14,
@@ -418,11 +519,11 @@ function ProductsListPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                boxShadow: '0 10px 24px rgba(79, 70, 229, 0.45)',
+                boxShadow: '0 10px 26px rgba(79, 70, 229, 0.48)',
               }}
             >
               <ShoppingBag size={17} />
-              <span>Shop 24/7 at ShopVerse Marketplace →</span>
+              <span>Browse 24/7 ShopVerse Marketplace →</span>
             </button>
           </div>
         </div>
