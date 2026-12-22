@@ -69,14 +69,7 @@ function FloatingMenu() {
                         </div>
 
                         <div className="floating-menu-links">
-                            <Link to="/stores/" className={isActive('/stores') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                                <span className="sv-fm-ico" style={{ background: storeTheme.soft, color: storeTheme.accent }}><Store size={17} /></span>
-                                <div className="flex-fill">
-                                    <span className="d-block">Switch Store</span>
-                                    <small className="text-muted d-block" style={{ fontSize: 11 }}>ShopVerse · SingaiExpress · NightBite</small>
-                                </div>
-                                <ChevronRight size={15} className="text-muted" />
-                            </Link>
+                            
 
                             {userInfo ? (
                                 <>
