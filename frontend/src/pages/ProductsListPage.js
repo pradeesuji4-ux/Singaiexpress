@@ -3,76 +3,44 @@ import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, Link, useHistory } from 'react-router-dom'
 import { addToCart } from '../actions/cartActions'
-import { getWishlist } from '../actions/wishlistActions'
 import {
-  Search, Clock, Zap, Flame, Sparkles, Heart, ShieldCheck, Truck,
-  RotateCcw, CreditCard, SlidersHorizontal, CheckCircle2, MapPin,
-  ShoppingBag, ShoppingBasket, Utensils, PhoneCall, Tag
+  Search, Clock, Zap, Flame, Sparkles, ShieldCheck, Truck,
+  CreditCard, SlidersHorizontal, CheckCircle2, MapPin,
+  ShoppingBag, ShoppingBasket, Utensils, Plus
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
+import { canManageProducts } from '../utils/permissions'
 import './ProductsListPage.css'
-
-const SINGAMPUNARI_ZONES = 'Singampunari · A. Kalappur · Kannamangalapatti · S.S. Kottai'
 
 const STORE_THEMES = {
   standard: {
     title: 'ShopVerse Marketplace',
-    tagline: 'Electronics, Fashion, Home & Rentals · Singampunari',
-    bannerTitle: 'Singampunari Mega Shopping',
-    bannerSub: 'Verified quality electronics, fashion & rentals in 2 days.',
-    bannerTag: '24/7 MEGA STORE',
-    bg: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)',
+    tagline: 'Electronics, Fashion, Home & Rentals · 2-Day Delivery',
+    bg: 'linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%)',
     accent: '#4f46e5',
-    pillBg: '#4f46e5',
-    ph: 'Search mobiles, fashion, appliances...',
+    ph: 'Search electronics, fashion, appliances...',
     Icon: Clock,
-    quickTags: ['Electronics', 'Fashion', 'Home', 'Watches', 'Shoes'],
-    perks: [
-      { icon: Truck, label: '2-Day Delivery' },
-      { icon: ShieldCheck, label: 'Genuine Quality' },
-      { icon: RotateCcw, label: 'Easy Replace' },
-      { icon: CreditCard, label: 'UPI / COD' },
-    ],
+    trust: '🚚 2-Day Delivery  ·  🛡️ 100% Genuine  ·  💳 UPI / COD',
   },
   daily_needs: {
     title: 'SingaiExpress Daily Needs',
-    tagline: 'Farm Fresh Milk, Eggs, Vegetables & Groceries in 1 Hr',
-    bannerTitle: '60-Min Fresh Home Delivery',
-    bannerSub: 'Morning farm milk, eggs & fresh groceries across Singampunari.',
-    bannerTag: '1-HR EXPRESS',
-    bg: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #10b981 100%)',
+    tagline: 'Fresh Milk, Eggs, Vegetables & Groceries in 60 Mins',
+    bg: 'linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%)',
     accent: '#059669',
-    pillBg: '#059669',
     ph: 'Search milk, eggs, bread, vegetables...',
     Icon: Zap,
-    quickTags: ['Milk', 'Eggs', 'Bread', 'Vegetables', 'Fruits', 'Groceries'],
-    perks: [
-      { icon: Zap, label: '60-Min Delivery' },
-      { icon: CheckCircle2, label: 'Farm Fresh' },
-      { icon: ShieldCheck, label: 'Hygienic Pack' },
-      { icon: CreditCard, label: 'Pay on Delivery' },
-    ],
+    trust: '⚡ 60-Min Express  ·  🥬 Farm Fresh Stock  ·  💳 Pay on Delivery',
   },
   nightbite: {
     title: 'NightBite Cravings',
     tagline: 'Hot Burgers, Chilled Mojitos, Sandwiches & Shakes',
-    bannerTitle: 'Freshly Cooked in Singampunari',
-    bannerSub: 'Prepared hot only after you order — delivered in 45–60 mins.',
-    bannerTag: 'CLOUD KITCHEN',
-    bg: 'linear-gradient(135deg, #881337 0%, #be123c 50%, #f97316 100%)',
+    bg: 'linear-gradient(135deg, #881337 0%, #be123c 55%, #f97316 100%)',
     accent: '#e11d48',
-    pillBg: '#e11d48',
-    ph: 'Search burgers, mojitos, sandwiches...',
+    ph: 'Search burgers, mojitos, sandwiches, pizza...',
     Icon: Flame,
-    quickTags: ['Burger', 'Mojito', 'Sandwich', 'Pizza', 'Fries', 'Shake'],
-    perks: [
-      { icon: Flame, label: 'Cooked Fresh' },
-      { icon: Zap, label: 'Hot 1-Hr Delivery' },
-      { icon: ShieldCheck, label: 'Hygienic Kitchen' },
-      { icon: CreditCard, label: 'UPI / COD' },
-    ],
+    trust: '🔥 Cooked Fresh to Order  ·  ⚡ Hot 45–60 Min Delivery  ·  💳 UPI / COD',
   },
 }
 
@@ -85,16 +53,14 @@ function ProductsListPage() {
   const StatusIcon = theme.Icon
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
-  const reduxWish = useSelector(state => state.wishlistReducer?.products || [])
+  const isManager = canManageProducts(userInfo)
 
-  const [wishIds, setWishIds] = useState([])
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [catSlug, setCatSlug] = useState('')
   const [q, setQ] = useState('')
   const [sortBy, setSortBy] = useState('featured')
-  const [priceCap, setPriceCap] = useState('all')
   const [onlyInStock, setOnlyInStock] = useState(false)
   const [addedId, setAddedId] = useState(null)
   const [alert, setAlert] = useState(null)
@@ -103,14 +69,11 @@ function ProductsListPage() {
   const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
 
-  useEffect(() => { setWishIds(reduxWish.map(w => String(w.id))) }, [reduxWish])
-  useEffect(() => { if (getTok()) dispatch(getWishlist()) }, [dispatch, userInfo?.token])
   useEffect(() => {
     localStorage.setItem('sv_active_store', bType)
     setCatSlug('')
     setQ('')
     setSortBy('featured')
-    setPriceCap('all')
   }, [bType])
 
   useEffect(() => {
@@ -134,31 +97,8 @@ function ProductsListPage() {
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
-  if (priceCap === 'under_199') list = list.filter(p => Number(p.price) <= 199)
-  if (priceCap === 'under_499') list = list.filter(p => Number(p.price) <= 499)
-  if (priceCap === 'under_999') list = list.filter(p => Number(p.price) <= 999)
   if (sortBy === 'price_asc') list = [...list].sort((a, b) => Number(a.price) - Number(b.price))
   if (sortBy === 'price_desc') list = [...list].sort((a, b) => Number(b.price) - Number(a.price))
-
-  const toggleWish = async (e, p) => {
-    e.preventDefault(); e.stopPropagation()
-    const tok = getTok()
-    if (!tok) return
-    const headers = { Authorization: `Bearer ${tok}` }
-    const idStr = String(p.id)
-    const has = wishIds.includes(idStr)
-    try {
-      if (has) {
-        setWishIds(prev => prev.filter(x => x !== idStr))
-        await axios.delete(`${apiBase}/api/wishlist/${p.id}/`, { headers })
-        await dispatch(getWishlist())
-      } else {
-        setWishIds(prev => [...prev, idStr])
-        await axios.post(`${apiBase}/api/wishlist/`, { product_id: p.id, id: p.id }, { headers })
-        await dispatch(getWishlist())
-      }
-    } catch {}
-  }
 
   const quickAdd = (e, p) => {
     e.preventDefault(); e.stopPropagation()
@@ -172,21 +112,21 @@ function ProductsListPage() {
   }
 
   return (
-    <div className="sv-app" style={{ background: '#f1f5f9', minHeight: '100vh', paddingBottom: 88 }}>
+    <div className="sv-app" style={{ background: '#f8fafc', minHeight: '100vh', paddingBottom: 88 }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* TOP DELIVERY STRIP (Safe right padding so FloatingMenu never overlaps) */}
-      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '8px 74px 8px 12px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      {/* SINGAMPUNARI LOCATION STRIP */}
+      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '7px 74px 7px 14px' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
-          <strong style={{ color: '#fff' }}>Delivery:</strong>
-          <span style={{ color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis' }}>{SINGAMPUNARI_ZONES}</span>
+          <strong style={{ color: '#fff' }}>Singampunari Delivery</strong>
+          <span style={{ color: '#94a3b8' }}>· A. Kalappur · Kannamangalapatti · S.S. Kottai</span>
         </div>
       </div>
 
-      {/* CLEAN 3-STORE SWITCHER BAR (Clear of floating menu icon) */}
-      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 74px 8px 10px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+      {/* CLEAN 3-STORE SWITCHER BAR */}
+      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 74px 8px 12px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 12px rgba(15,23,42,0.04)' }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
           {[
             { id: 'standard', label: 'ShopVerse', sub: '2 Days', icon: ShoppingBag, color: '#4f46e5' },
             { id: 'daily_needs', label: 'Daily Needs', sub: '1 Hr', icon: ShoppingBasket, color: '#059669' },
@@ -200,7 +140,7 @@ function ProductsListPage() {
                 type="button"
                 onClick={() => history.push(`/home?business=${tab.id}`)}
                 style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5,
                   padding: '6px 4px', borderRadius: 10, cursor: 'pointer', minWidth: 0,
                   border: active ? `1.5px solid ${tab.color}` : '1px solid #e2e8f0',
                   background: active ? `${tab.color}12` : '#f8fafc',
@@ -219,172 +159,117 @@ function ProductsListPage() {
         </div>
       </div>
 
-      {/* STORE HERO HEADER */}
-      <div className="sv-hero" style={{ background: theme.bg, padding: '16px 14px 20px', color: '#fff' }}>
-        <div className="sv-hero-in" style={{ maxWidth: 1120, margin: '0 auto' }}>
+      {/* SLEEK, COMPACT STORE HERO */}
+      <div style={{ background: theme.bg, padding: '16px 14px 18px', color: '#fff' }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-            <div className="sv-pill-live" style={{ margin: 0, fontSize: 11 }}>
-              <StatusIcon size={12} />
-              <span>{liveStatus.statusLabel}</span>
-            </div>
-            <span style={{ fontSize: 10.5, fontWeight: 700, background: 'rgba(255,255,255,0.16)', padding: '3px 9px', borderRadius: 999 }}>
-              {liveStatus.config.hoursText}
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              background: 'rgba(15,23,42,0.35)', padding: '4px 10px', borderRadius: 999,
+              fontSize: 11, fontWeight: 700,
+            }}>
+              <StatusIcon size={12} /> {liveStatus.statusLabel}
             </span>
+
+            {isManager && (
+              <Link
+                to="/new-product/"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  background: '#ffffff', color: theme.accent, textDecoration: 'none',
+                  fontSize: 11, fontWeight: 800, padding: '4px 11px', borderRadius: 999,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
+                }}
+              >
+                <Plus size={13} /> Add Product
+              </Link>
+            )}
           </div>
 
-          <h1 style={{ fontSize: 'clamp(21px, 5vw, 30px)', fontWeight: 900, margin: '0 0 3px' }}>{theme.title}</h1>
-          <p style={{ fontSize: 12.5, opacity: 0.92, margin: '0 0 12px' }}>{theme.tagline}</p>
+          <h1 style={{ fontSize: 'clamp(21px, 5vw, 30px)', fontWeight: 900, margin: '0 0 3px', letterSpacing: '-0.01em' }}>
+            {theme.title}
+          </h1>
+          <p style={{ fontSize: 12.5, opacity: 0.9, margin: '0 0 12px' }}>{theme.tagline}</p>
 
-          {/* SEARCH BAR */}
-          <div className="sv-search" style={{ maxWidth: 680 }}>
-            <Search size={17} color="#6b7280" />
-            <input type="text" placeholder={theme.ph} value={q} onChange={e => setQ(e.target.value)} />
+          {/* CLEAN SEARCH BAR */}
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            background: '#ffffff', borderRadius: 12, padding: '9px 12px',
+            maxWidth: 680, boxShadow: '0 8px 20px rgba(0,0,0,0.14)',
+          }}>
+            <Search size={17} color="#64748b" style={{ flexShrink: 0 }} />
+            <input
+              type="text"
+              placeholder={theme.ph}
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              style={{ border: 'none', outline: 'none', width: '100%', fontSize: 13.5, color: '#0f172a', background: 'transparent' }}
+            />
             {q && (
-              <button type="button" onClick={() => setQ('')} style={{ border: 'none', background: 'transparent', color: '#64748b', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+              <button type="button" onClick={() => setQ('')} style={{ border: 'none', background: 'transparent', color: '#64748b', fontWeight: 700, fontSize: 11.5, cursor: 'pointer' }}>
                 Clear
               </button>
             )}
           </div>
 
-          {/* QUICK SEARCH CHIPS */}
-          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 10, paddingBottom: 2 }}>
-            {theme.quickTags.map(tag => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setQ(q === tag ? '' : tag)}
-                style={{
-                  flexShrink: 0, fontSize: 11, fontWeight: 700,
-                  padding: '4px 11px', borderRadius: 999, cursor: 'pointer',
-                  border: '1px solid rgba(255,255,255,0.28)',
-                  background: q === tag ? '#ffffff' : 'rgba(255,255,255,0.12)',
-                  color: q === tag ? theme.accent : '#ffffff',
-                }}
-              >
-                {tag}
-              </button>
-            ))}
+          {/* SINGLE-LINE TRUST BAR */}
+          <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.92, marginTop: 10 }}>
+            {theme.trust}
           </div>
         </div>
       </div>
 
-      <div className="sv-body" style={{ maxWidth: 1120, margin: '0 auto', padding: '12px 14px' }}>
-        {/* COMPACT SINGLE-ROW SCROLLABLE TRUST STRIP */}
-        <div style={{
-          display: 'flex',
-          gap: 8,
-          overflowX: 'auto',
-          paddingBottom: 4,
-          marginBottom: 12,
-        }}>
-          {theme.perks.map((perk) => {
-            const PerkIcon = perk.icon
-            return (
-              <div key={perk.label} style={{
-                flexShrink: 0,
-                background: '#ffffff',
-                borderRadius: 999,
-                padding: '6px 12px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 2px 5px rgba(15,23,42,0.03)',
-              }}>
-                <PerkIcon size={13} color={theme.accent} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap' }}>{perk.label}</span>
-              </div>
-            )
-          })}
-        </div>
-
-        {/* SLEEK PROMO HIGHLIGHT CARD */}
-        <div style={{
-          background: theme.bg,
-          borderRadius: 14,
-          padding: '13px 16px',
-          color: '#fff',
-          marginBottom: 14,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 10,
-          boxShadow: '0 8px 20px rgba(15,23,42,0.12)',
-        }}>
-          <div style={{ flex: '1 1 220px' }}>
-            <span style={{
-              display: 'inline-block', fontSize: 9.5, fontWeight: 800,
-              background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: 999,
-              marginBottom: 4, letterSpacing: '0.05em',
-            }}>
-              {theme.bannerTag}
-            </span>
-            <h2 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 2px' }}>{theme.bannerTitle}</h2>
-            <p style={{ fontSize: 11.5, opacity: 0.9, margin: 0 }}>{theme.bannerSub}</p>
-          </div>
-          <div style={{
-            background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(6px)',
-            padding: '6px 12px', borderRadius: 10, fontSize: 11.5, fontWeight: 800,
-            whiteSpace: 'nowrap',
-          }}>
-            {liveStatus.config.deliveryEta}
-          </div>
-        </div>
-
-        {/* HORIZONTAL SCROLLABLE CATEGORIES */}
-        <div className="sv-cats" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 10 }}>
-          <button type="button" onClick={() => setCatSlug('')} className="sv-cat" style={{ flexShrink: 0, ...(catSlug === '' ? { background: theme.pillBg, color: '#fff', borderColor: theme.pillBg } : {}) }}>
+      {/* MAIN PRODUCTS SECTION (IMMEDIATELY VISIBLE) */}
+      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '12px 14px' }}>
+        {/* CATEGORIES + COMPACT SORT ROW */}
+        <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 8, marginBottom: 8 }}>
+          <button
+            type="button"
+            onClick={() => setCatSlug('')}
+            style={{
+              flexShrink: 0, borderRadius: 999, padding: '6px 13px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+              border: catSlug === '' ? `1.5px solid ${theme.accent}` : '1px solid #cbd5e1',
+              background: catSlug === '' ? theme.accent : '#ffffff',
+              color: catSlug === '' ? '#ffffff' : '#334155',
+            }}
+          >
             <Sparkles size={12} style={{ marginRight: 4 }} /> All Items
           </button>
           {categories.map(c => (
-            <button key={c.id} type="button" onClick={() => setCatSlug(c.slug)} className="sv-cat" style={{ flexShrink: 0, ...(catSlug === c.slug ? { background: theme.pillBg, color: '#fff', borderColor: theme.pillBg } : {}) }}>
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCatSlug(c.slug)}
+              style={{
+                flexShrink: 0, borderRadius: 999, padding: '6px 13px', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                border: catSlug === c.slug ? `1.5px solid ${theme.accent}` : '1px solid #cbd5e1',
+                background: catSlug === c.slug ? theme.accent : '#ffffff',
+                color: catSlug === c.slug ? '#ffffff' : '#334155',
+              }}
+            >
               {c.name}
             </button>
           ))}
         </div>
 
-        {/* BUDGET & STOCK FILTER BAR */}
+        {/* MINIMAL SINGLE-LINE FILTER BAR */}
         <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
-          gap: 8, background: '#ffffff', padding: '9px 11px', borderRadius: 12,
-          border: '1px solid #e2e8f0', marginBottom: 14,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          background: '#ffffff', padding: '8px 12px', borderRadius: 11,
+          border: '1px solid #e2e8f0', marginBottom: 12,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, color: '#1e293b', marginRight: 3 }}>
-              <SlidersHorizontal size={12} color={theme.accent} /> {list.length} Items
-            </span>
+          <span style={{ fontSize: 12, fontWeight: 800, color: '#1e293b' }}>
+            {list.length} {list.length === 1 ? 'Product' : 'Products'}
+          </span>
 
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'under_199', label: 'Under ₹199' },
-              { id: 'under_499', label: 'Under ₹499' },
-              { id: 'under_999', label: 'Under ₹999' },
-            ].map(pf => (
-              <button
-                key={pf.id}
-                type="button"
-                onClick={() => setPriceCap(pf.id)}
-                style={{
-                  fontSize: 10.5, fontWeight: 700, padding: '3px 8px', borderRadius: 999, cursor: 'pointer',
-                  border: priceCap === pf.id ? `1px solid ${theme.accent}` : '1px solid #cbd5e1',
-                  background: priceCap === pf.id ? `${theme.accent}15` : '#f8fafc',
-                  color: priceCap === pf.id ? theme.accent : '#475569',
-                }}
-              >
-                {pf.label}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
               type="button"
               onClick={() => setOnlyInStock(!onlyInStock)}
               style={{
-                fontSize: 10.5, fontWeight: 700, padding: '4px 8px', borderRadius: 8, cursor: 'pointer',
+                fontSize: 11, fontWeight: 700, padding: '4px 9px', borderRadius: 8, cursor: 'pointer',
                 border: onlyInStock ? `1px solid ${theme.accent}` : '1px solid #cbd5e1',
-                background: onlyInStock ? `${theme.accent}15` : '#fff',
+                background: onlyInStock ? `${theme.accent}15` : '#f8fafc',
                 color: onlyInStock ? theme.accent : '#475569',
               }}
             >
@@ -395,33 +280,37 @@ function ProductsListPage() {
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
               style={{
-                fontSize: 10.5, fontWeight: 700, padding: '4px 6px', borderRadius: 8,
-                border: '1px solid #cbd5e1', background: '#fff', color: '#334155',
+                fontSize: 11, fontWeight: 700, padding: '4px 8px', borderRadius: 8,
+                border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155',
               }}
             >
-              <option value="featured">Featured</option>
-              <option value="price_asc">Low → High</option>
-              <option value="price_desc">High → Low</option>
+              <option value="featured">Sort: Featured</option>
+              <option value="price_asc">Price: Low → High</option>
+              <option value="price_desc">Price: High → Low</option>
             </select>
           </div>
         </div>
 
-        {/* PRODUCT GRID / LIST */}
+        {/* PRODUCT CARDS */}
         {loading ? (
-          <div className="bg-white rounded-3 p-5 text-center border"><h5>Loading {theme.title}...</h5></div>
+          <div className="bg-white rounded-4 p-5 text-center border shadow-sm">
+            <div className="spinner-border text-primary mb-2" role="status" />
+            <h6 className="fw-bold text-secondary mb-0">Loading {theme.title}...</h6>
+          </div>
         ) : list.length === 0 ? (
-          <div className="bg-white rounded-3 p-5 text-center border">
-            <h5>No matching items found</h5>
-            <p className="text-muted small mb-2">Try clearing search or price filters.</p>
-            <button type="button" onClick={() => { setQ(''); setCatSlug(''); setPriceCap('all'); setOnlyInStock(false) }} className="btn btn-sm btn-primary">
-              Reset Filters
-            </button>
+          <div className="bg-white rounded-4 p-5 text-center border shadow-sm">
+            <h5 className="fw-bold text-dark mb-1">No products in {theme.title} yet</h5>
+            <p className="text-muted small mb-3">Add products to this store to start selling in Singampunari.</p>
+            {isManager && (
+              <Link to="/new-product/" className="btn btn-sm btn-primary fw-bold px-4">
+                + Add First Product
+              </Link>
+            )}
           </div>
         ) : bType === 'nightbite' ? (
-          /* NIGHTBITE CLOUD KITCHEN MENU CARDS */
+          /* NIGHTBITE CLOUD KITCHEN CARDS */
           <div className="zm-list">
             {list.map(p => {
-              const wished = wishIds.includes(String(p.id))
               const stock = Number(p.stock || 0)
               return (
                 <Link key={p.id} to={`/product/${p.id}/`} className="zm-card">
@@ -430,12 +319,11 @@ function ProductsListPage() {
                     <h3 className="zm-title">{p.name}</h3>
                     <div className="zm-price">₹{Number(p.price).toFixed(0)}</div>
                     <div className="zm-rate">★ 4.6 · Hot in 45–60 Mins</div>
-                    <p className="zm-desc">{p.description || 'Freshly prepared hot to order in our Singampunari NightBite kitchen.'}</p>
+                    <p className="zm-desc">{p.description || 'Freshly prepared hot to order in our Singampunari kitchen.'}</p>
                   </div>
                   <div className="zm-right">
                     <div className="zm-img-box">
                       <ProductArtwork product={p} />
-                      
                     </div>
                     {stock > 0 ? (
                       <button type="button" onClick={e => quickAdd(e, p)} className="zm-add-btn" style={addedId === p.id ? { background: '#0c831f', borderColor: '#0c831f', color: '#fff' } : {}}>
@@ -448,21 +336,19 @@ function ProductsListPage() {
             })}
           </div>
         ) : bType === 'daily_needs' ? (
-          /* SINGAIEXPRESS DAILY NEEDS QUICK-COMMERCE CARDS */
+          /* SINGAIEXPRESS DAILY NEEDS CARDS */
           <div className="bk-grid">
             {list.map(p => {
-              const wished = wishIds.includes(String(p.id))
               const stock = Number(p.stock || 0)
               return (
                 <Link key={p.id} to={`/product/${p.id}/`} className="bk-card">
                   <div>
                     <div className="bk-img-box">
                       <ProductArtwork product={p} />
-                      
                     </div>
                     <div className="bk-eta">⚡ 60 MINS</div>
                     <h3 className="bk-title">{p.name}</h3>
-                    <div className="bk-unit">{stock > 0 ? `${stock} packs available` : 'Out of stock'}</div>
+                    <div className="bk-unit">{stock > 0 ? `${stock} in stock` : 'Out of stock'}</div>
                   </div>
                   <div className="bk-foot">
                     <span className="bk-price">₹{Number(p.price).toFixed(0)}</span>
@@ -477,16 +363,14 @@ function ProductsListPage() {
             })}
           </div>
         ) : (
-          /* SHOPVERSE MARKETPLACE PREMIUM CARDS */
+          /* SHOPVERSE MARKETPLACE CARDS */
           <div className="fk-grid">
             {list.map(p => {
-              const wished = wishIds.includes(String(p.id))
               const stock = Number(p.stock || 0)
               return (
                 <Link key={p.id} to={`/product/${p.id}/`} className="fk-card">
                   <div className="fk-img-box">
                     <ProductArtwork product={p} />
-                    
                   </div>
                   <div className="fk-info">
                     <div>
@@ -509,36 +393,6 @@ function ProductsListPage() {
             })}
           </div>
         )}
-
-        {/* SINGAMPUNARI LOCAL SUPPORT & GUARANTEE FOOTER CARD */}
-        <div style={{
-          marginTop: 24,
-          background: '#0f172a',
-          color: '#f8fafc',
-          borderRadius: 16,
-          padding: '16px 18px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: '#38bdf8', marginBottom: 3 }}>
-              <Tag size={14} /> Singampunari Local Promise
-            </div>
-            <p style={{ fontSize: 11.5, color: '#94a3b8', margin: 0 }}>
-              Fast doorstep delivery across Singampunari, A. Kalappur, Kannamangalapatti & nearby villages.
-            </p>
-          </div>
-          <Link to="/orders/" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: theme.accent, color: '#fff', textDecoration: 'none',
-            fontSize: 12, fontWeight: 700, padding: '8px 14px', borderRadius: 10,
-          }}>
-            <PhoneCall size={13} /> Track My Orders
-          </Link>
-        </div>
       </div>
     </div>
   )
