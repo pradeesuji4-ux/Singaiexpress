@@ -212,14 +212,14 @@ function WelcomePage() {
           {FEATURED_CARDS.map((card) => (
             <div
               key={card.title}
-              onClick={() => history.push(`/home?business=${card.store}`)}
+              
               style={{
                 background: 'rgba(15, 23, 42, 0.85)',
                 borderRadius: 14,
                 overflow: 'hidden',
                 border: '1px solid rgba(255, 255, 255, 0.14)',
                 boxShadow: '0 10px 25px rgba(0, 0, 0, 0.45)',
-                cursor: 'pointer',
+                cursor: 'default',
                 display: 'flex',
                 flexDirection: 'column',
               }}
@@ -266,7 +266,7 @@ function WelcomePage() {
                 color: '#ffffff',
                 fontSize: 16,
                 fontWeight: 800,
-                cursor: 'pointer',
+                cursor: 'default',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
