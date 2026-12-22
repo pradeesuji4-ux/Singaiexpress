@@ -1,3 +1,4 @@
+import { ProductArtwork } from '../components/ProductArtwork'
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
@@ -156,7 +157,7 @@ function ProductDetailsPage() {
         <div style={{ background: '#1e293b', borderRadius: 24, border: '1px solid rgba(255,255,255,0.1)', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
           <div className="row g-0">
             <div className="col-12 col-md-6" style={{ background: '#0f172a' }}>
-              <img src={getDetailPhoto(product)} alt={product.name} style={{ width: '100%', height: 340, objectFit: 'cover', display: 'block' }} />
+              <div style={{ width: '100%', height: 320 }}><ProductArtwork product={product} /></div>
             </div>
 
             <div className="col-12 col-md-6 p-4 d-flex flex-column justify-content-between">

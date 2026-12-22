@@ -1,3 +1,4 @@
+import { ProductArtwork } from '../components/ProductArtwork'
 import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
@@ -205,7 +206,7 @@ function ProductsListPage() {
               <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-prod-card">
                 <div>
                   <div className="sv-prod-img-wrap">
-                    <img src={getRealProductPhoto(prod)} alt={prod.name} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                    <ProductArtwork product={prod} />
                   </div>
                   <span className="sv-prod-eta" style={{ background: vis.badgeBg, color: vis.badgeColor }}>
                     {vis.eta}
