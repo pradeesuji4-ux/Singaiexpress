@@ -1,3 +1,4 @@
+from rest_framework import permissions
 import stripe
 from django.conf import settings
 from django.db import transaction
