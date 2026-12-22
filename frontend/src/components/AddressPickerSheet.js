@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { Link } from 'react-router-dom'
+import { Link, useHistory } from 'react-router-dom'
 import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle, Navigation } from 'lucide-react'
 import { getAllAddress } from '../actions/userActions'
 import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
@@ -22,6 +22,7 @@ const KNOWN_PLACES = [
 
 function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation }) {
   const dispatch = useDispatch()
+  const history = useHistory()
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
@@ -106,26 +107,26 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
   const processCoordinates = async (latitude, longitude) => {
     const serviceCheck = checkSingampunariServiceability({ lat: latitude, lng: longitude })
-    let exactTitle = `GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
-    let exactSubtitle = `${serviceCheck.distanceKm} km from Singampunari Royal Mobiles`
+    let roadOrVillage = ''
+    let cityVal = 'Singampunari'
+    let stateVal = 'Tamil Nadu'
+    let pinVal = '630502'
 
     try {
       const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&zoom=18&addressdetails=1`)
       const geo = await res.json()
       const a = geo.address || {}
-      const localPlace = a.hamlet || a.village || a.suburb || a.neighbourhood || a.road || a.town || a.city || 'Singampunari'
-      const parentTown = (a.town && a.town !== localPlace) ? a.town : 'Singampunari'
-      const pin = a.postcode || '630502'
-
-      exactTitle = `${localPlace}, ${parentTown}`
-      exactSubtitle = `${[a.road, localPlace, parentTown, pin].filter(Boolean).join(', ')} (${serviceCheck.distanceKm} km from Royal Mobiles)`
+      roadOrVillage = [a.road, a.hamlet || a.village || a.suburb || a.neighbourhood].filter(Boolean).join(', ')
+      cityVal = a.town || a.city || a.village || 'Singampunari'
+      stateVal = a.state || 'Tamil Nadu'
+      pinVal = a.postcode || '630502'
     } catch {}
 
-    const nextLoc = {
-      id: 'gps-live',
-      tag: 'LIVE GPS',
-      title: exactTitle,
-      subtitle: exactSubtitle,
+    const draftAddress = {
+      landmark: roadOrVillage || 'Near Singampunari',
+      city: cityVal,
+      state: stateVal,
+      pinCode: pinVal,
       lat: latitude,
       lng: longitude,
       deliverable: serviceCheck.deliverable,
@@ -133,15 +134,11 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       warning: serviceCheck.deliverable ? '' : serviceCheck.message,
     }
 
-    onSelectLocation(nextLoc)
+    sessionStorage.setItem('sv_gps_address_draft', JSON.stringify(draftAddress))
     setGpsInfoBanner('')
-
-    if (!serviceCheck.deliverable) {
-      setStatusError(serviceCheck.message)
-    } else {
-      setStatusError('')
-      onClose()
-    }
+    setStatusError('')
+    onClose()
+    history.push('/all-addresses/?autoGps=1')
   }
 
   const handleUseCurrentLocation = () => {
@@ -378,10 +375,10 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             <Crosshair size={21} color="#2874f0" style={{ flexShrink: 0 }} />
             <div>
               <div style={{ fontSize: 14, fontWeight: 800, color: '#2874f0' }}>
-                {gpsLoading ? 'Detecting GPS Location...' : 'Use my current location'}
+                {gpsLoading ? 'Requesting location permission...' : 'Use my current location'}
               </div>
               <div style={{ fontSize: 11.5, color: '#334155' }}>
-                Checks exact distance within 5 km of Singampunari Royal Mobiles
+                Allow access to location
               </div>
             </div>
           </button>
