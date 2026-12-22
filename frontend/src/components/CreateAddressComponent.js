@@ -46,10 +46,13 @@ const CreateAddressComponent = ({ toggleCreateAddress }) => {
                     const detectedState = a.state || 'Tamil Nadu'
                     const detectedPin = a.postcode || '630502'
                     const detectedStreet = a.road || a.neighbourhood || a.suburb || ''
-                    if (typeof setCity === 'function') setCity(detectedCity)
-                    if (typeof setState === 'function') setState(detectedState)
-                    if (typeof setPinCode === 'function') setPinCode(detectedPin)
-                    if (typeof setLandmark === 'function' && detectedStreet) setLandmark(detectedStreet)
+                    setCity(detectedCity)
+                    setState(detectedState)
+                    setPinCode(String(detectedPin))
+                    if (detectedStreet) {
+                        setHouseNumber(detectedStreet)
+                        setLandmark(detectedStreet)
+                    }
                     alert(`Exact Location Detected: ${detectedCity}, ${detectedPin}`)
                 } catch {
                     alert('Unable to detect address from GPS.')
@@ -72,6 +75,22 @@ const CreateAddressComponent = ({ toggleCreateAddress }) => {
     const [pinMessage, setPinMessage] = useState('')
     const [locationLoading, setLocationLoading] = useState(false)
     const [locationError, setLocationError] = useState('')
+
+    useEffect(() => {
+        try {
+            const rawDraft = sessionStorage.getItem('sv_gps_address_draft')
+            if (!rawDraft) return
+            const draft = JSON.parse(rawDraft)
+            if (draft.pinCode) setPinCode(String(draft.pinCode))
+            if (draft.landmark) {
+                setHouseNumber(draft.landmark)
+                setLandmark(draft.landmark)
+            }
+            if (draft.city) setCity(draft.city)
+            if (draft.state) setState(draft.state)
+            sessionStorage.removeItem('sv_gps_address_draft')
+        } catch {}
+    }, [])
 
     const createUserAddressReducer = useSelector(
         state => state.createUserAddressReducer
