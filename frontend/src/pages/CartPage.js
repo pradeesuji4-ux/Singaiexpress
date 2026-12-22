@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useHistory } from 'react-router-dom'
-import { addToCart, removeFromCart } from '../actions/cartActions'
+import { addToCart, removeFromCart, clearCart } from '../actions/cartActions'
 import { getAllAddress } from '../actions/userActions'
 import {
   ShoppingBag, Zap, Trash2, MapPin, ShieldCheck,
@@ -216,7 +216,7 @@ function CartPage() {
           >
             <ArrowLeft size={18} />
           </button>
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <h1 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: '#0f172a', lineHeight: 1.2 }}>
               My Cart {totalQty > 0 ? `(${totalQty})` : ''}
             </h1>
@@ -224,6 +224,29 @@ function CartPage() {
               {headerSubtitle}
             </div>
           </div>
+          {visibleItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Remove all old items from this cart?')) {
+                  visibleItems.forEach(it => dispatch(removeFromCart(it.product)))
+                }
+              }}
+              style={{
+                border: '1px solid #fecaca',
+                background: '#fef2f2',
+                color: '#dc2626',
+                fontSize: 11,
+                fontWeight: 800,
+                padding: '4px 10px',
+                borderRadius: 8,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Clear All
+            </button>
+          )}
         </div>
       </header>
 
