@@ -1,290 +1,168 @@
 import React, { useState, useEffect } from 'react'
-import { Form, Button } from 'react-bootstrap'
-import { useDispatch, useSelector } from 'react-redux'
-import { useHistory } from 'react-router-dom'
-import { Spinner } from 'react-bootstrap'
-import { getProductDetails, updateProduct } from '../actions/productActions'
-import { checkTokenValidation, logout } from '../actions/userActions'
-import { UPDATE_PRODUCT_RESET } from '../constants'
+import axios from 'axios'
+import { useSelector } from 'react-redux'
+import { useHistory, useParams } from 'react-router-dom'
 import Message from '../components/Message'
 import { canManageProducts } from '../utils/permissions'
-
+import { compressImageFile } from '../utils/imageCompress'
 
 const ProductUpdatePage = ({ match }) => {
-
-    // product details reducer
-    const productDetailsReducer = useSelector(state => state.productDetailsReducer)
-    const { loading: loadingPageDetails, product } = productDetailsReducer
-
-    // as our errors will be displayed at the top of the webpage
-    const scrollToTop = () => {
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
-    }
-
+    const { id } = useParams()
+    const pid = id || match?.params?.id
+    const history = useHistory()
+    const { userInfo } = useSelector(state => state.userLoginReducer || {})
 
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
     const [price, setPrice] = useState("")
     const [stock, setStock] = useState("0")
-    const [image, setImage] = useState("")
+    const [imageFile, setImageFile] = useState(null)
+    const [preview, setPreview] = useState("")
     const [businessType, setBusinessType] = useState("standard")
+    const [loadingPage, setLoadingPage] = useState(true)
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState("")
 
-    let history = useHistory()
-    const dispatch = useDispatch()
+    const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
+    const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
 
-    const [newImage, setNewImage] = useState(false)
-
-    // login reducer
-    const userLoginReducer = useSelector(state => state.userLoginReducer)
-    const { userInfo } = userLoginReducer
-
-    // product details reducer
-    const updateProductReducer = useSelector(state => state.updateProductReducer)
-    const {
-        success: productUpdationSuccess,
-        loading: loadingProductUpdations,
-        error: productUpdationError
-    } = updateProductReducer
-
-    // check token validation reducer
-    const checkTokenValidationReducer = useSelector(state => state.checkTokenValidationReducer)
-    const { error: tokenError } = checkTokenValidationReducer
-    
-    // Load business type when product details are available
     useEffect(() => {
-        if (product) {
-            if (product.business_type) {
-                setBusinessType(product.business_type)
-            }
-            setName(product.name || "")
-            setDescription(product.description || "")
-            setPrice(String(product.price ?? ""))
-            setStock(String(product.stock ?? 0))
-        }
-    }, [product])
+        if (!userInfo) { history.replace("/login"); return }
+        if (!canManageProducts(userInfo)) { history.replace("/home"); return }
 
-    // get product details
-    useEffect(() => {
-        if (!userInfo) {
-            history.replace("/login")
-            return
-        }
-
-        if (!canManageProducts(userInfo)) {
-            history.replace("/home")
-            return
-        }
-
-        dispatch(checkTokenValidation())
-        dispatch(getProductDetails(match.params.id))
-    }, [dispatch, userInfo, history, match])
-
-    const onSubmit = (e) => {
-        e.preventDefault()
-        const productId = product.id
-        let form_data = new FormData()
-        form_data.append('name', name)
-        form_data.append('description', description)
-        form_data.append('price', price)
-        form_data.append('business_type', businessType)
-        form_data.append('stock', Number(stock))
-        if (image instanceof File) {
-            form_data.append('image', image)
-        }
-
-        dispatch(updateProduct(productId, form_data))
-    }
-
-    if (productUpdationSuccess) {
-        alert("Product successfully updated.")
-        dispatch({
-            type: UPDATE_PRODUCT_RESET
+        setLoadingPage(true)
+        axios.get(`${apiBase}/api/product/${pid}/`, {
+            headers: { Authorization: `Bearer ${getTok()}` }
         })
-        history.push(`/product/${product.id}`)
+            .then(res => {
+                const p = res.data?.product || res.data
+                setName(p.name || "")
+                setDescription(p.description || "")
+                setPrice(String(p.price ?? ""))
+                setStock(String(p.stock ?? 0))
+                setBusinessType(p.business_type || "standard")
+                setPreview(p.image_data || p.image || "")
+            })
+            .catch(() => setError("Unable to load product details."))
+            .finally(() => setLoadingPage(false))
+    }, [pid, userInfo, history])
+
+    const handleImageChange = async (e) => {
+        const rawFile = e.target.files[0]
+        if (rawFile) {
+            const { file, dataUrl } = await compressImageFile(rawFile, 800, 0.82)
+            setImageFile(file)
+            setPreview(dataUrl || URL.createObjectURL(rawFile))
+        }
     }
 
+    const onSubmit = async (e) => {
+        e.preventDefault()
+        setSaving(true)
+        setError("")
+        try {
+            const form_data = new FormData()
+            form_data.append('name', name)
+            form_data.append('description', description)
+            form_data.append('price', price)
+            form_data.append('business_type', businessType)
+            form_data.append('stock', Number(stock))
+            if (imageFile) {
+                form_data.append('image', imageFile)
+            }
+            if (preview && preview.startsWith('data:image')) {
+                form_data.append('image_data', preview)
+            }
 
-    if (userInfo && tokenError === "Request failed with status code 401") {
-        alert("Session expired, please login again.")
-        dispatch(logout())
-        history.push("/login")
-        window.location.reload()
+            await axios.patch(`${apiBase}/api/product-update/${pid}/`, form_data, {
+                headers: {
+                    Authorization: `Bearer ${getTok()}`,
+                    'Content-Type': 'multipart/form-data',
+                },
+            })
+            alert("Product & Photo updated successfully!")
+            history.push(`/product/${pid}/`)
+        } catch (err) {
+            const d = err.response?.data
+            setError(d?.detail || d?.errors?.image?.[0] || "Product update failed.")
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const inputStyle = {
+        width: '100%', padding: '12px 14px', borderRadius: 12,
+        background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.25)',
+        color: '#f8fafc', fontSize: 15, outline: 'none', marginTop: 6
+    }
+
+    if (loadingPage) {
+        return <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#fff', display: 'grid', placeItems: 'center' }}><h5>Loading product...</h5></div>
     }
 
     return (
-        <div>
-            <span
-                className="d-flex justify-content-center text-info"
-            >
-                <em>Edit Product</em>
-            </span>
-            {productUpdationError ? (
-                <div>
-                    {scrollToTop()}
-                    <Message variant='danger'>{typeof productUpdationError === 'string' ? productUpdationError : (productUpdationError.image?.[0] || productUpdationError.detail || 'Product update failed.')}</Message>
-                </div>
-            ) : ""}
-            {(loadingPageDetails || !product || !product.id) ? (
-                <span style={{ display: "flex" }}>
-                    <h5>Getting Product Details</h5>
-                    <span className="ml-2">
-                        <Spinner animation="border" />
-                    </span>
-                </span>
-            ) : (
-                <>
-                    {loadingProductUpdations && <span style={{ display: "flex" }}>
-                        <h5>Updating Product</h5>
-                        <span className="ml-2">
-                            <Spinner animation="border" />
-                        </span>
-                    </span>}
-                    <Form onSubmit={onSubmit}>
+        <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#f8fafc', padding: '20px 16px 90px' }}>
+            <div style={{ maxWidth: 520, margin: '0 auto', background: 'rgba(30, 41, 59, 0.65)', backdropFilter: 'blur(12px)', borderRadius: 20, padding: 24, border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
+                <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4, background: 'linear-gradient(90deg, #38bdf8, #818cf8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                    Edit Product & Photo
+                </h2>
+                <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 20 }}>Update details or upload a new product photo</p>
 
-                <Form.Group controlId='image'>
-                    <Form.Label>
-                        <b>
-                            Product Image
-                        </b>
-                    </Form.Label>
-                    <p>
-                        <img src={product.image} alt={product.name} height="200" />
-                    </p>
+                {error && <Message variant='danger'>{error}</Message>}
 
-                    {newImage ?
-                        <div>
-                            <Form.Control
-                                type="file"
-                                onChange={(e) => setImage(e.target.files[0])}
-                            >
-                            </Form.Control>
-
-                            <span
-                                onClick={() => {
-                                    setNewImage(!newImage)
-                                    setImage("")
-                                    dispatch({
-                                        type: UPDATE_PRODUCT_RESET
-                                    })
-                                }}
-                                className="btn btn-primary btn-sm mt-2"
-                            >
-                                Cancel
-                            </span>
+                <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Product Photo</label>
+                        <div style={{ marginTop: 8, border: '2px dashed rgba(56, 189, 248, 0.45)', borderRadius: 14, padding: 16, textAlign: 'center', background: 'rgba(15, 23, 42, 0.5)' }}>
+                            {preview ? (
+                                <img src={preview} alt={name} style={{ width: '100%', maxHeight: 200, objectFit: 'contain', borderRadius: 10, marginBottom: 10 }} />
+                            ) : (
+                                <div style={{ color: '#94a3b8', fontSize: 13, padding: '16px 0' }}>No photo yet — choose one below</div>
+                            )}
+                            <input type="file" accept="image/*" onChange={handleImageChange} style={{ color: '#cbd5e1', fontSize: 13, width: '100%' }} />
                         </div>
-                        :
-                        <p>
-                            <span
-                                onClick={() => setNewImage(!newImage)}
-                                className="btn btn-success btn-sm"
-                            >
-                                choose different image
-                            </span>
-                        </p>
-                    }
-                </Form.Group>
+                    </div>
 
-                <Form.Group controlId='name'>
-                    <Form.Label>
-                        <b>
-                            Product Name
-                        </b>
-                    </Form.Label>
-                    <Form.Control
-                        autoFocus={true}
-                        type="text"
-                        value={name}
-                        placeholder="product name"
-                        onChange={(e) => setName(e.target.value)}
-                    >
-                    </Form.Control>
-                </Form.Group>
+                    <div>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Product Name *</label>
+                        <input required type="text" value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} />
+                    </div>
 
-                <Form.Group controlId='description'>
-                    <Form.Label>
-                        <b>
-                            Product Description
-                        </b>
-                    </Form.Label>
-                    <Form.Control
-                        type="text"
-                        value={description}
-                        placeholder="product description"
-                        onChange={(e) => setDescription(e.target.value)}
-                    >
-                    </Form.Control>
-                </Form.Group>
+                    <div>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Description *</label>
+                        <textarea required rows={3} value={description} onChange={(e) => setDescription(e.target.value)} style={inputStyle} />
+                    </div>
 
-                <Form.Group controlId='price'>
-                    <Form.Label>
-                        <b>
-                            Price
-                        </b>
-                    </Form.Label>
-                    <Form.Control
-                        type="text"
-                        pattern="[0-9]+(\.[0-9]{1,2})?%?"
-                        value={price}
-                        placeholder="199.99"
-                        step="0.01"
-                        maxLength="8"
-                        onChange={(e) => setPrice(e.target.value)}
-                    >
-                    </Form.Control>
-                </Form.Group>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div>
+                            <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Price (₹) *</label>
+                            <input required type="number" step="0.01" min="1" value={price} onChange={(e) => setPrice(e.target.value)} style={inputStyle} />
+                        </div>
+                        <div>
+                            <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Stock Qty *</label>
+                            <input required type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} style={inputStyle} />
+                        </div>
+                    </div>
 
-                {/* Business Type */}
-                <Form.Group controlId='businessTypeDropdown'>
-                    <Form.Label>
-                        <b>Business</b>
-                    </Form.Label>
-                    <Form.Control
-                        as="select"
-                        required
-                        value={businessType}
-                        onChange={(e) => setBusinessType(e.target.value)}
-                    >
-                        <option value="standard">ShopVerse Marketplace (24/7 · 2 Days Delivery)</option>
-                        <option value="daily_needs">SingaiExpress Daily Needs (8 AM - 8 PM · 1 Hr) (10 AM - 8 PM)</option>
-                        <option value="nightbite">NightBite Cravings (4 PM - 10 PM · 1 Hr) (5 PM - 10 PM)</option>
-                    </Form.Control>
-                </Form.Group>
+                    <div>
+                        <label style={{ fontSize: 13, fontWeight: 600, color: '#cbd5e1' }}>Store *</label>
+                        <select value={businessType} onChange={(e) => setBusinessType(e.target.value)} style={inputStyle}>
+                            <option value="standard">ShopVerse Marketplace (2 Days Delivery)</option>
+                            <option value="daily_needs">SingaiExpress Daily Needs (1 Hr Delivery)</option>
+                            <option value="nightbite">NightBite Cravings (1 Hr Delivery)</option>
+                        </select>
+                    </div>
 
-                <Form.Group controlId='stock'>
-                    <Form.Label>
-                        <b>Stock Quantity</b>
-                    </Form.Label>
-                    <Form.Control
-                        required
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={stock}
-                        placeholder="Enter stock quantity"
-                        onChange={(e) => setStock(e.target.value)}
-                    />
-                </Form.Group>
-
-                <Button
-                    type="submit"
-                    variant='success'
-                    className="btn-sm button-focus-css mb-4"
-                >
-                    Save Changes
-                </Button>
-                <Button
-                    onClick={() => history.push(`/product/${product.id}`)}
-                    variant='primary'
-                    className="btn-sm ml-2 button-focus-css mb-4"
-                >
-                    Cancel
-                </Button>
-                    </Form>
-                </>
-            )}
+                    <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
+                        <button type="submit" disabled={saving} style={{ flex: 1, padding: '13px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #0284c7, #4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                            {saving ? 'Saving Photo...' : 'Save Changes'}
+                        </button>
+                        <button type="button" onClick={() => history.push(`/product/${pid}/`)} style={{ padding: '13px 18px', borderRadius: 12, border: '1px solid rgba(148,163,184,0.3)', background: 'transparent', color: '#cbd5e1', fontWeight: 600, cursor: 'pointer' }}>
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     )
 }

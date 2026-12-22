@@ -430,9 +430,7 @@ function ProductsListPage() {
                   <div className="zm-right">
                     <div className="zm-img-box">
                       <ProductArtwork product={p} />
-                      <button type="button" onClick={e => toggleWish(e, p)} className="fk-heart" style={{ width: 28, height: 28, top: 6, right: 6 }}>
-                        <Heart size={14} fill={wished ? '#e23744' : 'none'} color={wished ? '#e23744' : '#6b7280'} />
-                      </button>
+                      
                     </div>
                     {stock > 0 ? (
                       <button type="button" onClick={e => quickAdd(e, p)} className="zm-add-btn" style={addedId === p.id ? { background: '#0c831f', borderColor: '#0c831f', color: '#fff' } : {}}>
@@ -455,9 +453,7 @@ function ProductsListPage() {
                   <div>
                     <div className="bk-img-box">
                       <ProductArtwork product={p} />
-                      <button type="button" onClick={e => toggleWish(e, p)} className="fk-heart" style={{ width: 28, height: 28 }}>
-                        <Heart size={14} fill={wished ? '#e23744' : 'none'} color={wished ? '#e23744' : '#6b7280'} />
-                      </button>
+                      
                     </div>
                     <div className="bk-eta">⚡ 60 MINS</div>
                     <h3 className="bk-title">{p.name}</h3>
@@ -485,9 +481,7 @@ function ProductsListPage() {
                 <Link key={p.id} to={`/product/${p.id}/`} className="fk-card">
                   <div className="fk-img-box">
                     <ProductArtwork product={p} />
-                    <button type="button" onClick={e => toggleWish(e, p)} className="fk-heart">
-                      <Heart size={15} fill={wished ? '#ff3f6c' : 'none'} color={wished ? '#ff3f6c' : '#6b7280'} />
-                    </button>
+                    
                   </div>
                   <div className="fk-info">
                     <div>

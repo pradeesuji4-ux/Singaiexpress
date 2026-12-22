@@ -91,6 +91,14 @@ class ProductDetailView(APIView):
 # ==================================================
 
 def _save_uploaded_image_to_db(request, product):
+    direct_b64 = str(request.data.get("image_data", "") or "").strip()
+    if direct_b64.startswith("data:image"):
+        try:
+            product.image_data = direct_b64
+            product.save(update_fields=["image_data"])
+            return
+        except Exception:
+            pass
     img_file = request.FILES.get("image")
     if not img_file:
         return

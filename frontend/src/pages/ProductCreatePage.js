@@ -1,65 +1,73 @@
 import React, { useState, useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { createProduct } from '../actions/productActions'
-import { useHistory } from 'react-router'
-import { checkTokenValidation, logout } from '../actions/userActions'
-import { CREATE_PRODUCT_RESET } from '../constants'
+import axios from 'axios'
+import { useSelector } from 'react-redux'
+import { useHistory } from 'react-router-dom'
 import Message from '../components/Message'
 import { canManageProducts } from '../utils/permissions'
+import { compressImageFile } from '../utils/imageCompress'
 
 const ProductCreatePage = () => {
     const history = useHistory()
-    const dispatch = useDispatch()
+    const { userInfo } = useSelector(state => state.userLoginReducer || {})
 
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
     const [price, setPrice] = useState("")
     const [stock, setStock] = useState("10")
-    const [image, setImage] = useState(null)
+    const [imageFile, setImageFile] = useState(null)
     const [preview, setPreview] = useState("")
     const [businessType, setBusinessType] = useState("standard")
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
 
-    const { userInfo } = useSelector(state => state.userLoginReducer)
-    const { product, loading, success: productCreationSuccess, error: productCreationError } = useSelector(state => state.createProductReducer)
-    const { error: tokenError } = useSelector(state => state.checkTokenValidationReducer)
+    const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
+    const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
 
     useEffect(() => {
         if (!userInfo) { history.replace("/login"); return }
         if (!canManageProducts(userInfo)) { history.replace("/home"); return }
-        dispatch(checkTokenValidation())
-    }, [dispatch, userInfo, history])
+    }, [userInfo, history])
 
-    const handleImageChange = (e) => {
-        const file = e.target.files[0]
-        if (file) {
-            setImage(file)
-            setPreview(URL.createObjectURL(file))
+    const handleImageChange = async (e) => {
+        const rawFile = e.target.files[0]
+        if (rawFile) {
+            const { file, dataUrl } = await compressImageFile(rawFile, 800, 0.82)
+            setImageFile(file)
+            setPreview(dataUrl || URL.createObjectURL(rawFile))
         }
     }
 
-    const onSubmit = (e) => {
+    const onSubmit = async (e) => {
         e.preventDefault()
-        const form_data = new FormData()
-        form_data.append('name', name)
-        form_data.append('description', description)
-        form_data.append('price', price)
-        form_data.append('business_type', businessType)
-        form_data.append('stock', Number(stock))
-        if (image) form_data.append('image', image)
-        dispatch(createProduct(form_data))
-    }
+        setLoading(true)
+        setError("")
+        try {
+            const form_data = new FormData()
+            form_data.append('name', name)
+            form_data.append('description', description)
+            form_data.append('price', price)
+            form_data.append('business_type', businessType)
+            form_data.append('stock', Number(stock))
+            if (imageFile) form_data.append('image', imageFile)
+            if (preview && preview.startsWith('data:image')) {
+                form_data.append('image_data', preview)
+            }
 
-    if (productCreationSuccess) {
-        alert("Product successfully created!")
-        history.push(`/product/${product?.product?.id || product?.id}/`)
-        dispatch({ type: CREATE_PRODUCT_RESET })
-    }
-
-    if (userInfo && tokenError === "Request failed with status code 401") {
-        alert("Session expired, please login again.")
-        dispatch(logout())
-        history.push("/login")
-        window.location.reload()
+            const res = await axios.post(`${apiBase}/api/product-create/`, form_data, {
+                headers: {
+                    Authorization: `Bearer ${getTok()}`,
+                    'Content-Type': 'multipart/form-data',
+                },
+            })
+            const newId = res.data?.product?.id || res.data?.id
+            alert("Product & Photo uploaded successfully!")
+            history.push(newId ? `/product/${newId}/` : `/home?business=${businessType}`)
+        } catch (err) {
+            const d = err.response?.data
+            setError(d?.detail || d?.errors?.image?.[0] || d?.errors?.name?.[0] || "Failed to upload product.")
+        } finally {
+            setLoading(false)
+        }
     }
 
     const inputStyle = {
@@ -74,9 +82,9 @@ const ProductCreatePage = () => {
                 <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4, background: 'linear-gradient(90deg, #818cf8, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                     + Add New Product
                 </h2>
-                <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 20 }}>Upload product details & photo to your live store</p>
+                <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 20 }}>Auto-compressed photo upload for fast live display</p>
 
-                {productCreationError && <Message variant='danger'>{typeof productCreationError === 'string' ? productCreationError : (productCreationError.image?.[0] || productCreationError.detail || 'Product creation failed.')}</Message>}
+                {error && <Message variant='danger'>{error}</Message>}
 
                 <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div>
@@ -123,7 +131,7 @@ const ProductCreatePage = () => {
 
                     <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
                         <button type="submit" disabled={loading} style={{ flex: 1, padding: '13px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
-                            {loading ? 'Uploading...' : 'Save & Publish Product'}
+                            {loading ? 'Uploading Photo...' : 'Save & Publish Product'}
                         </button>
                         <button type="button" onClick={() => history.push("/home")} style={{ padding: '13px 18px', borderRadius: 12, border: '1px solid rgba(148,163,184,0.3)', background: 'transparent', color: '#cbd5e1', fontWeight: 600, cursor: 'pointer' }}>
                             Cancel

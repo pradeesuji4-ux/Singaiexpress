@@ -223,19 +223,7 @@ function ProductDetailsPage() {
           <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#f8fafc', border: '1px solid #e2e8f0', minHeight: 290, maxHeight: 400 }}>
             <ProductArtwork product={product} />
 
-            <button
-              type="button"
-              onClick={handleWishlist}
-              style={{
-                position: 'absolute', top: 12, right: 12,
-                width: 40, height: 40, borderRadius: '50%',
-                background: '#ffffff', border: '1px solid #e2e8f0',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: '0 6px 16px rgba(0,0,0,0.12)', cursor: 'pointer',
-              }}
-            >
-              <Heart size={18} fill={isWishlisted ? '#e11d48' : 'none'} color={isWishlisted ? '#e11d48' : '#64748b'} />
-            </button>
+            
 
             <span style={{
               position: 'absolute', bottom: 12, left: 12,

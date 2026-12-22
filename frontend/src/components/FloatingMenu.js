@@ -1,19 +1,16 @@
 import React, { useState, useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import { Link, useLocation } from 'react-router-dom'
-import { Store, ShoppingCart, Heart, Package, MapPin, CreditCard, UserCog, Crown, LogIn, Menu, X, ChevronRight } from 'lucide-react'
-import { getWishlist } from '../actions/wishlistActions'
+import { ShoppingCart, Package, MapPin, CreditCard, UserCog, Crown, LogIn, Menu, X, ChevronRight } from 'lucide-react'
 import { STORE_CONFIGS } from '../utils/storeTiming'
 import './FloatingMenu.css'
 
 function FloatingMenu() {
     const [open, setOpen] = useState(false)
-    const dispatch = useDispatch()
     const location = useLocation()
 
     const { userInfo } = useSelector(state => state.userLoginReducer || {})
     const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
-    const wishlistProducts = useSelector(state => state.wishlistReducer?.products || [])
 
     const queryParams = new URLSearchParams(location.search)
     const activeBusiness = queryParams.get('business') || localStorage.getItem('sv_active_store') || 'standard'
@@ -26,20 +23,13 @@ function FloatingMenu() {
         }
     }, [location.search])
 
-    useEffect(() => {
-        if (userInfo?.token) {
-            dispatch(getWishlist())
-        }
-    }, [dispatch, userInfo?.token])
-
     const cartCount = cartItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
-    const wishlistCount = wishlistProducts.length
 
     const storeTheme = {
-        standard: { grad: 'linear-gradient(135deg, #312e81, #4f46e5)', accent: '#4f46e5', soft: '#eef2ff' },
-        daily_needs: { grad: 'linear-gradient(135deg, #065f46, #059669)', accent: '#059669', soft: '#ecfdf5' },
-        nightbite: { grad: 'linear-gradient(135deg, #881337, #e11d48)', accent: '#e11d48', soft: '#fff1f2' },
-    }[activeBusiness] || { grad: 'linear-gradient(135deg, #312e81, #4f46e5)', accent: '#4f46e5', soft: '#eef2ff' }
+        standard: { grad: 'linear-gradient(135deg, #312e81, #4f46e5)', accent: '#4f46e5' },
+        daily_needs: { grad: 'linear-gradient(135deg, #065f46, #059669)', accent: '#059669' },
+        nightbite: { grad: 'linear-gradient(135deg, #881337, #e11d48)', accent: '#e11d48' },
+    }[activeBusiness] || { grad: 'linear-gradient(135deg, #312e81, #4f46e5)', accent: '#4f46e5' }
 
     const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/')
 
@@ -63,26 +53,18 @@ function FloatingMenu() {
                                 </div>
                                 <div style={{ minWidth: 0 }}>
                                     <strong className="d-block text-white text-truncate">{userInfo?.username || 'Guest Shopper'}</strong>
-                                    <small className="d-block text-white-50 text-truncate">{userInfo?.email || 'Sign in to ShopVerse'}</small>
+                                    <small className="d-block text-white-50 text-truncate">{userInfo?.email || 'Sign in to SingaiExpress'}</small>
                                 </div>
                             </div>
                         </div>
 
                         <div className="floating-menu-links">
-                            
-
                             {userInfo ? (
                                 <>
                                     <Link to="/cart/" className={isActive('/cart') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
                                         <span className="sv-fm-ico" style={{ background: '#ecfdf5', color: '#059669' }}><ShoppingCart size={17} /></span>
                                         <span className="flex-fill">My Cart</span>
                                         <span className="sv-fm-badge" style={{ background: '#059669' }}>{cartCount}</span>
-                                    </Link>
-
-                                    <Link to="/wishlist/" className={isActive('/wishlist') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                                        <span className="sv-fm-ico" style={{ background: '#fff1f2', color: '#e11d48' }}><Heart size={17} /></span>
-                                        <span className="flex-fill">My Wishlist</span>
-                                        <span className="sv-fm-badge" style={{ background: '#e11d48' }}>{wishlistCount}</span>
                                     </Link>
 
                                     <Link to="/all-orders/" className={isActive('/all-orders') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
