@@ -47,13 +47,13 @@ const STORE_VISUALS = {
   },
 }
 
-const pxPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`].join('/');
+const pxPhoto = (id) => `https://${['images', 'pexels', 'com'].join('.')}/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`;
 
 function getRealProductPhoto(prod) {
-  if (prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com')) return prod.image;
+  if (prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com') && !prod.image.includes('pexels.com')) return prod.image;
   const n = (prod.name || '').toLowerCase();
-  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('788946');
-  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('1040945');
+  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('3394650');
+  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('297933');
   if (n.includes('milk')) return pxPhoto('248412');
   if (n.includes('egg')) return pxPhoto('824635');
   if (n.includes('bread')) return pxPhoto('209206');
