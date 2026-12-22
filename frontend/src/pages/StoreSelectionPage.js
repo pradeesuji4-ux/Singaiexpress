@@ -19,7 +19,7 @@ const STORES = [
       { url: buildPhoto('3394650'), name: 'Headphones' },
       { url: buildPhoto('2529148'), name: 'Sneakers & Shoes' },
       { url: buildPhoto('437037'), name: 'Smart Watches' },
-      { url: buildPhoto('18105'), name: 'Laptops & Tech' },
+      { url: buildPhoto('7974'), name: 'Laptops & Tech' },
       { url: buildPhoto('298863'), name: 'Men & Women Wear' },
     ],
     btnBg: 'linear-gradient(135deg, #4f46e5, #6366f1)',
@@ -36,7 +36,7 @@ const STORES = [
       { url: buildPhoto('1435904'), name: 'Fresh Vegetables' },
       { url: buildPhoto('1132047'), name: 'Organic Fruits' },
       { url: buildPhoto('1775043'), name: 'Bakery & Bread' },
-      { url: buildPhoto('162712'), name: 'Farm Fresh Eggs' },
+      { url: buildPhoto('824635'), name: 'Breakfast & Eggs' },
       { url: buildPhoto('264636'), name: 'Daily Groceries' },
       { url: buildPhoto('1656663'), name: 'Farm Greens' },
     ],
@@ -86,6 +86,7 @@ function StoreCard({ store, userInfo, onOpen }) {
             src={currentItem.url}
             alt={currentItem.name}
             loading="eager"
+            onError={() => setActiveIdx((prev) => (prev + 1) % store.photos.length)}
             style={{
               width: '100%',
               height: '100%',
