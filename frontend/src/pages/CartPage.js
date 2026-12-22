@@ -136,10 +136,20 @@ function CartPage() {
     const hasNb = visibleItems.some(i => i.business_type === 'nightbite')
 
     if (hasDn && !getStoreStatus('daily_needs').isOpen) {
+      if (hasNb && getStoreStatus('nightbite').isOpen) {
+        setExpressSubFilter('nightbite')
+        setAlert({ type: 'info', title: 'Daily Needs Just Closed', message: 'Switched to NightBite items so you can order right now!', id: Date.now() })
+        return
+      }
       setAlert({ type: 'error', title: 'Daily Needs Closed', message: `Opens: ${getStoreStatus('daily_needs').nextOpenLabel}`, id: Date.now() })
       return
     }
     if (hasNb && !getStoreStatus('nightbite').isOpen) {
+      if (hasDn && getStoreStatus('daily_needs').isOpen) {
+        setExpressSubFilter('daily_needs')
+        setAlert({ type: 'info', title: 'NightBite Just Closed', message: 'Switched to Daily Needs items so you can order right now!', id: Date.now() })
+        return
+      }
       setAlert({ type: 'error', title: 'NightBite Closed', message: `Opens: ${getStoreStatus('nightbite').nextOpenLabel}`, id: Date.now() })
       return
     }

@@ -516,19 +516,52 @@ function ProductsListPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => history.push('/home?business=standard')}
-              style={{
-                width: '100%', padding: '13px 18px', borderRadius: 14, border: 'none',
-                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)', color: '#ffffff',
-                fontSize: 13.5, fontWeight: 800, cursor: 'pointer',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              }}
-            >
-              <ShoppingBag size={16} />
-              <span>Browse 24/7 ShopVerse Marketplace →</span>
-            </button>
+            {(() => {
+              const other1Hr = bType === 'daily_needs' ? 'nightbite' : 'daily_needs'
+              const otherStatus = getStoreStatus(other1Hr)
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {otherStatus.isOpen && (
+                    <button
+                      type="button"
+                      onClick={() => history.push(`/home?business=${other1Hr}`)}
+                      style={{
+                        width: '100%', padding: '13px 18px', borderRadius: 14, border: 'none',
+                        background: other1Hr === 'nightbite'
+                          ? 'linear-gradient(135deg, #e11d48, #f43f5e)'
+                          : 'linear-gradient(135deg, #059669, #10b981)',
+                        color: '#ffffff',
+                        fontSize: 13.5, fontWeight: 800, cursor: 'pointer',
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                        boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
+                      }}
+                    >
+                      {other1Hr === 'nightbite' ? <Flame size={16} /> : <Zap size={16} />}
+                      <span>
+                        {other1Hr === 'nightbite'
+                          ? 'NightBite is OPEN · Order Hot Food (45m) →'
+                          : 'Daily Needs is OPEN · Order Groceries (60m) →'}
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => history.push('/home?business=standard')}
+                    style={{
+                      width: '100%', padding: '12px 18px', borderRadius: 14,
+                      border: '1px solid rgba(255,255,255,0.28)',
+                      background: 'rgba(15, 23, 42, 0.55)', color: '#ffffff',
+                      fontSize: 13, fontWeight: 800, cursor: 'pointer',
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    }}
+                  >
+                    <ShoppingBag size={16} />
+                    <span>Browse 24/7 ShopVerse Marketplace →</span>
+                  </button>
+                </div>
+              )
+            })()}
           </div>
         </div>
       ) : (
