@@ -518,7 +518,7 @@ function SuperAdminDashboardPage() {
                             rows={2}
                             className="form-control form-control-sm"
                             value={cfg.closedNews || ''}
-                            onChange={e => handleTimingChange(bKey, 'closedNews', e.target.value)}
+                            onChange={e => handleStoreTimingUpdate(bKey, 'closedNews', e.target.value)}
                           />
                         </div>
                       )}

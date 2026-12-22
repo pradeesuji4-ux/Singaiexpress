@@ -85,6 +85,7 @@ export function saveStoreConfig(businessType, updatedFields) {
     ...updatedFields,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  try { window.dispatchEvent(new Event('sv-timing-updated')); } catch {}
   return all;
 }
 

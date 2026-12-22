@@ -165,9 +165,11 @@ function ProductsListPage() {
     const refreshTiming = () => setTimingTick(t => t + 1)
     window.addEventListener('focus', refreshTiming)
     window.addEventListener('storage', refreshTiming)
+    window.addEventListener('sv-timing-updated', refreshTiming)
     return () => {
       window.removeEventListener('focus', refreshTiming)
       window.removeEventListener('storage', refreshTiming)
+      window.removeEventListener('sv-timing-updated', refreshTiming)
     }
   }, [])
   const liveStatus = getStoreStatus(bType)
@@ -178,6 +180,8 @@ function ProductsListPage() {
   useEffect(() => {
     localStorage.setItem('sv_active_store', bType)
     setCatSlug('')
+    setCategories([])
+    setProducts([])
     setQ('')
     setSortBy('featured')
     setBudgetCap('all')
