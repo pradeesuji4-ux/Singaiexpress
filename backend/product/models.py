@@ -128,8 +128,39 @@ class Product(models.Model):
             models.Index(fields=["is_active", "created_at"]),
         ]
 
-    def save(self, *args, **kwargs):
+    def _extract_image_to_base64(self):
+        import base64
+        from io import BytesIO
+        if not self.image:
+            return
+        try:
+            file_obj = getattr(self.image, "file", None) or self.image
+            if hasattr(file_obj, "seek"):
+                file_obj.seek(0)
+            raw = file_obj.read()
+            if not raw:
+                return
+            if hasattr(file_obj, "seek"):
+                file_obj.seek(0)
+            try:
+                from PIL import Image
+                pil_img = Image.open(BytesIO(raw))
+                if pil_img.mode not in ("RGB", "L"):
+                    pil_img = pil_img.convert("RGB")
+                if pil_img.width > 720:
+                    new_h = int((pil_img.height * 720) / pil_img.width)
+                    pil_img = pil_img.resize((720, new_h), Image.LANCZOS)
+                buf = BytesIO()
+                pil_img.save(buf, format="JPEG", quality=80, optimize=True)
+                b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                self.image_data = f"data:image/jpeg;base64,{b64}"
+            except Exception:
+                b64 = base64.b64encode(raw).decode("ascii")
+                self.image_data = f"data:image/jpeg;base64,{b64}"
+        except Exception:
+            pass
 
+    def save(self, *args, **kwargs):
         if self.name:
             self.name = self.name.strip()
 
@@ -144,6 +175,7 @@ class Product(models.Model):
 
             self.slug = slug
 
+        self._extract_image_to_base64()
         super().save(*args, **kwargs)
 
     def __str__(self):
