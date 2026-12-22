@@ -13,8 +13,7 @@ const STORE_VISUALS = {
     title: 'ShopVerse Marketplace',
     subtitle: 'Fashion, Electronics, Home Appliances & Rentals · 24/7 Open · 2 Days Delivery',
     heroGradient: 'linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%)',
-    heroPhoto: 'https://unsplash.com',
-    accent: '#4f46e5',
+        accent: '#4f46e5',
     badgeBg: '#eef2ff',
     badgeColor: '#4338ca',
     eta: '2 DAYS DELIVERY',
@@ -26,8 +25,7 @@ const STORE_VISUALS = {
     title: 'SingaiExpress Daily Needs',
     subtitle: 'Fresh Milk, Farm Eggs, Bread & Groceries · 8:00 AM – 8:00 PM · 1 Hour Delivery',
     heroGradient: 'linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%)',
-    heroPhoto: 'https://unsplash.com',
-    accent: '#059669',
+        accent: '#059669',
     badgeBg: '#ecfdf5',
     badgeColor: '#047857',
     eta: '1 HR EXPRESS',
@@ -39,8 +37,7 @@ const STORE_VISUALS = {
     title: 'NightBite Cravings',
     subtitle: 'Burgers, Grilled Sandwiches, Shakes & Desserts · 4:00 PM – 10:00 PM · 1 Hour Delivery',
     heroGradient: 'linear-gradient(135deg, #881337 0%, #be123c 55%, #e11d48 100%)',
-    heroPhoto: 'https://unsplash.com',
-    accent: '#e11d48',
+        accent: '#e11d48',
     badgeBg: '#fff1f2',
     badgeColor: '#be123c',
     eta: 'HOT IN 1 HR',
@@ -51,16 +48,24 @@ const STORE_VISUALS = {
 }
 
 function getSmartProductImage(prod, fallback) {
-  if (prod.image) return prod.image
+  if (prod.image && prod.image.startsWith('http')) return prod.image
   const n = (prod.name || '').toLowerCase()
-  if (n.includes('earbud') || n.includes('headphone') || n.includes('audio')) return 'https://unsplash.com'
-  if (n.includes('shirt') || n.includes('cotton') || n.includes('wear')) return 'https://unsplash.com'
-  if (n.includes('milk')) return 'https://unsplash.com'
-  if (n.includes('egg')) return 'https://unsplash.com'
-  if (n.includes('bread')) return 'https://unsplash.com'
-  if (n.includes('burger')) return 'https://unsplash.com'
-  if (n.includes('sandwich')) return 'https://unsplash.com'
-  if (n.includes('shake') || n.includes('chocolate')) return 'https://unsplash.com'
+  if (n.includes('earbud') || n.includes('headphone') || n.includes('audio'))
+    return 'https://unsplash.com'
+  if (n.includes('shirt') || n.includes('cotton') || n.includes('wear'))
+    return 'https://unsplash.com'
+  if (n.includes('milk'))
+    return 'https://unsplash.com'
+  if (n.includes('egg'))
+    return 'https://unsplash.com'
+  if (n.includes('bread'))
+    return 'https://unsplash.com'
+  if (n.includes('burger'))
+    return 'https://unsplash.com'
+  if (n.includes('sandwich'))
+    return 'https://unsplash.com'
+  if (n.includes('shake') || n.includes('chocolate'))
+    return 'https://unsplash.com'
   return fallback
 }
 
@@ -147,7 +152,6 @@ function ProductsListPage() {
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
       <div className="sv-shop-hero" style={{ background: vis.heroGradient }}>
-        <img src={vis.heroPhoto} alt={vis.title} className="sv-shop-hero-bg" />
         <div className="sv-shop-hero-inner">
           <div className="sv-shop-status">
             <StatusIcon size={13} />
