@@ -85,7 +85,7 @@ function StoreSelectionPage() {
               <article className="sv-store-box" key={store.id} onClick={() => history.push(`/home?business=${store.id}`)}>
                 <div>
                   <div className="sv-store-media">
-                    <img src={store.image} alt={store.name} />
+                    <div style={{ width: "100%", height: "100%", background: store.overlay }} />
                     <div className="sv-store-overlay" style={{ background: store.overlay }}>
                       <div className="sv-store-top-row">
                         <span className="sv-store-pill">{store.badge}</span>

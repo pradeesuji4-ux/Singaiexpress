@@ -194,7 +194,13 @@ function ProductsListPage() {
               <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-prod-card">
                 <div>
                   <div className="sv-prod-img-wrap">
-                    <img src={getSmartProductImage(prod, vis.fallbackImg)} alt={prod.name} />
+                    {prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com') ? (
+                      <img src={prod.image} alt={prod.name} />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', background: vis.badgeBg, color: vis.accent, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 28 }}>
+                        {(prod.name || 'S').charAt(0).toUpperCase()}
+                      </div>
+                    )}
                   </div>
                   <span className="sv-prod-eta" style={{ background: vis.badgeBg, color: vis.badgeColor }}>
                     {vis.eta}

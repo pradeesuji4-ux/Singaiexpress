@@ -124,7 +124,7 @@ export const getProductDetails = (id) => async (dispatch) => {
             type: PRODUCT_DETAILS_REQUEST
         })
 
-        const { data } = await axios.get(`/api/product/${id}/`)
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null'); const cfg = userInfo?.token ? { headers: { Authorization: `Bearer ${userInfo.token}` } } : {}; const { data } = await axios.get(`/api/product/${id}/`, cfg)
 
         dispatch({
             type: PRODUCT_DETAILS_SUCCESS,
