@@ -123,6 +123,7 @@ class SuperAdminOverviewView(APIView):
                 "total_cost": float(p.total_cost),
                 "profit": float(p.profit),
                 "stock": p.stock,
+                "image": (getattr(p, "image_data", "") or (p.image.url if p.image else "")),
                 "is_active": p.is_active,
             })
 

@@ -461,3 +461,17 @@ class ProductCostDetailView(APIView):
             "success": False,
             "errors": serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProductPhotoUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        user = request.user
+        if not (getattr(user, "is_superuser", False) or getattr(user, "is_staff", False)):
+            return Response({"detail": "Admin access required."}, status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, id=pk)
+        saved = _save_uploaded_image_to_db(request, product)
+        if not saved:
+            return Response({"detail": "No valid image provided."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"success": True, "id": product.id, "image": product.image_data}, status=status.HTTP_200_OK)

@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { Link, useHistory } from 'react-router-dom'
 import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings, BarChart3, Server, ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
+import { compressImageFile } from '../utils/imageCompress'
 import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
 
 const getApiBase = () => {
@@ -115,6 +116,22 @@ function SuperAdminDashboardPage() {
     saveStoreConfig(bType, updated)
     setTimingConfigs(getStoreConfigs())
     setAlert({ type: 'success', title: 'Store Timing Updated', message: `${updated.name} schedule saved!`, id: Date.now() })
+  }
+
+  const handleDirectPhotoUpload = async (prodId, prodName, file) => {
+    if (!file) return
+    try {
+      const { dataUrl } = await compressImageFile(file, 720, 0.8)
+      if (!dataUrl || !dataUrl.startsWith('data:image')) {
+        setAlert({ type: 'error', title: 'Invalid Image', message: 'Please pick a valid photo.', id: Date.now() })
+        return
+      }
+      await axios.post(`${getApiBase()}/api/product-photo/${prodId}/`, { image_data: dataUrl }, authHeader)
+      setAlert({ type: 'success', title: 'Photo Uploaded!', message: `Photo saved for "${prodName}"!`, id: Date.now() })
+      loadData()
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
+    }
   }
 
   if (loading) return <div className="container py-5 text-center"><h4>Loading SUPER ADMIN – Full Control...</h4></div>
@@ -292,11 +309,24 @@ function SuperAdminDashboardPage() {
             <div className="d-flex flex-column gap-2">
               {products.length === 0 ? <p className="text-muted text-center py-3">No products yet. Tap "+ Add Product" above!</p> : products.map(p => (
                 <div key={p.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <div>
-                    <span className="badge bg-secondary me-2">{p.business_type}</span><strong>{p.name}</strong>
-                    <div className="small text-muted">Price: ₹{p.price.toFixed(0)} · Cost: ₹{p.total_cost.toFixed(0)} · Profit: <strong className="text-success">₹{p.profit.toFixed(0)}</strong> · Stock: {p.stock}</div>
+                  <div className="d-flex align-items-center gap-3">
+                    <div style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', background: '#e2e8f0', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      {p.image ? (
+                        <img src={p.image} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        <span className="fw-bold text-muted small">No Pic</span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="badge bg-secondary me-2">{p.business_type}</span><strong>{p.name}</strong>
+                      <div className="small text-muted">Price: ₹{p.price.toFixed(0)} · Cost: ₹{p.total_cost.toFixed(0)} · Profit: <strong className="text-success">₹{p.profit.toFixed(0)}</strong> · Stock: {p.stock}</div>
+                    </div>
                   </div>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex flex-wrap gap-2">
+                    <label className="btn btn-sm btn-success fw-bold mb-0" style={{ cursor: 'pointer' }}>
+                      📷 Photo
+                      <input type="file" accept="image/*" hidden onChange={e => handleDirectPhotoUpload(p.id, p.name, e.target.files[0])} />
+                    </label>
                     <Link to={`/product-update/${p.id}/`} className="btn btn-sm btn-outline-primary">Edit</Link>
                     <button onClick={() => handleDeleteProduct(p.id, p.name)} className="btn btn-sm btn-outline-danger">Delete</button>
                   </div>
