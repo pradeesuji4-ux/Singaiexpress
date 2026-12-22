@@ -14,13 +14,13 @@ const STORES = [
     badge: '24/7 OPEN · 2 DAYS DELIVERY',
     description: 'Latest electronics, trendy fashion, home appliances & rentals delivered across Singampunari in 2 days.',
     photos: [
-      buildPhoto('5632402'),
-      buildPhoto('788946'),
-      buildPhoto('3394650'),
-      buildPhoto('2529148'),
-      buildPhoto('437037'),
-      buildPhoto('18105'),
-      buildPhoto('298863'),
+      { url: buildPhoto('5632402'), name: 'Trendy Fashion' },
+      { url: buildPhoto('788946'), name: 'Smartphones' },
+      { url: buildPhoto('3394650'), name: 'Headphones' },
+      { url: buildPhoto('2529148'), name: 'Sneakers & Shoes' },
+      { url: buildPhoto('437037'), name: 'Smart Watches' },
+      { url: buildPhoto('18105'), name: 'Laptops & Tech' },
+      { url: buildPhoto('298863'), name: 'Men & Women Wear' },
     ],
     btnBg: 'linear-gradient(135deg, #4f46e5, #6366f1)',
     icon: ShoppingBag,
@@ -32,13 +32,13 @@ const STORES = [
     badge: '8 AM – 8 PM · 1 HR DELIVERY',
     description: 'Morning-to-evening farm fresh milk, eggs, bakery & daily essentials delivered to your home in 1 hour.',
     photos: [
-      buildPhoto('264636'),
-      buildPhoto('1435904'),
-      buildPhoto('1132047'),
-      buildPhoto('248412'),
-      buildPhoto('1775043'),
-      buildPhoto('162712'),
-      buildPhoto('1656663'),
+      { url: buildPhoto('248412'), name: 'Fresh Milk' },
+      { url: buildPhoto('1435904'), name: 'Fresh Vegetables' },
+      { url: buildPhoto('1132047'), name: 'Organic Fruits' },
+      { url: buildPhoto('1775043'), name: 'Bakery & Bread' },
+      { url: buildPhoto('162712'), name: 'Farm Fresh Eggs' },
+      { url: buildPhoto('264636'), name: 'Daily Groceries' },
+      { url: buildPhoto('1656663'), name: 'Farm Greens' },
     ],
     btnBg: 'linear-gradient(135deg, #059669, #10b981)',
     icon: ShoppingBasket,
@@ -50,13 +50,13 @@ const STORES = [
     badge: '4 PM – 10 PM · 1 HR DELIVERY',
     description: 'Hot grilled burgers, refreshing mojitos, loaded sandwiches & crispy snacks delivered fresh in 1 hour.',
     photos: [
-      buildPhoto('1639557'),
-      buildPhoto('1187766'),
-      buildPhoto('1600711'),
-      buildPhoto('825661'),
-      buildPhoto('1583884'),
-      buildPhoto('3727250'),
-      buildPhoto('461198'),
+      { url: buildPhoto('1639557'), name: 'Grilled Burger' },
+      { url: buildPhoto('1187766'), name: 'Mint Mojito' },
+      { url: buildPhoto('1600711'), name: 'Club Sandwich' },
+      { url: buildPhoto('825661'), name: 'Hot Cheese Pizza' },
+      { url: buildPhoto('1583884'), name: 'French Fries' },
+      { url: buildPhoto('3727250'), name: 'Thick Milkshake' },
+      { url: buildPhoto('461198'), name: 'Spicy Shawarma' },
     ],
     btnBg: 'linear-gradient(135deg, #e11d48, #f97316)',
     icon: Utensils,
@@ -76,13 +76,15 @@ function StoreCard({ store, userInfo, onOpen }) {
     return () => clearInterval(timer)
   }, [store.photos.length])
 
+  const currentItem = store.photos[activeIdx]
+
   return (
     <article className="sv-store-box" onClick={onOpen}>
       <div>
         <div className="sv-store-media" style={{ background: store.btnBg, position: 'relative', overflow: 'hidden' }}>
           <img
-            src={store.photos[activeIdx]}
-            alt={store.name}
+            src={currentItem.url}
+            alt={currentItem.name}
             loading="eager"
             style={{
               width: '100%',
@@ -96,6 +98,22 @@ function StoreCard({ store, userInfo, onOpen }) {
             <div className="sv-store-top-row">
               <span className="sv-store-pill">{store.badge}</span>
               <div className="sv-store-ico"><Icon size={18} /></div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <span style={{
+                background: 'rgba(15, 23, 42, 0.82)',
+                backdropFilter: 'blur(6px)',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: 999,
+                border: '1px solid rgba(255,255,255,0.2)',
+                letterSpacing: '0.02em',
+              }}>
+                {currentItem.name}
+              </span>
             </div>
           </div>
         </div>
