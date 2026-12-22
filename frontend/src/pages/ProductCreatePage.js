@@ -50,10 +50,7 @@ const ProductCreatePage = () => {
                 image_data: preview || "",
             }, { headers })
 
-            const newId = res.data?.product?.id || res.data?.id
-            if (newId && preview && preview.startsWith('data:image')) {
-                await axios.post(`${apiBase}/api/product-photo/${newId}/`, { image_data: preview }, { headers })
-            }
+
 
             alert("Product & Photo saved successfully!")
             history.push("/superadmin/")
