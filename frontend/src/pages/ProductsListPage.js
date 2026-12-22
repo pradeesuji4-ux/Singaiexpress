@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, useHistory, Link } from 'react-router-dom'
-import { getProductsList, getCategoriesList } from '../actions/productActions'
+import axios from 'axios'
+import { getProductsList } from '../actions/productActions'
 import { addToCart } from '../actions/cartActions'
 import { Search, Clock, Zap, Flame, ShoppingBag, ArrowLeft, Plus, Sparkles } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
@@ -37,7 +38,7 @@ function ProductsListPage() {
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const { products = [], loading, error } = useSelector(state => state.productsListReducer || {})
-  const { categories = [] } = useSelector(state => state.categoriesListReducer || {})
+  const [categories, setCategories] = useState([])
 
   const [selectedCategory, setSelectedCategory] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
@@ -50,8 +51,11 @@ function ProductsListPage() {
   }, [businessType])
 
   useEffect(() => {
-    dispatch(getCategoriesList(businessType))
-  }, [dispatch, businessType])
+    const token = userInfo?.token
+    axios.get(`/api/categories/?business_type=${businessType}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {})
+      .then(res => setCategories(Array.isArray(res.data) ? res.data : (res.data?.results || [])))
+      .catch(() => setCategories([]))
+  }, [businessType, userInfo?.token])
 
   useEffect(() => {
     dispatch(getProductsList({ business_type: businessType, category: selectedCategory }))
