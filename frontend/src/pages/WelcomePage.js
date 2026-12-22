@@ -8,8 +8,9 @@ const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'p
 const FEATURED_CARDS = [
   {
     storeName: 'ShopVerse',
-    badgeBg: 'rgba(99, 102, 241, 0.28)',
+    badgeBg: 'rgba(99, 102, 241, 0.32)',
     badgeColor: '#c7d2fe',
+    borderGlow: 'rgba(129, 140, 248, 0.35)',
     bg: '#1e1b4b',
     delayMs: 0,
     items: [
@@ -24,8 +25,9 @@ const FEATURED_CARDS = [
   },
   {
     storeName: 'Daily Needs',
-    badgeBg: 'rgba(16, 185, 129, 0.25)',
+    badgeBg: 'rgba(16, 185, 129, 0.3)',
     badgeColor: '#a7f3d0',
+    borderGlow: 'rgba(52, 211, 153, 0.35)',
     bg: '#064e3b',
     delayMs: 350,
     items: [
@@ -40,8 +42,9 @@ const FEATURED_CARDS = [
   },
   {
     storeName: 'NightBite',
-    badgeBg: 'rgba(249, 115, 22, 0.28)',
+    badgeBg: 'rgba(249, 115, 22, 0.32)',
     badgeColor: '#fed7aa',
+    borderGlow: 'rgba(251, 146, 60, 0.38)',
     bg: '#7c2d12',
     delayMs: 700,
     items: [
@@ -56,9 +59,10 @@ const FEATURED_CARDS = [
   },
   {
     storeName: '3-in-1 Deals',
-    badgeBg: 'rgba(168, 85, 247, 0.28)',
-    badgeColor: '#e9d5ff',
-    bg: '#3b0764',
+    badgeBg: 'rgba(236, 72, 153, 0.32)',
+    badgeColor: '#fbcfe8',
+    borderGlow: 'rgba(244, 114, 182, 0.38)',
+    bg: '#500724',
     delayMs: 1050,
     items: [
       { img: buildPhoto('3394650'), title: 'Wireless Headphones', subtitle: 'ShopVerse · 2 Days', price: '₹1,899' },
@@ -87,18 +91,18 @@ function SmoothShowcaseCard({ card, slideIdx }) {
   return (
     <div
       style={{
-        background: 'rgba(15, 23, 42, 0.85)',
-        backdropFilter: 'blur(12px)',
-        borderRadius: 15,
+        background: 'linear-gradient(160deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92))',
+        backdropFilter: 'blur(14px)',
+        borderRadius: 16,
         overflow: 'hidden',
-        border: '1px solid rgba(255, 255, 255, 0.14)',
-        boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45)',
+        border: `1px solid ${card.borderGlow}`,
+        boxShadow: '0 12px 28px rgba(0, 0, 0, 0.5)',
         cursor: 'default',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      <div style={{ height: 84, background: card.bg, overflow: 'hidden', position: 'relative' }}>
+      <div style={{ height: 86, background: card.bg, overflow: 'hidden', position: 'relative' }}>
         {card.items.map((item, idx) => (
           <img
             key={item.title}
@@ -120,21 +124,21 @@ function SmoothShowcaseCard({ card, slideIdx }) {
         ))}
       </div>
 
-      <div style={{ padding: '8px 10px 9px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ padding: '9px 10px 10px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f8fafc', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {current.title}
           </div>
-          <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 6 }}>
+          <div style={{ fontSize: 9.5, color: '#cbd5e1', marginBottom: 6 }}>
             {current.subtitle}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 12.5, fontWeight: 800, color: '#ffffff' }}>{current.price}</span>
+          <span style={{ fontSize: 13, fontWeight: 900, color: '#ffffff' }}>{current.price}</span>
           <span style={{
             fontSize: 8.5, fontWeight: 800, color: card.badgeColor,
             background: card.badgeBg,
-            padding: '2px 7px', borderRadius: 6,
+            padding: '2.5px 7px', borderRadius: 6,
           }}>
             {card.storeName}
           </span>
@@ -147,14 +151,14 @@ function SmoothShowcaseCard({ card, slideIdx }) {
 function DeliveryRiderBanner() {
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(30, 27, 75, 0.78), rgba(15, 23, 42, 0.88))',
-      border: '1px solid rgba(165, 180, 252, 0.24)',
-      borderRadius: 16,
-      padding: '10px 14px 8px',
-      marginBottom: 16,
+      background: 'linear-gradient(135deg, rgba(49, 46, 129, 0.72), rgba(15, 23, 42, 0.9), rgba(6, 78, 59, 0.65))',
+      border: '1px solid rgba(167, 139, 250, 0.35)',
+      borderRadius: 18,
+      padding: '11px 14px 9px',
+      margin: '18px 0 22px',
       position: 'relative',
       overflow: 'hidden',
-      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.45)',
+      boxShadow: '0 14px 32px rgba(0, 0, 0, 0.5)',
     }}>
       <style>{`
         @keyframes riderCruise {
@@ -163,7 +167,7 @@ function DeliveryRiderBanner() {
         }
         @keyframes bikeBounce {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-2.2px); }
+          50% { transform: translateY(-2.4px); }
         }
         @keyframes wheelSpin {
           0% { transform: rotate(0deg); }
@@ -174,20 +178,20 @@ function DeliveryRiderBanner() {
           100% { background-position: -48px 0; }
         }
         @keyframes windPulse {
-          0%, 100% { opacity: 0.25; transform: translateX(0); }
-          50% { opacity: 0.85; transform: translateX(-6px); }
+          0%, 100% { opacity: 0.3; transform: translateX(0); }
+          50% { opacity: 0.95; transform: translateX(-6px); }
         }
       `}</style>
 
       {/* Top Route Labels */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 700, marginBottom: 6 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#a5b4fc' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 800, marginBottom: 6 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#c7d2fe' }}>
           <MapPin size={12} color="#818cf8" /> SingaiExpress Hub
         </span>
         <span style={{
-          fontSize: 9.5, fontWeight: 800, color: '#34d399',
-          background: 'rgba(16, 185, 129, 0.14)', padding: '2px 9px', borderRadius: 999,
-          border: '1px solid rgba(52, 211, 153, 0.3)',
+          fontSize: 9.5, fontWeight: 800, color: '#6ee7b7',
+          background: 'rgba(16, 185, 129, 0.2)', padding: '2.5px 10px', borderRadius: 999,
+          border: '1px solid rgba(52, 211, 153, 0.4)',
         }}>
           ⚡ Express Delivery On The Way
         </span>
@@ -198,7 +202,6 @@ function DeliveryRiderBanner() {
 
       {/* Animated Delivery Bike Track */}
       <div style={{ position: 'relative', height: 54, width: '100%', overflow: 'hidden' }}>
-        {/* Moving Rider Container */}
         <div style={{
           position: 'absolute',
           bottom: 6,
@@ -207,36 +210,26 @@ function DeliveryRiderBanner() {
           willChange: 'transform',
         }}>
           <div style={{ animation: 'bikeBounce 0.45s ease-in-out infinite', display: 'flex', alignItems: 'center' }}>
-            {/* Wind speed lines behind bike */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 4, animation: 'windPulse 0.6s ease-in-out infinite' }}>
-              <span style={{ width: 14, height: 2, background: '#818cf8', borderRadius: 2 }} />
+              <span style={{ width: 14, height: 2, background: '#a78bfa', borderRadius: 2 }} />
               <span style={{ width: 20, height: 2, background: '#38bdf8', borderRadius: 2 }} />
-              <span style={{ width: 10, height: 2, background: '#c084fc', borderRadius: 2 }} />
+              <span style={{ width: 10, height: 2, background: '#f472b6', borderRadius: 2 }} />
             </div>
 
-            {/* Custom Vector Delivery Scooter & Rider */}
             <svg width="74" height="44" viewBox="0 0 74 44" fill="none" xmlns="http://w3.org">
-              {/* Delivery Box on Back */}
-              <rect x="6" y="13" width="16" height="14" rx="3" fill="#4f46e5" stroke="#a5b4fc" strokeWidth="1.2" />
+              <rect x="6" y="13" width="16" height="14" rx="3" fill="#4f46e5" stroke="#c7d2fe" strokeWidth="1.2" />
               <path d="M9 19H19" stroke="#fde047" strokeWidth="1.5" strokeLinecap="round" />
-              {/* Rider Body */}
               <path d="M26 24L31 14L40 16L43 22" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              {/* Rider Helmet */}
               <circle cx="33" cy="8" r="5" fill="#f8fafc" />
               <path d="M34 6.5H38.5C38.5 9 36.5 10.5 34 10.5V6.5Z" fill="#0f172a" />
-              {/* Scooter Body */}
               <path d="M14 29H48L54 20H46L42 26H24L18 22H12L14 29Z" fill="#f97316" />
-              {/* Headlight Beam */}
-              <polygon points="55,19 72,14 72,25" fill="url(#headlightGlow)" opacity="0.7" />
-              {/* Front Fork */}
+              <polygon points="55,19 72,14 72,25" fill="url(#headlightGlow)" opacity="0.75" />
               <line x1="50" y1="20" x2="55" y2="33" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
-              {/* Rear Wheel */}
               <g style={{ transformOrigin: '18px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
                 <circle cx="18" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
                 <line x1="18" y1="28" x2="18" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
                 <line x1="12" y1="34" x2="24" y2="34" stroke="#e2e8f0" strokeWidth="1.2" />
               </g>
-              {/* Front Wheel */}
               <g style={{ transformOrigin: '55px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
                 <circle cx="55" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
                 <line x1="55" y1="28" x2="55" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
@@ -252,14 +245,14 @@ function DeliveryRiderBanner() {
           </div>
         </div>
 
-        {/* Scrolling Asphalt Road & Lane Dashes */}
+        {/* Colorful Glowing Road Strip */}
         <div style={{
           position: 'absolute',
           bottom: 0,
           left: 0,
           right: 0,
           height: 6,
-          background: '#1e293b',
+          background: 'linear-gradient(90deg, #312e81, #1e293b, #065f46)',
           borderRadius: 999,
           overflow: 'hidden',
         }}>
@@ -267,7 +260,7 @@ function DeliveryRiderBanner() {
             width: '100%',
             height: 2,
             marginTop: 2,
-            backgroundImage: 'repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 14px, transparent 14px, transparent 28px)',
+            backgroundImage: 'repeating-linear-gradient(90deg, #fde047 0px, #fde047 14px, transparent 14px, transparent 28px)',
             backgroundSize: '48px 2px',
             animation: 'roadScroll 0.6s linear infinite',
           }} />
@@ -307,200 +300,206 @@ function WelcomePage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'radial-gradient(circle at 20% 20%, #311068 0%, #150c38 45%, #09071a 100%)',
+      background: 'radial-gradient(circle at 15% 12%, #3b0764 0%, #1e1b4b 38%, #0f172a 72%, #06131f 100%)',
       color: '#ffffff',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
-      padding: '16px 14px 26px',
+      padding: '22px 14px 32px',
       position: 'relative',
       overflow: 'hidden',
       fontFamily: 'system-ui, -apple-system, sans-serif',
     }}>
-      {/* Glowing Nebula Effects */}
-      <div style={{ position: 'absolute', top: '8%', left: '35%', width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle, rgba(139,92,246,0.35), transparent 70%)', filter: 'blur(30px)', pointerEvents: 'none' }} />
-      <div style={{ position: 'absolute', bottom: '5%', right: '10%', width: 280, height: 280, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.3), transparent 70%)', filter: 'blur(30px)', pointerEvents: 'none' }} />
+      {/* Multi-Color Vibrant Ambient Glow Orbs */}
+      <div style={{ position: 'absolute', top: '-4%', left: '-6%', width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle, rgba(236,72,153,0.34), transparent 70%)', filter: 'blur(35px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: '12%', right: '-8%', width: 340, height: 340, borderRadius: '50%', background: 'radial-gradient(circle, rgba(56,189,248,0.3), transparent 70%)', filter: 'blur(35px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: '18%', left: '15%', width: 300, height: 300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.25), transparent 70%)', filter: 'blur(35px)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: '-5%', right: '8%', width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle, rgba(249,115,22,0.28), transparent 70%)', filter: 'blur(35px)', pointerEvents: 'none' }} />
 
       <div style={{ maxWidth: 1060, width: '100%', margin: '0 auto', position: 'relative', zIndex: 2 }}>
-        {/* LIVE DELIVERY BOY ROAD ANIMATION BANNER AT TOP */}
-        <DeliveryRiderBanner />
-
-        {/* TOP SPLIT SECTION: Left Welcome Hero + Right Desktop & Mobile Mockup */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: 18,
-          alignItems: 'center',
-          marginBottom: 18,
-        }}>
-          {/* LEFT HERO TEXT */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
-              <div style={{
-                width: 32, height: 32, borderRadius: 9,
-                background: 'linear-gradient(135deg, #6366f1, #a855f7)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: '0 6px 16px rgba(124,58,237,0.5)',
-              }}>
-                <ShoppingBag size={16} color="#fff" />
-              </div>
-              <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: '0.02em' }}>SingaiExpress MarketPlace</span>
-            </div>
-
+        {/* 1. TOP PROMINENT WELCOME USER HERO SECTION */}
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)',
-              padding: '4px 11px', borderRadius: 999, fontSize: 11.5, fontWeight: 700,
-              color: '#e9d5ff', marginBottom: 8,
+              width: 34, height: 34, borderRadius: 10,
+              background: 'linear-gradient(135deg, #6366f1, #ec4899)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 6px 18px rgba(236,72,153,0.45)',
             }}>
-              <Sparkles size={12} color="#facc15" />
-              <span>Welcome, {displayName}!</span>
+              <ShoppingBag size={17} color="#fff" />
             </div>
-
-            <h1 style={{
-              fontSize: 'clamp(25px, 5vw, 40px)',
-              fontWeight: 900,
-              lineHeight: 1.12,
-              margin: '0 0 8px',
-              letterSpacing: '-0.02em',
-            }}>
-              Discover Exceptional Products
-            </h1>
-
-            <p style={{
-              fontSize: 12.5,
-              color: '#cbd5e1',
-              lineHeight: 1.5,
-              maxWidth: 420,
-              margin: 0,
-            }}>
-              Welcome to Singampunari's 3-in-1 Super App — ShopVerse Marketplace, SingaiExpress Daily Needs & NightBite Cravings.
-            </p>
+            <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: '0.03em', color: '#f8fafc' }}>
+              SingaiExpress MarketPlace
+            </span>
           </div>
 
-          {/* RIGHT DESKTOP MONITOR + PHONE MOCKUP */}
-          <div style={{ position: 'relative', padding: '4px 12px 14px 0' }}>
-            <div style={{
-              background: 'linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%)',
-              borderRadius: 16,
-              border: '2.5px solid rgba(148, 163, 184, 0.35)',
-              padding: 12,
-              boxShadow: '0 20px 44px rgba(0, 0, 0, 0.65)',
-              width: '88%',
+          {/* BIG COLORFUL WELCOME USERNAME HEADING */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            marginBottom: 8,
+          }}>
+            <Sparkles size={26} color="#facc15" />
+            <h1 style={{
+              fontSize: 'clamp(30px, 6.8vw, 52px)',
+              fontWeight: 900,
+              lineHeight: 1.1,
+              margin: 0,
+              background: 'linear-gradient(90deg, #fde047 0%, #fb7185 35%, #c084fc 70%, #38bdf8 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.02em',
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span style={{ fontSize: 10, fontWeight: 800, color: '#a5b4fc', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <ShoppingBag size={11} /> MarketPlace
-                </span>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#ef4444' }} />
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#f59e0b' }} />
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
-                </div>
-              </div>
+              Welcome, {displayName}!
+            </h1>
+            <Sparkles size={26} color="#38bdf8" />
+          </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 10, alignItems: 'center' }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.2, marginBottom: 5 }}>
-                    3 Stores.<br />One Super App.
-                  </div>
-                  <div style={{ fontSize: 9, color: '#94a3b8', lineHeight: 1.35, marginBottom: 7 }}>
-                    Marketplace · Daily Needs · NightBite
-                  </div>
-                  <span style={{
-                    display: 'inline-block', fontSize: 9, fontWeight: 700,
-                    background: 'linear-gradient(90deg, #6366f1, #8b5cf6)',
-                    padding: '3px 9px', borderRadius: 999,
-                  }}>
-                    Live Preview
-                  </span>
-                </div>
+          <h2 style={{
+            fontSize: 'clamp(18px, 3.8vw, 26px)',
+            fontWeight: 800,
+            color: '#f1f5f9',
+            margin: '0 0 8px',
+          }}>
+            Discover Exceptional Products
+          </h2>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-                  {[0, 1, 2].map((offset) => (
-                    <div
-                      key={offset}
-                      style={{
-                        position: 'relative',
-                        height: 40,
-                        borderRadius: 7,
-                        overflow: 'hidden',
-                        gridColumn: offset === 2 ? 'span 2' : 'auto',
-                        background: '#1e293b',
-                      }}
-                    >
-                      {desktopPhotos.map((url, pIdx) => (
-                        <img
-                          key={url + offset}
-                          src={url}
-                          alt="Showcase"
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            opacity: pIdx === (slideIdx + offset) % 7 ? 1 : 0,
-                            transition: 'opacity 1.2s ease-in-out',
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
+          <p style={{
+            fontSize: 13,
+            color: '#cbd5e1',
+            lineHeight: 1.5,
+            maxWidth: 520,
+            margin: '0 auto',
+          }}>
+            Singampunari's 3-in-1 Super App — ShopVerse Marketplace, SingaiExpress Daily Needs & NightBite Cravings.
+          </p>
+        </div>
+
+        {/* 2. MIDDLE LIVE DELIVERY BOY ROAD ANIMATION */}
+        <DeliveryRiderBanner />
+
+        {/* 3. DESKTOP MONITOR + PHONE MOCKUP */}
+        <div style={{ maxWidth: 460, margin: '0 auto 20px', position: 'relative', padding: '4px 12px 14px 0' }}>
+          <div style={{
+            background: 'linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%)',
+            borderRadius: 16,
+            border: '2.5px solid rgba(167, 139, 250, 0.45)',
+            padding: 12,
+            boxShadow: '0 20px 44px rgba(0, 0, 0, 0.65)',
+            width: '88%',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#a5b4fc', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <ShoppingBag size={11} /> MarketPlace
+              </span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#ef4444' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#f59e0b' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
               </div>
             </div>
 
-            {/* Monitor Stand */}
-            <div style={{ width: '24%', height: 10, background: 'linear-gradient(180deg, #64748b, #334155)', margin: '0 auto 0 32%', borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }} />
-            <div style={{ width: '40%', height: 4, background: '#475569', margin: '0 auto 0 24%', borderRadius: 999 }} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 10, alignItems: 'center' }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.2, marginBottom: 5 }}>
+                  3 Stores.<br />One Super App.
+                </div>
+                <div style={{ fontSize: 9, color: '#94a3b8', lineHeight: 1.35, marginBottom: 7 }}>
+                  Marketplace · Daily Needs · NightBite
+                </div>
+                <span style={{
+                  display: 'inline-block', fontSize: 9, fontWeight: 700,
+                  background: 'linear-gradient(90deg, #ec4899, #8b5cf6)',
+                  padding: '3px 9px', borderRadius: 999,
+                }}>
+                  Live Preview
+                </span>
+              </div>
 
-            {/* Overlapping Mobile Phone Mockup */}
-            <div style={{
-              position: 'absolute',
-              right: 0,
-              bottom: 2,
-              width: 126,
-              background: 'linear-gradient(180deg, #2e1065 0%, #0f172a 100%)',
-              borderRadius: 18,
-              border: '2.5px solid rgba(196, 181, 253, 0.45)',
-              padding: 9,
-              boxShadow: '0 18px 36px rgba(0, 0, 0, 0.75)',
-            }}>
-              <div style={{ width: 26, height: 3, background: 'rgba(255,255,255,0.25)', borderRadius: 999, margin: '0 auto 6px' }} />
-              <div style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.2, marginBottom: 6 }}>
-                Discover<br />Exceptional<br />Products
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
+                {[0, 1, 2].map((offset) => (
+                  <div
+                    key={offset}
+                    style={{
+                      position: 'relative',
+                      height: 40,
+                      borderRadius: 7,
+                      overflow: 'hidden',
+                      gridColumn: offset === 2 ? 'span 2' : 'auto',
+                      background: '#1e293b',
+                    }}
+                  >
+                    {desktopPhotos.map((url, pIdx) => (
+                      <img
+                        key={url + offset}
+                        src={url}
+                        alt="Showcase"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          opacity: pIdx === (slideIdx + offset) % 7 ? 1 : 0,
+                          transition: 'opacity 1.2s ease-in-out',
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {[
-                  { label: 'ShopVerse', icon: ShoppingBag, color: '#818cf8' },
-                  { label: 'Daily Needs', icon: ShoppingBasket, color: '#34d399' },
-                  { label: 'NightBite', icon: Utensils, color: '#fb923c' },
-                ].map((s, idx) => {
-                  const SIcon = s.icon
-                  const isLit = activeStoreHighlight === idx
-                  return (
-                    <div
-                      key={s.label}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 5,
-                        background: isLit ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
-                        border: isLit ? `1px solid ${s.color}` : '1px solid transparent',
-                        padding: '3.5px 6px', borderRadius: 6,
-                        transition: 'all 0.8s ease',
-                      }}
-                    >
-                      <SIcon size={10} color={s.color} />
-                      <span style={{ fontSize: 8, fontWeight: 700 }}>{s.label}</span>
-                    </div>
-                  )
-                })}
-              </div>
+            </div>
+          </div>
+
+          <div style={{ width: '24%', height: 10, background: 'linear-gradient(180deg, #64748b, #334155)', margin: '0 auto 0 32%', borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }} />
+          <div style={{ width: '40%', height: 4, background: '#475569', margin: '0 auto 0 24%', borderRadius: 999 }} />
+
+          <div style={{
+            position: 'absolute',
+            right: 0,
+            bottom: 2,
+            width: 126,
+            background: 'linear-gradient(180deg, #3b0764 0%, #0f172a 100%)',
+            borderRadius: 18,
+            border: '2.5px solid rgba(244, 114, 182, 0.5)',
+            padding: 9,
+            boxShadow: '0 18px 36px rgba(0, 0, 0, 0.75)',
+          }}>
+            <div style={{ width: 26, height: 3, background: 'rgba(255,255,255,0.25)', borderRadius: 999, margin: '0 auto 6px' }} />
+            <div style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.2, marginBottom: 6 }}>
+              Discover<br />Exceptional<br />Products
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {[
+                { label: 'ShopVerse', icon: ShoppingBag, color: '#818cf8' },
+                { label: 'Daily Needs', icon: ShoppingBasket, color: '#34d399' },
+                { label: 'NightBite', icon: Utensils, color: '#fb923c' },
+              ].map((s, idx) => {
+                const SIcon = s.icon
+                const isLit = activeStoreHighlight === idx
+                return (
+                  <div
+                    key={s.label}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 5,
+                      background: isLit ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
+                      border: isLit ? `1px solid ${s.color}` : '1px solid transparent',
+                      padding: '3.5px 6px', borderRadius: 6,
+                      transition: 'all 0.8s ease',
+                    }}
+                  >
+                    <SIcon size={10} color={s.color} />
+                    <span style={{ fontSize: 8, fontWeight: 700 }}>{s.label}</span>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
 
-        {/* BOTTOM ROW: 4 ULTRA-SMOOTH WAVE-TRANSITION SHOWCASE CARDS + SHOP NOW BUTTON */}
+        {/* 4. BOTTOM ROW: 4 COLORFUL AUTO-ROTATING SHOWCASE CARDS + SHOP NOW BUTTON */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
@@ -511,7 +510,7 @@ function WelcomePage() {
             <SmoothShowcaseCard key={card.storeName} card={card} slideIdx={slideIdx} />
           ))}
 
-          {/* ONLY CLICKABLE ACTION: SHOP NOW BUTTON */}
+          {/* ONLY CLICKABLE ACTION: VIBRANT GRADIENT SHOP NOW BUTTON */}
           <div style={{
             display: 'flex',
             flexDirection: 'column',
@@ -525,18 +524,18 @@ function WelcomePage() {
               style={{
                 width: '100%',
                 padding: '15px 22px',
-                borderRadius: 14,
-                border: '1px solid rgba(165, 180, 252, 0.5)',
-                background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
+                borderRadius: 15,
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                background: 'linear-gradient(135deg, #4f46e5 0%, #9333ea 50%, #ec4899 100%)',
                 color: '#ffffff',
                 fontSize: 16,
-                fontWeight: 800,
+                fontWeight: 900,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                boxShadow: '0 12px 28px rgba(59, 130, 246, 0.5)',
+                boxShadow: '0 12px 30px rgba(147, 51, 234, 0.55)',
               }}
             >
               <span>Shop Now</span>
