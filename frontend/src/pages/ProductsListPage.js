@@ -160,6 +160,16 @@ function ProductsListPage() {
   const [showFilterMenu, setShowFilterMenu] = useState(false)
   const [alert, setAlert] = useState(null)
 
+  const [, setTimingTick] = useState(0)
+  useEffect(() => {
+    const refreshTiming = () => setTimingTick(t => t + 1)
+    window.addEventListener('focus', refreshTiming)
+    window.addEventListener('storage', refreshTiming)
+    return () => {
+      window.removeEventListener('focus', refreshTiming)
+      window.removeEventListener('storage', refreshTiming)
+    }
+  }, [])
   const liveStatus = getStoreStatus(bType)
   const currentOffer = getStoreOffers()[bType] || {}
   const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()

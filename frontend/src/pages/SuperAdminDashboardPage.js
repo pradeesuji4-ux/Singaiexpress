@@ -146,8 +146,16 @@ function SuperAdminDashboardPage() {
   const [newAreaInput, setNewAreaInput] = useState('')
 
   const handleTimingChange = (bKey, field, val) => {
-    const updated = { ...timingConfigs[bKey], [field]: val }
-    setTimingConfigs(saveStoreConfig(bKey, updated))
+    const parsedVal = (field === 'openHour' || field === 'closeHour') ? Number(val) : val
+    const updated = { ...timingConfigs[bKey], [field]: parsedVal }
+    const allSaved = saveStoreConfig(bKey, updated)
+    setTimingConfigs(allSaved)
+    setAlert({
+      type: 'success',
+      title: 'Store Status Updated!',
+      message: `${allSaved[bKey].name} is now set to "${parsedVal === 'always_open' ? 'Force Open Now' : parsedVal === 'force_closed' ? 'Force Closed' : 'Auto Schedule'}"`,
+      id: Date.now(),
+    })
   }
 
   const handleOfferFieldChange = (bType, field, value) => {
