@@ -91,7 +91,7 @@ const ProductUpdatePage = ({ match }) => {
         form_data.append('price', price)
         form_data.append('business_type', businessType)
         form_data.append('stock', Number(stock))
-        if (image) {
+        if (image instanceof File) {
             form_data.append('image', image)
         }
 

@@ -265,35 +265,39 @@ class ProductCostSerializer(serializers.ModelSerializer):
             )
         return value
 
-    def _encode_image_file(self, img_file):
-        if not img_file:
-            return None
+    def _save_b64(self, instance, request):
+        if not request or not hasattr(request, "FILES"):
+            return
+        f = request.FILES.get("image")
+        if not f:
+            return
         try:
             import base64
-            img_file.seek(0)
-            raw = img_file.read()
-            img_file.seek(0)
-            ctype = getattr(img_file, "content_type", "image/jpeg") or "image/jpeg"
-            return f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
+            from django.db import connection
+            with connection.cursor() as cur:
+                cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';")
+            f.seek(0)
+            raw = f.read()
+            ctype = getattr(f, "content_type", "image/jpeg") or "image/jpeg"
+            b64 = f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
+            instance.image_data = b64
+            instance.save(update_fields=["image_data"])
         except Exception:
-            return None
+            pass
 
     def create(self, validated_data):
-        img_file = validated_data.get("image")
-        encoded = self._encode_image_file(img_file)
-        if encoded:
-            validated_data["image_data"] = encoded
-        return super().create(validated_data)
+        obj = super().create(validated_data)
+        self._save_b64(obj, self.context.get("request"))
+        return obj
 
     def update(self, instance, validated_data):
-        img_file = validated_data.get("image")
-        encoded = self._encode_image_file(img_file)
-        if encoded:
-            validated_data["image_data"] = encoded
-        return super().update(instance, validated_data)
+        obj = super().update(instance, validated_data)
+        self._save_b64(obj, self.context.get("request"))
+        return obj
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        if getattr(instance, "image_data", ""):
-            data["image"] = instance.image_data
+        b64 = getattr(instance, "image_data", "") or ""
+        if b64.startswith("data:"):
+            data["image"] = b64
         return data
