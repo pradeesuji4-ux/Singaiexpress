@@ -1,9 +1,24 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
-import { X, Search, Crosshair, Home, Plus, CheckCircle2, AlertTriangle, Navigation } from 'lucide-react'
+import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle, Navigation } from 'lucide-react'
 import { getAllAddress } from '../actions/userActions'
-import { checkSingampunariServiceability } from '../utils/singampunariRadius'
+import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
+
+// Local Places Directory around Singampunari Royal Mobiles (with exact coordinates for 5 km check)
+const KNOWN_PLACES = [
+  { name: 'Singampunari Royal Mobiles', sub: 'Main Road, Singampunari, Tamil Nadu 630502', lat: 10.2016, lng: 78.4319 },
+  { name: 'Singampunari Town', sub: 'Singampunari, Sivaganga District, Tamil Nadu 630502', lat: 10.2022, lng: 78.4328 },
+  { name: 'Amman Kovil Theru, Singampunari', sub: 'Singampunari, Tamil Nadu 630502', lat: 10.2008, lng: 78.4305 },
+  { name: 'Kannamangalapatti', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.2195, lng: 78.4182 },
+  { name: 'A. Kalappur', sub: 'Singampunari Taluk, Tamil Nadu 630501', lat: 10.1765, lng: 78.4510 },
+  { name: 'S.S. Kottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.2320, lng: 78.4490 },
+  { name: 'Mallakottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.1810, lng: 78.4040 },
+  { name: 'Piranmalai', sub: 'Singampunari Taluk, Tamil Nadu 630501', lat: 10.2440, lng: 78.4380 },
+  { name: 'Tirupattur', sub: 'Sivaganga District, Tamil Nadu 630211', lat: 10.1050, lng: 78.5980 },
+  { name: 'Melur', sub: 'Madurai District, Tamil Nadu 625106', lat: 10.0315, lng: 78.3385 },
+  { name: 'Karaikudi', sub: 'Sivaganga District, Tamil Nadu 630001', lat: 10.0735, lng: 78.7732 },
+]
 
 function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation }) {
   const dispatch = useDispatch()
@@ -11,6 +26,8 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
   const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
   const [searchQuery, setSearchQuery] = useState('')
+  const [liveResults, setLiveResults] = useState([])
+  const [searchLoading, setSearchLoading] = useState(false)
   const [gpsLoading, setGpsLoading] = useState(false)
   const [statusError, setStatusError] = useState('')
   const [gpsInfoBanner, setGpsInfoBanner] = useState('')
@@ -21,6 +38,63 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
   }, [open, dispatch, userInfo])
 
+  // Flipkart-style live search suggestions as user types (e.g., "Singam", "630", "Kalappur", "Royal Mobiles")
+  useEffect(() => {
+    const q = searchQuery.trim()
+    if (!q) {
+      setLiveResults([])
+      return
+    }
+
+    const localMatches = KNOWN_PLACES.filter(p =>
+      `${p.name} ${p.sub}`.toLowerCase().includes(q.toLowerCase())
+    ).map(p => {
+      const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, p.lat, p.lng)
+      return {
+        ...p,
+        distanceKm: Number(dist.toFixed(1)),
+        deliverable: dist <= SINGAMPUNARI_CENTER.maxRadiusKm,
+      }
+    })
+
+    setLiveResults(localMatches)
+
+    const timer = setTimeout(async () => {
+      if (q.length < 3) return
+      setSearchLoading(true)
+      try {
+        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q + ' Tamil Nadu')}`)
+        const rows = await res.json()
+        if (Array.isArray(rows) && rows.length > 0) {
+          const remoteMapped = rows.map(r => {
+            const lat = parseFloat(r.lat)
+            const lng = parseFloat(r.lon)
+            const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, lat, lng)
+            const shortName = (r.display_name || '').split(',')[0]
+            return {
+              name: shortName,
+              sub: r.display_name,
+              lat,
+              lng,
+              distanceKm: Number(dist.toFixed(1)),
+              deliverable: dist <= SINGAMPUNARI_CENTER.maxRadiusKm,
+            }
+          })
+          const merged = [...localMatches]
+          remoteMapped.forEach(rm => {
+            if (!merged.some(m => m.name.toLowerCase() === rm.name.toLowerCase())) {
+              merged.push(rm)
+            }
+          })
+          setLiveResults(merged.slice(0, 7))
+        }
+      } catch {}
+      setSearchLoading(false)
+    }, 350)
+
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
   if (!open) return null
 
   const savedList = Array.isArray(addresses) ? addresses : []
@@ -30,6 +104,46 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     return text.includes(searchQuery.toLowerCase())
   })
 
+  const processCoordinates = async (latitude, longitude) => {
+    const serviceCheck = checkSingampunariServiceability({ lat: latitude, lng: longitude })
+    let exactTitle = `GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
+    let exactSubtitle = `${serviceCheck.distanceKm} km from Singampunari Royal Mobiles`
+
+    try {
+      const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&zoom=18&addressdetails=1`)
+      const geo = await res.json()
+      const a = geo.address || {}
+      const localPlace = a.hamlet || a.village || a.suburb || a.neighbourhood || a.road || a.town || a.city || 'Singampunari'
+      const parentTown = (a.town && a.town !== localPlace) ? a.town : 'Singampunari'
+      const pin = a.postcode || '630502'
+
+      exactTitle = `${localPlace}, ${parentTown}`
+      exactSubtitle = `${[a.road, localPlace, parentTown, pin].filter(Boolean).join(', ')} (${serviceCheck.distanceKm} km from Royal Mobiles)`
+    } catch {}
+
+    const nextLoc = {
+      id: 'gps-live',
+      tag: 'LIVE GPS',
+      title: exactTitle,
+      subtitle: exactSubtitle,
+      lat: latitude,
+      lng: longitude,
+      deliverable: serviceCheck.deliverable,
+      distanceKm: serviceCheck.distanceKm,
+      warning: serviceCheck.deliverable ? '' : serviceCheck.message,
+    }
+
+    onSelectLocation(nextLoc)
+    setGpsInfoBanner('')
+
+    if (!serviceCheck.deliverable) {
+      setStatusError(serviceCheck.message)
+    } else {
+      setStatusError('')
+      onClose()
+    }
+  }
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setStatusError('GPS Location is not supported on this browser.')
@@ -37,65 +151,60 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
     setGpsLoading(true)
     setStatusError('')
-    setGpsInfoBanner('Please make sure your phone GPS / Location is turned ON...')
+    setGpsInfoBanner('Detecting your location (works indoors & outdoors)...')
 
+    // Fast network/Wi-Fi/GPS fallback so it NEVER fails indoors!
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords
-          const serviceCheck = checkSingampunariServiceability({ lat: latitude, lng: longitude })
-
-          let exactTitle = `GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
-          let exactSubtitle = `${serviceCheck.distanceKm} km from Singampunari Royal Mobiles`
-
-          try {
-            const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&zoom=18&addressdetails=1`)
-            const geo = await res.json()
-            const a = geo.address || {}
-            // Pick most granular village / hamlet / street name (e.g. A. Kalappur, Kannamangalapatti, Amman Kovil Theru)
-            const localPlace = a.hamlet || a.village || a.suburb || a.neighbourhood || a.road || a.town || a.city || 'Singampunari'
-            const parentTown = (a.town && a.town !== localPlace) ? a.town : (a.county || 'Singampunari')
-            const pin = a.postcode || '630502'
-
-            exactTitle = `${localPlace}, ${parentTown}`
-            exactSubtitle = `${[a.road, localPlace, parentTown, pin].filter(Boolean).join(', ')} (${serviceCheck.distanceKm} km from Royal Mobiles)`
-          } catch {}
-
-          const nextLoc = {
-            id: 'gps-live',
-            tag: 'LIVE GPS',
-            title: exactTitle,
-            subtitle: exactSubtitle,
-            lat: latitude,
-            lng: longitude,
-            deliverable: serviceCheck.deliverable,
-            distanceKm: serviceCheck.distanceKm,
-            warning: serviceCheck.deliverable ? '' : serviceCheck.message,
-          }
-
-          onSelectLocation(nextLoc)
-          setGpsInfoBanner('')
-
-          if (!serviceCheck.deliverable) {
-            setStatusError(serviceCheck.message)
-          } else {
-            onClose()
-          }
-        } finally {
-          setGpsLoading(false)
-        }
-      },
-      (err) => {
+        await processCoordinates(pos.coords.latitude, pos.coords.longitude)
         setGpsLoading(false)
-        setGpsInfoBanner('')
-        if (err.code === 1) {
-          setStatusError('Location permission denied! Please turn ON Phone Location (GPS) and allow permission in browser settings.')
-        } else {
-          setStatusError('Unable to fetch GPS signal. Please turn ON your phone Location (GPS) and try again.')
-        }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      () => {
+        // Second attempt with relaxed accuracy & cached tower location
+        navigator.geolocation.getCurrentPosition(
+          async (pos2) => {
+            await processCoordinates(pos2.coords.latitude, pos2.coords.longitude)
+            setGpsLoading(false)
+          },
+          (err) => {
+            setGpsLoading(false)
+            setGpsInfoBanner('')
+            if (err.code === 1) {
+              setStatusError('Location permission blocked! Please turn ON Phone Location (GPS) and tap Allow.')
+            } else {
+              setStatusError('Could not auto-detect GPS. Please search your village/street below (e.g. A. Kalappur, Singampunari).')
+            }
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+        )
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
     )
+  }
+
+  const handleSelectSearchPlace = (place) => {
+    const nextLoc = {
+      id: `place-${place.name}`,
+      tag: place.deliverable ? '5 KM ZONE' : 'OUTSIDE 5 KM',
+      title: place.name,
+      subtitle: `${place.sub} (${place.distanceKm} km from Singampunari Royal Mobiles)`,
+      lat: place.lat,
+      lng: place.lng,
+      deliverable: place.deliverable,
+      distanceKm: place.distanceKm,
+      warning: place.deliverable
+        ? ''
+        : `Not deliverable for this address (${place.distanceKm} km away · Delivery only within 5 km of Singampunari Royal Mobiles).`,
+    }
+
+    onSelectLocation(nextLoc)
+    if (!place.deliverable) {
+      setStatusError(nextLoc.warning)
+    } else {
+      setStatusError('')
+      setSearchQuery('')
+      onClose()
+    }
   }
 
   const handlePickSaved = (addr) => {
@@ -140,7 +249,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         style={{
           width: '100%',
           maxWidth: 540,
-          maxHeight: '86vh',
+          maxHeight: '88vh',
           background: '#ffffff',
           borderTopLeftRadius: 22,
           borderTopRightRadius: 22,
@@ -154,7 +263,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         <div className="d-flex align-items-center justify-content-between mb-3">
           <div>
             <h5 className="fw-bold mb-0 text-dark">Select delivery address</h5>
-            <small className="text-muted">Delivery available within 5 km of Singampunari Royal Mobiles</small>
+            <small className="text-muted">Delivery within 5 km of Singampunari Royal Mobiles</small>
           </div>
           <button
             type="button"
@@ -165,15 +274,15 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           </button>
         </div>
 
-        {/* Search input */}
+        {/* Search by area, street name, pin code */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          border: '1px solid #cbd5e1',
+          border: '1.5px solid #cbd5e1',
           borderRadius: 12,
           padding: '9px 12px',
-          background: '#f8fafc',
+          background: '#ffffff',
           marginBottom: 12,
         }}>
           <Search size={16} color="#64748b" />
@@ -181,40 +290,102 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by area, street name, pin code"
+            placeholder="Search by area, street name, pin code (e.g. Singam, 630502)"
             style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5 }}
           />
+          {searchQuery && (
+            <button type="button" onClick={() => setSearchQuery('')} style={{ border: 'none', background: 'transparent', color: '#64748b', padding: 0, cursor: 'pointer' }}>
+              <X size={16} />
+            </button>
+          )}
         </div>
 
-        {/* Turn ON GPS & Use My Current Location */}
-        <button
-          type="button"
-          onClick={handleUseCurrentLocation}
-          disabled={gpsLoading}
-          style={{
-            width: '100%',
-            border: '1.5px solid #93c5fd',
-            background: '#eff6ff',
-            borderRadius: 12,
-            padding: '12px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 11,
-            textAlign: 'left',
-            cursor: 'pointer',
-            marginBottom: 12,
-          }}
-        >
-          <Crosshair size={21} color="#2874f0" style={{ flexShrink: 0 }} />
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 800, color: '#2874f0' }}>
-              {gpsLoading ? 'Fetching Exact GPS Location...' : 'Use my current location (Turn ON GPS)'}
-            </div>
-            <div style={{ fontSize: 11.5, color: '#334155' }}>
-              Detects exact village/street & checks 5 km radius from Singampunari Royal Mobiles
-            </div>
+        {/* FLIPKART-STYLE AUTOCOMPLETE SEARCH SUGGESTIONS */}
+        {searchQuery.trim().length > 0 && (
+          <div className="mb-3">
+            {searchLoading && <div className="small text-muted mb-2">Searching locations...</div>}
+            {liveResults.length === 0 && !searchLoading ? (
+              <div className="p-3 rounded-3 bg-light border small text-muted text-center">
+                No matching places found for "{searchQuery}".
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-1">
+                {liveResults.map((place, idx) => (
+                  <button
+                    key={`${place.name}-${idx}`}
+                    type="button"
+                    onClick={() => handleSelectSearchPlace(place)}
+                    style={{
+                      width: '100%',
+                      border: 'none',
+                      borderBottom: '1px solid #f1f5f9',
+                      background: '#ffffff',
+                      padding: '10px 6px',
+                      textAlign: 'left',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: 10,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <MapPin size={18} color={place.deliverable ? '#2874f0' : '#dc2626'} style={{ marginTop: 2, flexShrink: 0 }} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="d-flex align-items-center justify-content-between gap-2">
+                        <strong style={{ fontSize: 14, color: '#0f172a' }}>{place.name}</strong>
+                        <span style={{
+                          fontSize: 10,
+                          fontWeight: 800,
+                          padding: '2px 7px',
+                          borderRadius: 999,
+                          background: place.deliverable ? '#dcfce7' : '#fee2e2',
+                          color: place.deliverable ? '#15803d' : '#dc2626',
+                          flexShrink: 0,
+                        }}>
+                          {place.deliverable ? `${place.distanceKm} km · Deliverable` : `${place.distanceKm} km · Outside 5 km`}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {place.sub}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        </button>
+        )}
+
+        {/* Use my current location (GPS) */}
+        {!searchQuery.trim() && (
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={gpsLoading}
+            style={{
+              width: '100%',
+              border: '1.5px solid #93c5fd',
+              background: '#eff6ff',
+              borderRadius: 12,
+              padding: '12px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 11,
+              textAlign: 'left',
+              cursor: 'pointer',
+              marginBottom: 12,
+            }}
+          >
+            <Crosshair size={21} color="#2874f0" style={{ flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: '#2874f0' }}>
+                {gpsLoading ? 'Detecting GPS Location...' : 'Use my current location'}
+              </div>
+              <div style={{ fontSize: 11.5, color: '#334155' }}>
+                Checks exact distance within 5 km of Singampunari Royal Mobiles
+              </div>
+            </div>
+          </button>
+        )}
 
         {gpsInfoBanner && (
           <div className="alert alert-info py-2 px-3 rounded-3 small fw-bold d-flex align-items-center gap-2 mb-2">
@@ -231,73 +402,77 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         )}
 
         {/* Saved addresses */}
-        <div className="d-flex align-items-center justify-content-between mb-2">
-          <strong style={{ fontSize: 13.5, color: '#0f172a' }}>Saved addresses</strong>
-          <Link
-            to="/all-addresses/"
-            onClick={onClose}
-            style={{ fontSize: 13, fontWeight: 800, color: '#2874f0', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
-          >
-            <Plus size={15} /> Add New
-          </Link>
-        </div>
+        {!searchQuery.trim() && (
+          <>
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <strong style={{ fontSize: 13.5, color: '#0f172a' }}>Saved addresses</strong>
+              <Link
+                to="/all-addresses/"
+                onClick={onClose}
+                style={{ fontSize: 13, fontWeight: 800, color: '#2874f0', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
+              >
+                <Plus size={15} /> Add New
+              </Link>
+            </div>
 
-        {filteredAddresses.length === 0 ? (
-          <div className="p-3 rounded-3 border bg-light text-center small text-muted">
-            No saved addresses yet. Tap <strong>Use my current location</strong> or <strong>+ Add New</strong>.
-          </div>
-        ) : (
-          <div className="d-flex flex-column gap-2">
-            {filteredAddresses.map(addr => {
-              const isSelected = String(selectedLocation?.id) === String(addr.id)
-              const fullStr = [addr.house_no, addr.landmark, addr.city, addr.state].filter(Boolean).join(', ')
-              const check = checkSingampunariServiceability({
-                addressText: `${fullStr} ${addr.name}`,
-                pinCode: String(addr.pin_code || ''),
-              })
+            {filteredAddresses.length === 0 ? (
+              <div className="p-3 rounded-3 border bg-light text-center small text-muted">
+                No saved addresses yet. Search your area above, tap <strong>Use my current location</strong>, or <strong>+ Add New</strong>.
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-2">
+                {filteredAddresses.map(addr => {
+                  const isSelected = String(selectedLocation?.id) === String(addr.id)
+                  const fullStr = [addr.house_no, addr.landmark, addr.city, addr.state].filter(Boolean).join(', ')
+                  const check = checkSingampunariServiceability({
+                    addressText: `${fullStr} ${addr.name}`,
+                    pinCode: String(addr.pin_code || ''),
+                  })
 
-              return (
-                <button
-                  key={addr.id}
-                  type="button"
-                  onClick={() => handlePickSaved(addr)}
-                  style={{
-                    width: '100%',
-                    border: isSelected ? '1.5px solid #2874f0' : '1px solid #e2e8f0',
-                    background: isSelected ? '#f8faff' : '#ffffff',
-                    borderRadius: 12,
-                    padding: '11px 12px',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 10,
-                  }}
-                >
-                  <Home size={17} color={isSelected ? '#2874f0' : '#64748b'} style={{ marginTop: 2, flexShrink: 0 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
-                      <strong style={{ fontSize: 13.5, color: '#0f172a' }}>{addr.name}</strong>
-                      {isSelected && (
-                        <span style={{ fontSize: 10, fontWeight: 800, background: '#dbeafe', color: '#1d4ed8', padding: '1px 7px', borderRadius: 4 }}>
-                          Selected
-                        </span>
-                      )}
-                      {!check.deliverable && (
-                        <span style={{ fontSize: 10, fontWeight: 800, background: '#fee2e2', color: '#dc2626', padding: '1px 7px', borderRadius: 4 }}>
-                          Outside 5 km
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {fullStr} - {addr.pin_code}
-                    </div>
-                  </div>
-                  {isSelected && check.deliverable && <CheckCircle2 size={17} color="#2874f0" style={{ flexShrink: 0 }} />}
-                </button>
-              )
-            })}
-          </div>
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => handlePickSaved(addr)}
+                      style={{
+                        width: '100%',
+                        border: isSelected ? '1.5px solid #2874f0' : '1px solid #e2e8f0',
+                        background: isSelected ? '#f8faff' : '#ffffff',
+                        borderRadius: 12,
+                        padding: '11px 12px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 10,
+                      }}
+                    >
+                      <Home size={17} color={isSelected ? '#2874f0' : '#64748b'} style={{ marginTop: 2, flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
+                          <strong style={{ fontSize: 13.5, color: '#0f172a' }}>{addr.name}</strong>
+                          {isSelected && (
+                            <span style={{ fontSize: 10, fontWeight: 800, background: '#dbeafe', color: '#1d4ed8', padding: '1px 7px', borderRadius: 4 }}>
+                              Selected
+                            </span>
+                          )}
+                          {!check.deliverable && (
+                            <span style={{ fontSize: 10, fontWeight: 800, background: '#fee2e2', color: '#dc2626', padding: '1px 7px', borderRadius: 4 }}>
+                              Outside 5 km
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {fullStr} - {addr.pin_code}
+                        </div>
+                      </div>
+                      {isSelected && check.deliverable && <CheckCircle2 size={17} color="#2874f0" style={{ flexShrink: 0 }} />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
