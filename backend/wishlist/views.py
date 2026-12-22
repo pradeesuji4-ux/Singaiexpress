@@ -33,7 +33,7 @@ class WishlistView(APIView):
         })
 
     def post(self, request):
-        product_id = request.data.get("product_id")
+        product_id = (request.data.get("product_id") or request.data.get("id"))
 
         if product_id is None:
             return Response(

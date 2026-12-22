@@ -63,19 +63,25 @@ function ProductsListPage() {
 
   const handleToggleWishlist = async (e, prod) => {
     e.preventDefault(); e.stopPropagation()
-    if (!getToken()) return
+    const tok = getToken()
+    if (!tok) return
+    const headers = { Authorization: `Bearer ${tok}` }
     const pidStr = String(prod.id)
     const exists = localWishedIds.includes(pidStr)
-    if (exists) {
-      setLocalWishedIds(prev => prev.filter(id => id !== pidStr))
-      await dispatch(removeFromWishlist(prod.id))
-      dispatch(getWishlist())
-      setAlert({ type: 'info', title: 'Removed', message: `${prod.name} removed from Wishlist.`, id: Date.now() })
-    } else {
-      setLocalWishedIds(prev => [...prev, pidStr])
-      await dispatch(addToWishlist(prod.id))
-      dispatch(getWishlist())
-      setAlert({ type: 'success', title: 'Saved to Wishlist ❤️', message: `${prod.name} added to Wishlist!`, id: Date.now() })
+    try {
+      if (exists) {
+        setLocalWishedIds(prev => prev.filter(id => id !== pidStr))
+        await axios.delete(`${apiBase}/api/wishlist/${prod.id}/`, { headers })
+        await dispatch(getWishlist())
+        setAlert({ type: 'info', title: 'Removed', message: `${prod.name} removed from Wishlist.`, id: Date.now() })
+      } else {
+        setLocalWishedIds(prev => [...prev, pidStr])
+        await axios.post(`${apiBase}/api/wishlist/`, { product_id: prod.id, id: prod.id }, { headers })
+        await dispatch(getWishlist())
+        setAlert({ type: 'success', title: 'Added to Wishlist ❤️', message: `${prod.name} saved to your Wishlist!`, id: Date.now() })
+      }
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Wishlist Error', message: err.response?.data?.detail || 'Could not update wishlist.', id: Date.now() })
     }
   }
 

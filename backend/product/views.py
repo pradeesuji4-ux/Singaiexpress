@@ -1,3 +1,4 @@
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
 from decimal import Decimal, InvalidOperation
 
@@ -109,8 +110,8 @@ def _save_uploaded_image_to_db(request, product):
 
 
 class ProductCreateView(APIView):
-
     permission_classes = [CanManageProducts]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def post(self, request):
 
