@@ -117,10 +117,11 @@ function SuperAdminDashboardPage() {
   }
 
   const handleStoreTimingUpdate = (bType, field, value) => {
-    const updated = { ...timingConfigs[bType], [field]: field === 'mode' ? value : Number(value) }
-    saveStoreConfig(bType, updated)
-    setTimingConfigs(getStoreConfigs())
-    setAlert({ type: 'success', title: 'Store Timing Updated', message: `${updated.name} schedule saved!`, id: Date.now() })
+    const isNumeric = field === 'openHour' || field === 'closeHour'
+    const updated = { ...timingConfigs[bType], [field]: isNumeric ? Number(value) : value }
+    const savedAll = saveStoreConfig(bType, updated)
+    setTimingConfigs(savedAll)
+    setAlert({ type: 'success', title: 'Store Timing Updated!', message: `${savedAll[bType].name} updated!`, id: Date.now() })
   }
 
   const handleDirectPhotoUpload = async (prodId, prodName, file) => {

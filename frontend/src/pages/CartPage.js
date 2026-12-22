@@ -126,7 +126,7 @@ function CartPage() {
         <div style={{ maxWidth: 760, margin: '0 auto', padding: '13px 76px 13px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
-            onClick={() => history.push(cartTab === 'standard' ? '/home?business=standard' : '/home?business=daily_needs')}
+            onClick={() => history.push(cartTab === 'standard' ? '/home?business=standard' : expressSubFilter === 'nightbite' ? '/home?business=nightbite' : '/home?business=daily_needs')}
             style={{
               width: 34, height: 34, borderRadius: 10, border: '1px solid #e2e8f0', background: '#f8fafc',
               display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#0f172a', flexShrink: 0,
@@ -312,21 +312,88 @@ function CartPage() {
                 ? 'Add items from ShopVerse 24/7 Marketplace.'
                 : 'Add items from Daily Needs or NightBite for 1-hour delivery.'}
             </p>
-            <Link
-              to={cartTab === 'standard' ? '/home?business=standard' : '/home?business=daily_needs'}
-              style={{
-                display: 'inline-block',
-                background: cartTab === 'standard' ? '#2874f0' : '#059669',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: 13,
-                padding: '10px 24px',
-                borderRadius: 999,
-                textDecoration: 'none',
-              }}
-            >
-              {cartTab === 'standard' ? 'Shop ShopVerse' : 'Browse 1-Hr Express Stores'}
-            </Link>
+            {cartTab === 'standard' ? (
+              <Link
+                to="/home?business=standard"
+                style={{
+                  display: 'inline-block',
+                  background: '#2874f0',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: '10px 24px',
+                  borderRadius: 999,
+                  textDecoration: 'none',
+                }}
+              >
+                Shop ShopVerse
+              </Link>
+            ) : expressSubFilter === 'nightbite' ? (
+              <Link
+                to="/home?business=nightbite"
+                style={{
+                  display: 'inline-block',
+                  background: '#e11d48',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: '10px 24px',
+                  borderRadius: 999,
+                  textDecoration: 'none',
+                }}
+              >
+                Browse NightBite Menu →
+              </Link>
+            ) : expressSubFilter === 'daily_needs' ? (
+              <Link
+                to="/home?business=daily_needs"
+                style={{
+                  display: 'inline-block',
+                  background: '#059669',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: '10px 24px',
+                  borderRadius: 999,
+                  textDecoration: 'none',
+                }}
+              >
+                Browse Daily Needs →
+              </Link>
+            ) : (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Link
+                  to="/home?business=daily_needs"
+                  style={{
+                    display: 'inline-block',
+                    background: '#059669',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: 12.5,
+                    padding: '9px 18px',
+                    borderRadius: 999,
+                    textDecoration: 'none',
+                  }}
+                >
+                  + Daily Needs
+                </Link>
+                <Link
+                  to="/home?business=nightbite"
+                  style={{
+                    display: 'inline-block',
+                    background: '#e11d48',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: 12.5,
+                    padding: '9px 18px',
+                    borderRadius: 999,
+                    textDecoration: 'none',
+                  }}
+                >
+                  + NightBite
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
