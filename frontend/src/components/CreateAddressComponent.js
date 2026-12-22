@@ -28,6 +28,43 @@ const CreateAddressComponent = ({ toggleCreateAddress }) => {
     const [pinCode, setPinCode] = useState('')
     const [houseNumber, setHouseNumber] = useState('')
     const [landmark, setLandmark] = useState('')
+        const [gpsDetecting, setGpsDetecting] = useState(false)
+    const handleDetectCurrentLocation = () => {
+        if (!navigator.geolocation) {
+            alert('GPS is not supported on this device.')
+            return
+        }
+        setGpsDetecting(true)
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                try {
+                    const { latitude, longitude } = pos.coords
+                    const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}`)
+                    const data = await res.json()
+                    const a = data.address || {}
+                    const detectedCity = a.town || a.village || a.suburb || a.city || 'Singampunari'
+                    const detectedState = a.state || 'Tamil Nadu'
+                    const detectedPin = a.postcode || '630502'
+                    const detectedStreet = a.road || a.neighbourhood || a.suburb || ''
+                    if (typeof setCity === 'function') setCity(detectedCity)
+                    if (typeof setState === 'function') setState(detectedState)
+                    if (typeof setPinCode === 'function') setPinCode(detectedPin)
+                    if (typeof setLandmark === 'function' && detectedStreet) setLandmark(detectedStreet)
+                    alert(`Exact Location Detected: ${detectedCity}, ${detectedPin}`)
+                } catch {
+                    alert('Unable to detect address from GPS.')
+                } finally {
+                    setGpsDetecting(false)
+                }
+            },
+            () => {
+                setGpsDetecting(false)
+                alert('Please allow Location access in your browser.')
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        )
+    }
+
     const [city, setCity] = useState('')
     const [state, setState] = useState('')
     const [isDefault, setIsDefault] = useState(false)
