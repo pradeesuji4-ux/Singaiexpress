@@ -18,7 +18,7 @@ const STORE_VISUALS = {
     badgeColor: '#4338ca',
     eta: '2 DAYS DELIVERY',
     placeholder: 'Search electronics, fashion, appliances, rentals...',
-    fallbackImg: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e0e7ff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c7d2fe%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p1%29%22/%3E%3Crect%20x%3D%22145%22%20y%3D%2285%22%20width%3D%22110%22%20height%3D%22130%22%20rx%3D%2222%22%20fill%3D%22%234f46e5%22/%3E%3Cpath%20d%3D%22M172%2085%20C172%2058%2C%20228%2058%2C%20228%2085%22%20fill%3D%22none%22%20stroke%3D%22%234f46e5%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E',
+    fallbackImg: pxPhoto('5632402'),
     Icon: Clock,
   },
   daily_needs: {
@@ -30,7 +30,7 @@ const STORE_VISUALS = {
     badgeColor: '#047857',
     eta: '1 HR EXPRESS',
     placeholder: 'Search milk, eggs, bread, rice, vegetables...',
-    fallbackImg: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e0e7ff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c7d2fe%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p1%29%22/%3E%3Crect%20x%3D%22145%22%20y%3D%2285%22%20width%3D%22110%22%20height%3D%22130%22%20rx%3D%2222%22%20fill%3D%22%234f46e5%22/%3E%3Cpath%20d%3D%22M172%2085%20C172%2058%2C%20228%2058%2C%20228%2085%22%20fill%3D%22none%22%20stroke%3D%22%234f46e5%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E',
+    fallbackImg: pxPhoto('5632402'),
     Icon: Zap,
   },
   nightbite: {
@@ -42,7 +42,7 @@ const STORE_VISUALS = {
     badgeColor: '#be123c',
     eta: 'HOT IN 1 HR',
     placeholder: 'Craving burgers, sandwiches, shakes, desserts...',
-    fallbackImg: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e0e7ff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c7d2fe%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p1%29%22/%3E%3Crect%20x%3D%22145%22%20y%3D%2285%22%20width%3D%22110%22%20height%3D%22130%22%20rx%3D%2222%22%20fill%3D%22%234f46e5%22/%3E%3Cpath%20d%3D%22M172%2085%20C172%2058%2C%20228%2058%2C%20228%2085%22%20fill%3D%22none%22%20stroke%3D%22%234f46e5%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E',
+    fallbackImg: pxPhoto('5632402'),
     Icon: Flame,
   },
 }
@@ -52,8 +52,8 @@ const pxPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'phot
 function getRealProductPhoto(prod) {
   if (prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com')) return prod.image;
   const n = (prod.name || '').toLowerCase();
-  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('3587478');
-  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('996329');
+  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('788946');
+  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('1040945');
   if (n.includes('milk')) return pxPhoto('248412');
   if (n.includes('egg')) return pxPhoto('824635');
   if (n.includes('bread')) return pxPhoto('209206');

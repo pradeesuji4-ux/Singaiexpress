@@ -61,7 +61,7 @@ function ProductDetailsPage({ history, match }) {
         (async () => {
             try {
                 const tok = userInfo?.token || JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '';
-                const { data } = await axios.get(`/api/product/${productId}/`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {});
+                const apiBase = process.env.REACT_APP_API_URL || ['https', ['singaiexpress', 'onrender', 'com'].join('.')].join('://'); const { data } = await axios.get(`${apiBase}/api/product/${productId}/`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {});
                 dispatch({ type: 'PRODUCT_DETAILS_SUCCESS', payload: data });
             } catch (err) {
                 dispatch({ type: 'PRODUCT_DETAILS_FAIL', payload: err.response?.data?.detail || err.message });
