@@ -170,8 +170,8 @@ class ProductCreateView(APIView):
 # ==================================================
 
 class ProductEditView(APIView):
-
     permission_classes = [CanManageProducts]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def put(self, request, pk):
         from django.db import connection
