@@ -5,7 +5,8 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import { getAllAddress } from '../actions/userActions'
 import {
   ShoppingBag, ShoppingBasket, Utensils, Trash2, Zap,
-  MapPin, ShieldCheck, CheckCircle2, Layers
+  MapPin, ShieldCheck, CheckCircle2, Bookmark, Flame, Clock,
+  Home, LayoutGrid, User, ShoppingCart, ArrowLeft
 } from 'lucide-react'
 import { STORE_CONFIGS, getStoreStatus } from '../utils/storeTiming'
 import { getDeliveryAreas } from '../utils/deliveryAreas'
@@ -22,10 +23,11 @@ function CartPage() {
   const initialStore = localStorage.getItem('sv_active_store') || 'standard'
   const [selectedStore, setSelectedStore] = useState(initialStore)
   const [sameAddressCombo, setSameAddressCombo] = useState(true)
+  const [savedLaterIds, setSavedLaterIds] = useState([])
   const [alert, setAlert] = useState(null)
 
   const availableAreas = getDeliveryAreas()
-  const [selectedArea, setSelectedArea] = useState(() => {
+  const [selectedArea] = useState(() => {
     const saved = localStorage.getItem('sv_delivery_area')
     return (saved && availableAreas.includes(saved)) ? saved : availableAreas[0]
   })
@@ -42,30 +44,41 @@ function CartPage() {
 
   const isExpress1HrStore = selectedStore === 'daily_needs' || selectedStore === 'nightbite'
 
-  // Rule: ShopVerse (24/7, 2 Days) is ALWAYS separate.
-  // Daily Needs + NightBite (both 1 Hour) can combine ONLY when delivering to the SAME address!
-  const visibleItems = allCartItems.filter(item => {
+  const storePool = allCartItems.filter(item => {
     const bt = item.business_type || 'standard'
     if (selectedStore === 'standard') return bt === 'standard'
     if (sameAddressCombo) return bt === 'daily_needs' || bt === 'nightbite'
     return bt === selectedStore
   })
 
+  const visibleItems = storePool.filter(it => !savedLaterIds.includes(String(it.product)))
+  const savedItems = storePool.filter(it => savedLaterIds.includes(String(it.product)))
+
   const storeCfg = STORE_CONFIGS[selectedStore] || STORE_CONFIGS.standard
   const storeStatus = getStoreStatus(selectedStore)
 
   useEffect(() => {
-    if (visibleItems.length === 0 && allCartItems.length > 0) {
+    if (storePool.length === 0 && allCartItems.length > 0) {
       setSelectedStore(allCartItems[0].business_type || 'standard')
     }
-  }, [allCartItems, visibleItems.length])
+  }, [allCartItems, storePool.length])
 
   const subtotal = visibleItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0)
   const totalQty = visibleItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
+  const allCartBadge = allCartItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
 
   const hasBoth1HrStores =
-    allCartItems.some(i => i.business_type === 'daily_needs') &&
-    allCartItems.some(i => i.business_type === 'nightbite')
+    visibleItems.some(i => i.business_type === 'daily_needs') &&
+    visibleItems.some(i => i.business_type === 'nightbite')
+
+  const toggleSaveForLater = (prodId) => {
+    const key = String(prodId)
+    if (savedLaterIds.includes(key)) {
+      setSavedLaterIds(savedLaterIds.filter(id => id !== key))
+    } else {
+      setSavedLaterIds([...savedLaterIds, key])
+    }
+  }
 
   const handlePlaceOrder = () => {
     if (!storeStatus.isOpen) {
@@ -101,38 +114,45 @@ function CartPage() {
   }
 
   const tabs = [
-    { id: 'standard', label: 'ShopVerse', sub: '24/7 · 2 Days', icon: ShoppingBag, color: '#4f46e5' },
+    { id: 'standard', label: 'ShopVerse', sub: '24/7 · 2 Days', icon: ShoppingBag, color: '#2874f0' },
     { id: 'daily_needs', label: 'Daily Needs', sub: '1 Hr Express', icon: ShoppingBasket, color: '#059669' },
     { id: 'nightbite', label: 'NightBite', sub: '1 Hr Hot', icon: Utensils, color: '#e11d48' },
   ]
 
   return (
-    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 118, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 155, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* FLIPKART-STYLE MY CART HEADER */}
+      {/* TOP FLIPKART-STYLE MY CART BAR */}
       <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 20 }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', padding: '12px 72px 10px 14px' }}>
-          <h4 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: '#0f172a' }}>
+        <div style={{ maxWidth: 760, margin: '0 auto', padding: '11px 72px 10px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => history.push(`/home?business=${selectedStore}`)}
+            style={{ border: 'none', background: 'transparent', padding: 4, display: 'flex', cursor: 'pointer', color: '#0f172a' }}
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <h4 style={{ fontSize: 17.5, fontWeight: 800, margin: 0, color: '#0f172a' }}>
             My Cart {totalQty > 0 ? `(${totalQty})` : ''}
           </h4>
         </div>
 
-        {/* Flipkart-style Deliver to: Name, Pincode [Change] */}
+        {/* Deliver to: Name, Pincode [HOME]  [Change] */}
         <div style={{ background: '#ffffff', borderTop: '1px solid #f1f5f9', padding: '9px 14px' }}>
           <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#0f172a' }}>
                 <MapPin size={14} color="#2874f0" style={{ flexShrink: 0 }} />
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  Deliver to: <strong>{defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'} · ${selectedArea}`}</strong>
+                  Deliver to: <strong>{defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'}, 630502`}</strong>
                 </span>
                 <span style={{ fontSize: 9.5, fontWeight: 800, background: '#f1f5f9', color: '#475569', padding: '1.5px 6px', borderRadius: 4 }}>
                   HOME
                 </span>
               </div>
               <div style={{ fontSize: 11, color: '#64748b', marginLeft: 19, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {defaultAddr ? `${defaultAddr.house_no}, ${defaultAddr.city || selectedArea}` : `${selectedArea}, Singampunari`}
+                {defaultAddr ? `${defaultAddr.house_no}, ${defaultAddr.city || selectedArea}` : `${selectedArea}, Kannamangalapatti`}
               </div>
             </div>
 
@@ -145,7 +165,7 @@ function CartPage() {
                 color: '#2874f0',
                 fontWeight: 800,
                 fontSize: 12,
-                padding: '5px 12px',
+                padding: '5px 13px',
                 borderRadius: 6,
                 textDecoration: 'none',
               }}
@@ -157,7 +177,7 @@ function CartPage() {
       </div>
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '10px 12px' }}>
-        {/* 3-STORE CART TABS */}
+        {/* 3-STORE TABS */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
           {tabs.map(t => {
             const Icon = t.icon
@@ -190,53 +210,65 @@ function CartPage() {
           })}
         </div>
 
-        {/* SAME-ADDRESS vs DIFFERENT-ADDRESS RULE FOR DAILY NEEDS + NIGHTBITE */}
-        {isExpress1HrStore && (
+        {/* STORE-CUSTOMIZED BANNER (Basic Flipkart Strip Layout) */}
+        {selectedStore === 'standard' ? (
           <div style={{
-            background: sameAddressCombo ? '#ecfdf5' : '#fffbeb',
-            border: sameAddressCombo ? '1px solid #a7f3d0' : '1px solid #fde68a',
-            borderRadius: 12,
-            padding: '10px 12px',
+            background: '#ffffff',
+            border: '1px solid #e2e8f0',
+            borderRadius: 10,
+            padding: '9px 12px',
             marginBottom: 10,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            fontSize: 12,
           }}>
-            <div style={{ fontSize: 11.5, color: sameAddressCombo ? '#065f46' : '#92400e', lineHeight: 1.35 }}>
-              <div className="fw-bold d-flex align-items-center gap-1">
-                <Layers size={13} />
-                <span>{sameAddressCombo ? 'Same Address: Daily Needs + NightBite Combined (1-Hr)' : 'Different Address Mode: Separate Store Order'}</span>
-              </div>
-              <small>
-                {sameAddressCombo
-                  ? 'Both 1-hour stores combine into one single order & payment for the same delivery address.'
-                  : 'Delivering to different addresses? Each store will be ordered separately.'}
-              </small>
+            <span style={{ color: '#0f172a' }}><strong>ShopVerse 24/7</strong> · Add more items for 2-Day Express</span>
+            <Link to="/home?business=standard" style={{ border: '1px solid #cbd5e1', padding: '3px 10px', borderRadius: 6, fontWeight: 800, color: '#2874f0', textDecoration: 'none', fontSize: 11.5 }}>
+              Add
+            </Link>
+          </div>
+        ) : (
+          <div style={{
+            background: selectedStore === 'daily_needs' ? '#ecfdf5' : '#fff1f2',
+            border: selectedStore === 'daily_needs' ? '1px solid #a7f3d0' : '1px solid #fecdd3',
+            borderRadius: 10,
+            padding: '9px 12px',
+            marginBottom: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}>
+            <div style={{ fontSize: 11.5, color: selectedStore === 'daily_needs' ? '#065f46' : '#881337' }}>
+              <strong>{selectedStore === 'daily_needs' ? '⚡ 60-Min Express Grocery' : '🔥 45-Min Hot Kitchen'}</strong> ·{' '}
+              {sameAddressCombo ? 'Same Address: Daily Needs + NightBite Combined' : 'Single Store Order'}
             </div>
-
             <button
               type="button"
               onClick={() => setSameAddressCombo(!sameAddressCombo)}
-              className="btn btn-sm fw-bold"
               style={{
                 flexShrink: 0,
-                background: sameAddressCombo ? '#059669' : '#d97706',
-                color: '#ffffff',
+                border: 'none',
+                borderRadius: 6,
+                padding: '4px 9px',
                 fontSize: 10.5,
-                borderRadius: 8,
+                fontWeight: 800,
+                background: sameAddressCombo ? '#059669' : '#e11d48',
+                color: '#ffffff',
+                cursor: 'pointer',
               }}
             >
-              {sameAddressCombo ? 'Same Addr ✓' : 'Diff Addr'}
+              {sameAddressCombo ? 'Same Addr ✓' : 'Separate'}
             </button>
           </div>
         )}
 
-        {/* FLIPKART CART ITEMS */}
+        {/* CART ITEM CARDS */}
         {visibleItems.length === 0 ? (
           <div className="bg-white rounded-4 border p-5 text-center shadow-sm">
             <h5 className="fw-bold mb-1">Your {storeCfg.name} cart is empty</h5>
-            <p className="text-muted small mb-3">Add items from {storeCfg.name} to place an order.</p>
+            <p className="text-muted small mb-3">Browse items with {storeCfg.deliveryEta}.</p>
             <Link to={`/home?business=${selectedStore}`} className="btn btn-primary fw-bold px-4 rounded-pill">
               Shop {storeCfg.shortName}
             </Link>
@@ -244,10 +276,11 @@ function CartPage() {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {visibleItems.map(item => {
-              const itemStore = STORE_CONFIGS[item.business_type || 'standard'] || STORE_CONFIGS.standard
+              const bt = item.business_type || 'standard'
+              const itemStore = STORE_CONFIGS[bt] || STORE_CONFIGS.standard
               return (
                 <div
-                  key={`${item.product}-${item.business_type}`}
+                  key={`${item.product}-${bt}`}
                   style={{
                     background: '#ffffff',
                     borderRadius: 12,
@@ -269,7 +302,7 @@ function CartPage() {
                           image: item.image,
                           price: item.price,
                           stock: item.stock,
-                          business_type: item.business_type || selectedStore,
+                          business_type: bt,
                         }, Number(e.target.value)))}
                         style={{
                           width: '100%',
@@ -288,19 +321,6 @@ function CartPage() {
                     </div>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{
-                        display: 'inline-block',
-                        fontSize: 9.5,
-                        fontWeight: 800,
-                        background: itemStore.badgeBg,
-                        color: itemStore.badgeColor,
-                        padding: '2px 7px',
-                        borderRadius: 5,
-                        marginBottom: 4,
-                      }}>
-                        {itemStore.shortName} · {itemStore.deliveryEta}
-                      </span>
-
                       <Link
                         to={`/product/${item.product}/`}
                         style={{
@@ -309,36 +329,68 @@ function CartPage() {
                           fontWeight: 700,
                           color: '#0f172a',
                           textDecoration: 'none',
-                          marginBottom: 4,
+                          marginBottom: 3,
                         }}
                       >
                         {item.name}
                       </Link>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                        <span style={{ fontSize: 11, fontWeight: 800, color: '#2874f0', background: '#eff6ff', padding: '1px 6px', borderRadius: 4 }}>
-                          <CheckCircle2 size={10} className="me-1" />Assured
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>₹{Number(item.price).toFixed(0)} each</span>
+                        {bt === 'standard' ? (
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#2874f0', background: '#eff6ff', padding: '1.5px 6px', borderRadius: 4 }}>
+                            <CheckCircle2 size={10} className="me-1" />Assured
+                          </span>
+                        ) : bt === 'daily_needs' ? (
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#059669', background: '#ecfdf5', padding: '1.5px 6px', borderRadius: 4 }}>
+                            <Zap size={10} className="me-1" />Fresh 60m
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: 10.5, fontWeight: 800, color: '#e11d48', background: '#fff1f2', padding: '1.5px 6px', borderRadius: 4 }}>
+                            <Flame size={10} className="me-1" />Hot Kitchen
+                          </span>
+                        )}
+                        <span style={{ fontSize: 11, color: '#64748b' }}>₹{Number(item.price).toFixed(0)} / unit</span>
                       </div>
 
                       <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 4 }}>
                         ₹{(Number(item.price) * Number(item.qty)).toLocaleString('en-IN')}
                       </div>
 
-                      <div style={{ fontSize: 11.5, color: '#059669', fontWeight: 700 }}>
+                      <div style={{ fontSize: 11.5, color: '#0f172a', fontWeight: 600 }}>
+                        <Clock size={12} className="me-1 text-success" />
                         {itemStore.deliveryEta} · {defaultAddr?.city || selectedArea}
                       </div>
                     </div>
                   </div>
 
-                  {/* Remove | Buy this now */}
+                  {/* Save for later | Remove | Buy this now */}
                   <div style={{
                     display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
+                    gridTemplateColumns: '1fr 1fr 1fr',
                     borderTop: '1px solid #e2e8f0',
                     background: '#fafafa',
                   }}>
+                    <button
+                      type="button"
+                      onClick={() => toggleSaveForLater(item.product)}
+                      style={{
+                        border: 'none',
+                        borderRight: '1px solid #e2e8f0',
+                        background: 'transparent',
+                        padding: '10px 4px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        color: '#475569',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Bookmark size={13} /> Save for later
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => dispatch(removeFromCart(item.product))}
@@ -346,18 +398,18 @@ function CartPage() {
                         border: 'none',
                         borderRight: '1px solid #e2e8f0',
                         background: 'transparent',
-                        padding: '10px',
-                        fontSize: 12.5,
+                        padding: '10px 4px',
+                        fontSize: 11.5,
                         fontWeight: 700,
                         color: '#475569',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 5,
+                        gap: 4,
                         cursor: 'pointer',
                       }}
                     >
-                      <Trash2 size={14} /> Remove
+                      <Trash2 size={13} /> Remove
                     </button>
 
                     <button
@@ -366,46 +418,60 @@ function CartPage() {
                       style={{
                         border: 'none',
                         background: 'transparent',
-                        padding: '10px',
-                        fontSize: 12.5,
+                        padding: '10px 4px',
+                        fontSize: 11.5,
                         fontWeight: 800,
                         color: '#2874f0',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 5,
+                        gap: 4,
                         cursor: 'pointer',
                       }}
                     >
-                      <Zap size={14} /> Buy this now
+                      <Zap size={13} /> Buy this now
                     </button>
                   </div>
                 </div>
               )
             })}
-
-            <div style={{ padding: '10px 12px', textAlign: 'center', fontSize: 11.5, color: '#64748b' }}>
-              <ShieldCheck size={15} className="me-1 text-success" />
-              Safe and Secure Payments · 100% Authentic Products · Singampunari Local Express
-            </div>
           </div>
         )}
+
+        {/* SAVED FOR LATER */}
+        {savedItems.length > 0 && (
+          <div className="mt-3 bg-white rounded-3 border p-3">
+            <div className="fw-bold small text-muted mb-2">SAVED FOR LATER ({savedItems.length})</div>
+            {savedItems.map(it => (
+              <div key={it.product} className="d-flex align-items-center justify-content-between py-2 border-top">
+                <span className="fw-bold small text-dark">{it.name} · ₹{Number(it.price).toFixed(0)}</span>
+                <button type="button" onClick={() => toggleSaveForLater(it.product)} className="btn btn-sm btn-outline-primary fw-bold">
+                  Move to Cart
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{ padding: '12px', textAlign: 'center', fontSize: 11.5, color: '#64748b' }}>
+          <ShieldCheck size={15} className="me-1 text-success" />
+          Safe and Secure Payments · 100% Authentic Products
+        </div>
       </div>
 
-      {/* FLIPKART-STYLE STICKY BOTTOM PRICE + YELLOW PLACE ORDER BAR */}
-      {visibleItems.length > 0 && (
-        <div style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          background: '#ffffff',
-          borderTop: '1px solid #cbd5e1',
-          padding: '10px 16px',
-          zIndex: 30,
-          boxShadow: '0 -6px 20px rgba(15,23,42,0.08)',
-        }}>
-          <div style={{ maxWidth: 760, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* FLIPKART-STYLE STICKY PLACE ORDER + 4-TAB BOTTOM BAR */}
+      <div style={{
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        background: '#ffffff',
+        borderTop: '1px solid #cbd5e1',
+        zIndex: 30,
+        boxShadow: '0 -6px 20px rgba(15,23,42,0.08)',
+      }}>
+        {visibleItems.length > 0 && (
+          <div style={{ maxWidth: 760, margin: '0 auto', padding: '9px 14px', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div style={{ fontSize: 19, fontWeight: 900, color: '#0f172a', lineHeight: 1.1 }}>
                 ₹{subtotal.toLocaleString('en-IN')}
@@ -422,9 +488,9 @@ function CartPage() {
                 background: '#ffc200',
                 color: '#0f172a',
                 border: 'none',
-                borderRadius: 10,
-                padding: '11px 28px',
-                fontSize: 15,
+                borderRadius: 9,
+                padding: '10px 26px',
+                fontSize: 14.5,
                 fontWeight: 900,
                 cursor: 'pointer',
                 boxShadow: '0 4px 12px rgba(255, 194, 0, 0.4)',
@@ -433,8 +499,35 @@ function CartPage() {
               Place Order
             </button>
           </div>
+        )}
+
+        {/* 4-Tab Flipkart Bottom Nav: Home | Stores | Account | Cart */}
+        <div style={{ maxWidth: 760, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', padding: '6px 0' }}>
+          <Link to={`/home?business=${selectedStore}`} style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
+            <Home size={18} />
+            <span>Home</span>
+          </Link>
+          <Link to="/home?business=daily_needs" style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
+            <LayoutGrid size={18} />
+            <span>3 Stores</span>
+          </Link>
+          <Link to="/account" style={{ textDecoration: 'none', color: '#475569', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 700 }}>
+            <User size={18} />
+            <span>Account</span>
+          </Link>
+          <div style={{ color: '#2874f0', display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: 10.5, fontWeight: 800, position: 'relative' }}>
+            <div style={{ position: 'relative' }}>
+              <ShoppingCart size={18} />
+              {allCartBadge > 0 && (
+                <span style={{ position: 'absolute', top: -5, right: -9, background: '#e11d48', color: '#fff', fontSize: 9, fontWeight: 900, padding: '0 4px', borderRadius: 999 }}>
+                  {allCartBadge}
+                </span>
+              )}
+            </div>
+            <span>Cart</span>
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }
