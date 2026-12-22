@@ -388,6 +388,30 @@ function ProductsListPage() {
         </div>
       </section>
 
+      {/* PROMINENT STORE CLOSED LOCK BANNER */}
+      {!liveStatus.isOpen && (
+        <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 14px' }}>
+          <div style={{
+            background: '#fef2f2',
+            border: '1.5px solid #f87171',
+            borderRadius: 14,
+            padding: '12px 15px',
+            color: '#991b1b',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 900 }}>🔒 {theme.title} is Currently Closed</div>
+              <div style={{ fontSize: 11.5, opacity: 0.9 }}>
+                Ordering is paused right now ({liveStatus.config.hoursText}). You can browse items, and order as soon as we open!
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* DYNAMIC 3-STORE OFFERS SPACE (Controlled from SuperAdmin Dashboard) */}
       <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 14px' }}>
         <div style={{
@@ -791,7 +815,7 @@ function ProductsListPage() {
       </main>
 
       {/* FLOATING BOTTOM CHECKOUT SUMMARY BAR */}
-      {storeCartCount > 0 && (
+      {storeCartCount > 0 && liveStatus.isOpen && (
         <div style={{
           position: 'fixed',
           bottom: 14,
