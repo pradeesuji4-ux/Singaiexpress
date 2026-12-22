@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { Link, useLocation } from 'react-router-dom'
-import { ShoppingCart, Package, MapPin, CreditCard, UserCog, Crown, LogIn, Menu, X, ChevronRight } from 'lucide-react'
+import { Home, ShoppingCart, Package, User, Crown, LogIn, Menu, X, ChevronRight } from 'lucide-react'
 import { STORE_CONFIGS } from '../utils/storeTiming'
 import './FloatingMenu.css'
 
@@ -59,6 +59,15 @@ function FloatingMenu() {
                         </div>
 
                         <div className="floating-menu-links">
+                            <Link to={`/home?business=${activeBusiness}`} className={isActive('/home') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
+                                <span className="sv-fm-ico" style={{ background: '#eef2ff', color: '#4f46e5' }}><Home size={17} /></span>
+                                <div className="flex-fill">
+                                    <span className="d-block">Home & Stores</span>
+                                    <small className="text-muted d-block" style={{ fontSize: 11 }}>ShopVerse · Daily Needs · NightBite</small>
+                                </div>
+                                <ChevronRight size={15} className="text-muted" />
+                            </Link>
+
                             {userInfo ? (
                                 <>
                                     <Link to="/cart/" className={isActive('/cart') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
@@ -69,27 +78,18 @@ function FloatingMenu() {
 
                                     <Link to="/all-orders/" className={isActive('/all-orders') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
                                         <span className="sv-fm-ico" style={{ background: '#fffbeb', color: '#d97706' }}><Package size={17} /></span>
-                                        <span className="flex-fill">My Orders</span>
-                                        <ChevronRight size={15} className="text-muted" />
-                                    </Link>
-
-                                    <Link to="/all-addresses/" className={isActive('/all-addresses') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                                        <span className="sv-fm-ico" style={{ background: '#f0f9ff', color: '#0284c7' }}><MapPin size={17} /></span>
-                                        <span className="flex-fill">Saved Addresses</span>
-                                        <ChevronRight size={15} className="text-muted" />
-                                    </Link>
-
-                                    <Link to="/stripe-card-details/" className={isActive('/stripe-card-details') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                                        <span className="sv-fm-ico" style={{ background: '#f5f3ff', color: '#7c3aed' }}><CreditCard size={17} /></span>
-                                        <span className="flex-fill">Payment Cards</span>
+                                        <div className="flex-fill">
+                                            <span className="d-block">My Orders</span>
+                                            <small className="text-muted d-block" style={{ fontSize: 11 }}>Track deliveries & history</small>
+                                        </div>
                                         <ChevronRight size={15} className="text-muted" />
                                     </Link>
 
                                     <Link to="/account" className={isActive('/account') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                                        <span className="sv-fm-ico" style={{ background: '#f1f5f9', color: '#334155' }}><UserCog size={17} /></span>
+                                        <span className="sv-fm-ico" style={{ background: '#f1f5f9', color: '#334155' }}><User size={17} /></span>
                                         <div className="flex-fill">
-                                            <span className="d-block">Account Settings</span>
-                                            <small className="text-muted d-block" style={{ fontSize: 11 }}>Profile, Security & Logout</small>
+                                            <span className="d-block">My Account</span>
+                                            <small className="text-muted d-block" style={{ fontSize: 11 }}>Profile, Addresses, Cards & Logout</small>
                                         </div>
                                         <ChevronRight size={15} className="text-muted" />
                                     </Link>
@@ -99,7 +99,7 @@ function FloatingMenu() {
                                             <span className="sv-fm-ico" style={{ background: '#fef08a', color: '#ca8a04' }}><Crown size={17} /></span>
                                             <div className="flex-fill">
                                                 <span className="d-block fw-bold text-dark">SuperAdmin Control</span>
-                                                <small className="text-muted d-block" style={{ fontSize: 11 }}>All 3 Stores · Charts · Users</small>
+                                                <small className="text-muted d-block" style={{ fontSize: 11 }}>Products · Timings · Orders · Users</small>
                                             </div>
                                             <ChevronRight size={15} className="text-dark" />
                                         </Link>

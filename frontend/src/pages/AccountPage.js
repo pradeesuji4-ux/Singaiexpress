@@ -3,7 +3,7 @@ import { Link, useHistory } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { userDetails, logout, checkTokenValidation } from '../actions/userActions'
 import { getProfilePhoto, uploadProfilePhoto, deleteProfilePhoto } from '../actions/profilePhotoActions'
-import { User, Lock, MapPin, CreditCard, Package, LogOut, Trash2, Camera, ChevronRight, ShieldCheck } from 'lucide-react'
+import { User, Lock, MapPin, CreditCard, LogOut, Trash2, Camera, ChevronRight, ShieldCheck } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
 import './AccountPage.css'
 
@@ -16,6 +16,7 @@ function AccountPage() {
     const { error: tokenError } = useSelector(state => state.checkTokenValidationReducer || {})
 
     const [profilePhoto, setProfilePhoto] = useState(null)
+    const [photoBroken, setPhotoBroken] = useState(false)
     const [selectedPhoto, setSelectedPhoto] = useState(null)
     const [photoPreview, setPhotoPreview] = useState(null)
     const [photoLoading, setPhotoLoading] = useState(false)
@@ -41,7 +42,10 @@ function AccountPage() {
     useEffect(() => {
         if (!userInfo) return
         getProfilePhoto(userInfo)
-            .then(data => setProfilePhoto(data.profile_photo))
+            .then(data => {
+                setProfilePhoto(data.profile_photo)
+                setPhotoBroken(false)
+            })
             .catch(() => {})
     }, [userInfo])
 
@@ -61,6 +65,7 @@ function AccountPage() {
         }
         setSelectedPhoto(file)
         setPhotoPreview(URL.createObjectURL(file))
+        setPhotoBroken(false)
     }
 
     const photoUploadHandler = async () => {
@@ -69,6 +74,7 @@ function AccountPage() {
         try {
             const data = await uploadProfilePhoto(userInfo, selectedPhoto)
             setProfilePhoto(data.profile_photo)
+            setPhotoBroken(false)
             setSelectedPhoto(null)
             setPhotoPreview(null)
             setAlert({ type: 'success', title: 'Photo Updated', message: 'Your profile photo has been saved.', id: Date.now() })
@@ -86,6 +92,7 @@ function AccountPage() {
         try {
             await deleteProfilePhoto(userInfo)
             setProfilePhoto(null)
+            setPhotoBroken(false)
             setSelectedPhoto(null)
             setPhotoPreview(null)
             setAlert({ type: 'success', title: 'Photo Removed', message: 'Profile photo deleted.', id: Date.now() })
@@ -106,62 +113,96 @@ function AccountPage() {
 
     const displayName = user?.username || userInfo.username || 'User'
     const displayEmail = user?.email || userInfo.email || ''
-    const activeAvatar = photoPreview || profilePhoto
+    const activeAvatar = photoPreview || (!photoBroken ? profilePhoto : null)
 
     const settingsItems = [
-        { to: '/account/update/', title: 'Personal Information', desc: 'Update your username & email address', icon: User, bg: '#eef2ff', color: '#4f46e5' },
+        { to: '/account/update/', title: 'Personal Information', desc: 'Edit your name & email address', icon: User, bg: '#eef2ff', color: '#4f46e5' },
         { to: '/password/reset', title: 'Security & Password', desc: 'Change or reset your account password', icon: Lock, bg: '#ecfdf5', color: '#059669' },
-        { to: '/all-addresses/', title: 'Saved Addresses', desc: 'Manage delivery addresses & phone numbers', icon: MapPin, bg: '#f0f9ff', color: '#0284c7' },
-        { to: '/stripe-card-details/', title: 'Payment Cards', desc: 'Manage saved Stripe cards for fast checkout', icon: CreditCard, bg: '#f5f3ff', color: '#7c3aed' },
-        { to: '/all-orders/', title: 'My Orders', desc: 'Track active deliveries & order history', icon: Package, bg: '#fffbeb', color: '#d97706' },
+        { to: '/all-addresses/', title: 'Saved Addresses', desc: 'Singampunari delivery addresses & phone', icon: MapPin, bg: '#f0f9ff', color: '#0284c7' },
+        { to: '/stripe-card-details/', title: 'Payment Cards', desc: 'Manage saved cards for quick checkout', icon: CreditCard, bg: '#f5f3ff', color: '#7c3aed' },
     ]
 
     return (
-        <div className="container pb-5" style={{ maxWidth: 680 }}>
+        <div className="container pb-5 pt-3" style={{ maxWidth: 640 }}>
             <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-            {/* PROFILE HEADER CARD */}
+            {/* CLEAN PROFILE HEADER CARD (Zero Avatar/Camera Overlap) */}
             <div className="bg-white rounded-4 border shadow-sm p-4 mb-4 text-center">
-                <div className="position-relative d-inline-block mb-3">
+                <div style={{ position: 'relative', width: 92, height: 92, margin: '0 auto 14px' }}>
                     {activeAvatar ? (
                         <img
                             src={activeAvatar}
-                            alt={displayName}
-                            style={{ width: 88, height: 88, borderRadius: '50%', objectFit: 'cover', border: '3px solid #4f46e5' }}
+                            alt=""
+                            onError={() => setPhotoBroken(true)}
+                            style={{
+                                width: 92,
+                                height: 92,
+                                borderRadius: '50%',
+                                objectFit: 'cover',
+                                border: '3px solid #4f46e5',
+                                display: 'block',
+                            }}
                         />
                     ) : (
-                        <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'linear-gradient(135deg, #4f46e5, #0ea5e9)', color: '#fff', fontSize: 34, fontWeight: 800, display: 'grid', placeItems: 'center' }}>
+                        <div style={{
+                            width: 92,
+                            height: 92,
+                            borderRadius: '50%',
+                            background: 'linear-gradient(135deg, #4f46e5, #7c3aed, #ec4899)',
+                            color: '#ffffff',
+                            fontSize: 36,
+                            fontWeight: 900,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 8px 20px rgba(79, 70, 229, 0.3)',
+                        }}>
                             {displayName.charAt(0).toUpperCase()}
                         </div>
                     )}
+
                     <button
                         type="button"
                         onClick={() => photoInputRef.current?.click()}
-                        className="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0"
-                        style={{ width: 32, height: 32, padding: 0, display: 'grid', placeItems: 'center' }}
+                        style={{
+                            position: 'absolute',
+                            bottom: -2,
+                            right: -2,
+                            width: 32,
+                            height: 32,
+                            borderRadius: '50%',
+                            background: '#0f172a',
+                            color: '#ffffff',
+                            border: '2px solid #ffffff',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 10px rgba(0,0,0,0.25)',
+                        }}
                         title="Change Photo"
                     >
-                        <Camera size={15} />
+                        <Camera size={14} />
                     </button>
                     <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="d-none" onChange={photoSelectHandler} />
                 </div>
 
-                <h4 className="fw-bold mb-1">{loading ? 'Loading...' : displayName}</h4>
+                <h4 className="fw-bold mb-1" style={{ color: '#0f172a' }}>{loading ? 'Loading...' : displayName}</h4>
                 <p className="text-muted small mb-2">{displayEmail}</p>
-                <span className="badge rounded-pill px-3 py-1" style={{ background: '#dcfce7', color: '#15803d' }}>
+                <span className="badge rounded-pill px-3 py-1" style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>
                     <ShieldCheck size={13} className="me-1" />
-                    {userInfo.is_superuser ? 'SuperAdmin Verified' : 'Verified Member'}
+                    {userInfo.is_superuser ? 'SuperAdmin Verified' : 'SingaiExpress Member'}
                 </span>
 
-                {(selectedPhoto || profilePhoto) && (
+                {(selectedPhoto || (profilePhoto && !photoBroken)) && (
                     <div className="d-flex justify-content-center gap-2 mt-3">
                         {selectedPhoto && (
-                            <button type="button" disabled={photoLoading} onClick={photoUploadHandler} className="btn btn-sm btn-success fw-bold">
+                            <button type="button" disabled={photoLoading} onClick={photoUploadHandler} className="btn btn-sm btn-success fw-bold px-3">
                                 {photoLoading ? 'Saving...' : 'Save Photo'}
                             </button>
                         )}
-                        {profilePhoto && !selectedPhoto && (
-                            <button type="button" disabled={photoLoading} onClick={photoRemoveHandler} className="btn btn-sm btn-outline-danger">
+                        {profilePhoto && !photoBroken && !selectedPhoto && (
+                            <button type="button" disabled={photoLoading} onClick={photoRemoveHandler} className="btn btn-sm btn-outline-danger px-3">
                                 Remove Photo
                             </button>
                         )}
@@ -169,9 +210,11 @@ function AccountPage() {
                 )}
             </div>
 
-            {/* CLEAN ACCOUNT & SECURITY SETTINGS LIST */}
+            {/* PROFILE & SECURITY SETTINGS */}
             <div className="bg-white rounded-4 border shadow-sm p-3 mb-4">
-                <small className="text-muted fw-bold px-2 d-block mb-2">ACCOUNT & SECURITY SETTINGS</small>
+                <small className="text-muted fw-bold px-2 d-block mb-2" style={{ letterSpacing: '0.04em' }}>
+                    PROFILE & SECURITY
+                </small>
                 <div className="d-flex flex-column gap-2">
                     {settingsItems.map(item => {
                         const Icon = item.icon
@@ -180,14 +223,13 @@ function AccountPage() {
                                 key={item.to}
                                 to={item.to}
                                 className="d-flex align-items-center justify-content-between p-3 rounded-3 border text-decoration-none text-dark"
-                                style={{ transition: 'all 0.2s ease' }}
                             >
                                 <div className="d-flex align-items-center gap-3">
                                     <div style={{ width: 40, height: 40, borderRadius: 12, background: item.bg, color: item.color, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                                         <Icon size={20} />
                                     </div>
                                     <div>
-                                        <strong className="d-block" style={{ fontSize: 15 }}>{item.title}</strong>
+                                        <strong className="d-block" style={{ fontSize: 14.5 }}>{item.title}</strong>
                                         <small className="text-muted">{item.desc}</small>
                                     </div>
                                 </div>
@@ -198,7 +240,7 @@ function AccountPage() {
                 </div>
             </div>
 
-            {/* LOGOUT & DANGER ZONE INSIDE ACCOUNT SETTINGS */}
+            {/* LOGOUT & ACCOUNT ACTIONS */}
             <div className="bg-white rounded-4 border shadow-sm p-3 d-flex flex-column gap-2">
                 <button
                     type="button"
@@ -206,7 +248,7 @@ function AccountPage() {
                     className="btn btn-outline-dark fw-bold py-2 d-flex align-items-center justify-content-center gap-2 rounded-3"
                 >
                     <LogOut size={18} />
-                    <span>Logout from ShopVerse</span>
+                    <span>Logout from SingaiExpress</span>
                 </button>
 
                 <Link
