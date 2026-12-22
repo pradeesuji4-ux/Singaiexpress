@@ -115,16 +115,21 @@ function ProductsListPage() {
 
   useEffect(() => {
     const tok = getTok()
-    axios.get(`${apiBase}/api/categories/?business_type=${encodeURIComponent(bType)}`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
-      .then(r => setCategories(Array.isArray(r.data) ? r.data : (r.data?.results || []))).catch(() => setCategories([]))
+    const curl = `${apiBase}/api/categories/?business_type=${encodeURIComponent(bType)}`
+    axios.get(curl, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
+      .then(r => setCategories(Array.isArray(r.data) ? r.data : (r.data?.results || [])))
+      .catch(() => axios.get(curl).then(r2 => setCategories(Array.isArray(r2.data) ? r2.data : (r2.data?.results || []))).catch(() => setCategories([])))
   }, [bType, userInfo?.token])
 
   useEffect(() => {
     setLoading(true)
     const tok = getTok()
     const cq = catSlug ? `&category=${encodeURIComponent(catSlug)}` : ''
-    axios.get(`${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}${cq}`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
-      .then(r => setProducts(Array.isArray(r.data) ? r.data : (r.data?.results || []))).catch(() => setProducts([])).finally(() => setLoading(false))
+    const url = `${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}${cq}`
+    axios.get(url, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
+      .then(r => setProducts(Array.isArray(r.data) ? r.data : (r.data?.results || [])))
+      .catch(() => axios.get(url).then(r2 => setProducts(Array.isArray(r2.data) ? r2.data : (r2.data?.results || []))).catch(() => setProducts([])))
+      .finally(() => setLoading(false))
   }, [bType, catSlug, userInfo?.token])
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
