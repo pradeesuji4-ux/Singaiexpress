@@ -20,7 +20,7 @@ import { canManageProducts, canDeleteProducts } from '../utils/permissions'
 
 function ProductDetailsPage({ history, match }) {
     const dispatch = useDispatch()
-    const productId = match?.params?.id || window.location.pathname.split('/').filter(Boolean).pop();
+    const productId = (typeof id !== 'undefined' && id) ? id : window.location.pathname.split('/').filter(Boolean).pop();
 
     const [showDelete, setShowDelete] = useState(false)
     const [qty, setQty] = useState(1)
