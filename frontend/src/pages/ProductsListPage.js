@@ -6,7 +6,42 @@ import { addToCart } from '../actions/cartActions'
 import { Search, Clock, Zap, Flame, ShoppingBag, Plus, Sparkles } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { AuthAlertPopup } from '../utils/authAlert'
-import './ProductsListPage.css'
+
+const STORE_THEMES = {
+  standard: {
+    title: 'ShopVerse Marketplace',
+    subtitle: 'Fashion, Electronics, Home Appliances & Rentals · 24/7 Open · 2 Days Delivery',
+    heroBg: 'from-slate-900 via-indigo-950 to-slate-900',
+    pillActive: 'bg-indigo-600 text-white border-indigo-600 shadow-sm',
+    btnClass: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+    badgeClass: 'bg-indigo-50 text-indigo-700',
+    etaTag: '2 DAYS DELIVERY',
+    placeholder: 'Search electronics, fashion, appliances, rentals...',
+    Icon: Clock,
+  },
+  daily_needs: {
+    title: 'SingaiExpress Daily Needs',
+    subtitle: 'Fresh Milk, Farm Eggs, Bread & Groceries · 8:00 AM – 8:00 PM · 1 Hour Delivery',
+    heroBg: 'from-emerald-950 via-teal-900 to-emerald-950',
+    pillActive: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
+    btnClass: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+    badgeClass: 'bg-emerald-50 text-emerald-700',
+    etaTag: '1 HR EXPRESS',
+    placeholder: 'Search milk, eggs, bread, rice, vegetables...',
+    Icon: Zap,
+  },
+  nightbite: {
+    title: 'NightBite Cravings',
+    subtitle: 'Burgers, Grilled Sandwiches, Shakes & Desserts · 4:00 PM – 10:00 PM · 1 Hour Delivery',
+    heroBg: 'from-rose-950 via-orange-950 to-stone-900',
+    pillActive: 'bg-rose-600 text-white border-rose-600 shadow-sm',
+    btnClass: 'bg-rose-600 hover:bg-rose-700 text-white',
+    badgeClass: 'bg-rose-50 text-rose-700',
+    etaTag: 'HOT IN 1 HR',
+    placeholder: 'Craving burgers, sandwiches, shakes, desserts...',
+    Icon: Flame,
+  },
+}
 
 function ProductsListPage() {
   const dispatch = useDispatch()
@@ -14,6 +49,8 @@ function ProductsListPage() {
 
   const queryParams = new URLSearchParams(location.search)
   const businessType = queryParams.get('business') || localStorage.getItem('sv_active_store') || 'standard'
+  const theme = STORE_THEMES[businessType] || STORE_THEMES.standard
+  const StatusIcon = theme.Icon
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const [products, setProducts] = useState([])
@@ -84,235 +121,126 @@ function ProductsListPage() {
     })
   }
 
-  // =========================================================
-  // STORE 2: SINGAIEXPRESS DAILY NEEDS (1 HOUR EXPRESS UI)
-  // =========================================================
-  if (businessType === 'daily_needs') {
-    return (
-      <div className="container pb-5" style={{ maxWidth: 1060 }}>
-        <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
-
-        <div className="rounded-4 p-3 p-md-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #047857 65%, #0d9488 100%)' }}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" style={{ paddingRight: 52 }}>
-            <span className="badge rounded-pill px-3 py-2 fw-bold" style={{ background: 'rgba(255,255,255,0.16)', fontSize: 11.5 }}>
-              <Zap size={13} className="me-1" /> {liveStatus.statusLabel}
-            </span>
-          </div>
-          <h2 className="fw-bold mb-1" style={{ fontSize: 'clamp(1.45rem, 4vw, 2.1rem)' }}>SingaiExpress Daily Needs</h2>
-          <p className="mb-3 small opacity-90">Fresh milk, eggs, bread & groceries delivered across Singampunari in 1 Hour.</p>
-
-          <div className="d-flex align-items-center bg-white rounded-pill px-3" style={{ height: 44 }}>
-            <Search size={17} className="text-muted flex-shrink-0 me-2" />
-            <input
-              type="text"
-              className="form-control border-0 shadow-none bg-transparent p-0"
-              style={{ fontSize: 14 }}
-              placeholder="Search milk, eggs, bread, groceries..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="d-flex gap-2 overflow-auto pb-2 mb-3">
-          <button type="button" onClick={() => setSelectedCategory('')} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === '' ? 'btn-success' : 'bg-white border text-dark'}`}>
-            All Essentials
-          </button>
-          {categories.map(cat => (
-            <button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.slug)} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === cat.slug ? 'btn-success' : 'bg-white border text-dark'}`}>
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {loading ? <div className="text-center py-5"><h5>Loading fresh essentials...</h5></div> : filteredProducts.length === 0 ? (
-          <div className="sv-lux-card rounded-4 p-5 text-center">
-            <h5 className="fw-bold">No daily essentials listed yet</h5>
-            <p className="text-muted mb-0">Fresh milk, eggs & groceries will appear here shortly.</p>
-          </div>
-        ) : (
-          <div className="row g-3">
-            {filteredProducts.map(prod => (
-              <div className="col-6 col-md-4 col-lg-3" key={prod.id}>
-                <Link to={`/product/${prod.id}/`} className="text-decoration-none text-dark">
-                  <div className="sv-lux-card rounded-4 p-3 h-100 d-flex flex-column justify-content-between">
-                    <div>
-                      <div className="rounded-3 bg-light mb-2 overflow-hidden d-flex align-items-center justify-content-center" style={{ height: 145 }}>
-                        {prod.image ? <img src={prod.image} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ShoppingBag size={36} className="text-success opacity-50" />}
-                      </div>
-                      <span className="badge bg-success-subtle text-success mb-1" style={{ fontSize: 10 }}>1 HR DELIVERY</span>
-                      <h6 className="fw-bold mb-1 text-truncate">{prod.name}</h6>
-                    </div>
-                    <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
-                      <strong className="text-dark">₹{Number(prod.price).toFixed(0)}</strong>
-                      {prod.stock > 0 ? (
-                        <button type="button" onClick={e => handleQuickAdd(e, prod)} className="btn btn-sm btn-success fw-bold rounded-pill px-3">
-                          <Plus size={14} /> Add
-                        </button>
-                      ) : <span className="badge bg-secondary">Out</span>}
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  // =========================================================
-  // STORE 3: NIGHTBITE CRAVINGS (EVENING KITCHEN UI)
-  // =========================================================
-  if (businessType === 'nightbite') {
-    return (
-      <div className="container pb-5" style={{ maxWidth: 1060 }}>
-        <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
-
-        <div className="rounded-4 p-3 p-md-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #7c2d12 0%, #9a3412 60%, #c2410c 100%)' }}>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" style={{ paddingRight: 52 }}>
-            <span className="badge rounded-pill px-3 py-2 fw-bold" style={{ background: 'rgba(255,255,255,0.16)', fontSize: 11.5 }}>
-              <Flame size={13} className="me-1" /> {liveStatus.statusLabel}
-            </span>
-          </div>
-          <h2 className="fw-bold mb-1" style={{ fontSize: 'clamp(1.45rem, 4vw, 2.1rem)' }}>NightBite Cravings</h2>
-          <p className="mb-3 small opacity-90">Evening to Night Kitchen (4:00 PM – 10:00 PM) · Hot delivery in 1 Hour.</p>
-
-          <div className="d-flex align-items-center bg-white rounded-pill px-3" style={{ height: 44 }}>
-            <Search size={17} className="text-muted flex-shrink-0 me-2" />
-            <input
-              type="text"
-              className="form-control border-0 shadow-none bg-transparent p-0"
-              style={{ fontSize: 14 }}
-              placeholder="Search burgers, sandwiches, shakes, desserts..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="d-flex gap-2 overflow-auto pb-2 mb-3">
-          <button type="button" onClick={() => setSelectedCategory('')} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === '' ? 'btn-danger' : 'bg-white border text-dark'}`}>
-            Full Menu
-          </button>
-          {categories.map(cat => (
-            <button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.slug)} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === cat.slug ? 'btn-danger' : 'bg-white border text-dark'}`}>
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {loading ? <div className="text-center py-5"><h5>Loading NightBite menu...</h5></div> : filteredProducts.length === 0 ? (
-          <div className="sv-lux-card rounded-4 p-5 text-center">
-            <h5 className="fw-bold">NightBite menu items coming soon</h5>
-            <p className="text-muted mb-0">Burgers, sandwiches, shakes & evening snacks will appear here.</p>
-          </div>
-        ) : (
-          <div className="row g-3">
-            {filteredProducts.map(prod => (
-              <div className="col-12 col-md-6" key={prod.id}>
-                <Link to={`/product/${prod.id}/`} className="text-decoration-none text-dark">
-                  <div className="sv-lux-card rounded-4 p-3 d-flex align-items-center justify-content-between gap-3 h-100">
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <span className="badge bg-danger-subtle text-danger mb-1" style={{ fontSize: 10 }}>HOT IN 1 HR</span>
-                      <h6 className="fw-bold mb-1 text-truncate">{prod.name}</h6>
-                      <p className="small text-muted mb-2 text-truncate">{prod.description || 'Freshly prepared to order'}</p>
-                      <strong className="fs-6 text-dark">₹{Number(prod.price).toFixed(0)}</strong>
-                    </div>
-                    <div className="text-center flex-shrink-0" style={{ width: 104 }}>
-                      <div className="rounded-3 bg-light mb-2 overflow-hidden d-flex align-items-center justify-content-center" style={{ height: 84 }}>
-                        {prod.image ? <img src={prod.image} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ShoppingBag size={30} className="text-danger opacity-50" />}
-                      </div>
-                      {prod.stock > 0 ? (
-                        <button type="button" onClick={e => handleQuickAdd(e, prod)} className="btn btn-sm btn-danger fw-bold rounded-pill w-100">
-                          + Add
-                        </button>
-                      ) : <span className="badge bg-secondary w-100">Sold Out</span>}
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
-
-  // =========================================================
-  // STORE 1: SHOPVERSE MARKETPLACE (EDITORIAL FLAGSHIP UI)
-  // =========================================================
   return (
-    <div className="container pb-5" style={{ maxWidth: 1060 }}>
+    <div className="w-full min-h-screen bg-[#f4f5f7] pb-12">
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      <div className="rounded-4 p-3 p-md-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%)' }}>
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" style={{ paddingRight: 52 }}>
-          <span className="badge rounded-pill px-3 py-2 fw-bold" style={{ background: 'rgba(255,255,255,0.16)', fontSize: 11.5 }}>
-            <Clock size={13} className="me-1" /> {liveStatus.statusLabel}
-          </span>
-        </div>
-        <h2 className="fw-bold mb-1" style={{ fontSize: 'clamp(1.45rem, 4vw, 2.1rem)' }}>ShopVerse Marketplace</h2>
-        <p className="mb-3 small opacity-90">Fashion, Electronics, Home Appliances & Rentals · Open 24/7 · 2 Days Delivery.</p>
+      {/* FULL-BLEED STORE HERO HEADER */}
+      <div className={`w-full bg-gradient-to-br ${theme.heroBg} text-white px-3 sm:px-6 pt-4 pb-6 shadow-md`}>
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-14 mb-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-bold">
+              <StatusIcon size={13} />
+              <span>{liveStatus.statusLabel}</span>
+            </span>
+          </div>
 
-        <div className="d-flex align-items-center bg-white rounded-pill px-3" style={{ height: 44 }}>
-          <Search size={17} className="text-muted flex-shrink-0 me-2" />
-          <input
-            type="text"
-            className="form-control border-0 shadow-none bg-transparent p-0"
-            style={{ fontSize: 14 }}
-            placeholder="Search fashion, electronics, appliances, rentals..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-          />
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1">
+            {theme.title}
+          </h1>
+          <p className="text-xs sm:text-sm text-white/80 mb-4 max-w-2xl">
+            {theme.subtitle}
+          </p>
+
+          {/* CRISP SEARCH INPUT */}
+          <div className="w-full max-w-2xl flex items-center bg-white rounded-2xl px-3.5 h-11 shadow-sm">
+            <Search size={18} className="text-slate-400 shrink-0 mr-2.5" />
+            <input
+              type="text"
+              className="w-full bg-transparent border-0 outline-none text-sm text-slate-900 placeholder-slate-400"
+              placeholder={theme.placeholder}
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
-      <div className="d-flex gap-2 overflow-auto pb-2 mb-3">
-        <button type="button" onClick={() => setSelectedCategory('')} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === '' ? 'btn-dark' : 'bg-white border text-dark'}`}>
-          <Sparkles size={14} className="me-1" /> All Collections
-        </button>
-        {categories.map(cat => (
-          <button key={cat.id} type="button" onClick={() => setSelectedCategory(cat.slug)} className={`btn rounded-pill px-4 py-2 fw-bold flex-shrink-0 ${selectedCategory === cat.slug ? 'btn-dark' : 'bg-white border text-dark'}`}>
-            {cat.name}
+      {/* FULL-BLEED BENTO CATEGORY STRIP & PRODUCT GRID */}
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 mb-3">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('')}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border shrink-0 transition-all ${selectedCategory === '' ? theme.pillActive : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}
+          >
+            <Sparkles size={13} className="inline mr-1" /> All Items
           </button>
-        ))}
-      </div>
-
-      {loading ? <div className="text-center py-5"><h5>Loading ShopVerse Marketplace...</h5></div> : filteredProducts.length === 0 ? (
-        <div className="sv-lux-card rounded-4 p-5 text-center">
-          <ShoppingBag size={38} className="text-dark mb-2 opacity-75" />
-          <h5 className="fw-bold">No products in this collection yet</h5>
-          <p className="text-muted mb-0">New items added by Admin will appear here immediately.</p>
-        </div>
-      ) : (
-        <div className="row g-3">
-          {filteredProducts.map(prod => (
-            <div className="col-6 col-md-4 col-lg-3" key={prod.id}>
-              <Link to={`/product/${prod.id}/`} className="text-decoration-none text-dark">
-                <div className="sv-lux-card rounded-4 p-3 h-100 d-flex flex-column justify-content-between">
-                  <div>
-                    <div className="rounded-3 bg-light mb-2 overflow-hidden d-flex align-items-center justify-content-center" style={{ height: 165 }}>
-                      {prod.image ? <img src={prod.image} alt={prod.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ShoppingBag size={38} className="text-dark opacity-40" />}
-                    </div>
-                    <span className="badge bg-dark-subtle text-dark mb-1" style={{ fontSize: 10 }}>2 DAYS DELIVERY</span>
-                    <h6 className="fw-bold mb-1 text-truncate">{prod.name}</h6>
-                    <small className="text-muted d-block text-truncate">{prod.category_name || 'ShopVerse'}</small>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-                    <strong className="fs-6 text-dark">₹{Number(prod.price).toFixed(0)}</strong>
-                    {prod.stock > 0 ? (
-                      <button type="button" onClick={e => handleQuickAdd(e, prod)} className="btn btn-sm btn-dark fw-bold rounded-pill px-3">
-                        + Cart
-                      </button>
-                    ) : <span className="badge bg-secondary">Sold Out</span>}
-                  </div>
-                </div>
-              </Link>
-            </div>
+          {categories.map(cat => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCategory(cat.slug)}
+              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border shrink-0 transition-all ${selectedCategory === cat.slug ? theme.pillActive : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}
+            >
+              {cat.name}
+            </button>
           ))}
         </div>
-      )}
+
+        {loading ? (
+          <div className="w-full rounded-3xl bg-white border border-slate-200 p-12 text-center shadow-xs">
+            <p className="text-base font-bold text-slate-700 mb-0">Loading {theme.title}...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="w-full rounded-3xl bg-white border border-slate-200 p-10 text-center shadow-xs">
+            <ShoppingBag size={36} className="mx-auto text-slate-400 mb-2" />
+            <h3 className="text-lg font-extrabold text-slate-900 mb-1">No items in this category yet</h3>
+            <p className="text-sm text-slate-500 mb-0">New items added in SuperAdmin will appear here immediately.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {filteredProducts.map(prod => (
+              <Link
+                key={prod.id}
+                to={`/product/${prod.id}/`}
+                className="group rounded-2xl bg-white border border-slate-200/90 p-3 shadow-xs hover:shadow-lg hover:-translate-y-0.5 transition-all flex flex-col justify-between no-underline text-slate-900"
+              >
+                <div>
+                  <div className="w-full h-36 sm:h-44 rounded-xl bg-slate-100 mb-2.5 overflow-hidden flex items-center justify-center">
+                    {prod.image ? (
+                      <img src={prod.image} alt={prod.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <ShoppingBag size={32} className="text-slate-300" />
+                    )}
+                  </div>
+
+                  <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wide mb-1 ${theme.badgeClass}`}>
+                    {theme.etaTag}
+                  </span>
+
+                  <h3 className="text-sm font-bold text-slate-900 truncate mb-0.5">
+                    {prod.name}
+                  </h3>
+                  <p className="text-xs text-slate-500 truncate mb-2">
+                    {prod.category_name || theme.title}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-1 pt-2 border-t border-slate-100">
+                  <span className="text-base font-extrabold text-slate-900">
+                    ₹{Number(prod.price).toFixed(0)}
+                  </span>
+
+                  {prod.stock > 0 ? (
+                    <button
+                      type="button"
+                      onClick={e => handleQuickAdd(e, prod)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shadow-xs active:scale-95 transition-transform ${theme.btnClass}`}
+                    >
+                      <Plus size={13} /> Add
+                    </button>
+                  ) : (
+                    <span className="px-2 py-1 rounded-lg bg-slate-200 text-slate-600 text-[11px] font-bold">
+                      Sold Out
+                    </span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

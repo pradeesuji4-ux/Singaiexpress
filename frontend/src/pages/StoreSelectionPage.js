@@ -1,42 +1,45 @@
 import React from 'react'
 import { useSelector } from 'react-redux'
 import { useHistory } from 'react-router-dom'
-import { ShoppingBag, ShoppingBasket, Utensils, ArrowUpRight, Clock, MapPin, ShieldCheck } from 'lucide-react'
+import { ShoppingBag, ShoppingBasket, Utensils, ArrowUpRight, Clock, MapPin, Sparkles } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 
-const stores = [
+const STORES = [
   {
     id: 'standard',
     name: 'ShopVerse Marketplace',
-    tag: '24/7 · 2 DAYS DELIVERY',
-    subtitle: 'Fashion · Electronics · Home · Rentals',
-    description: 'Curated gadgets, apparel, home essentials and flexible rentals delivered in 2 days.',
+    badge: '24/7 OPEN · 2 DAYS DELIVERY',
+    highlights: ['Fashion', 'Electronics', 'Home', 'Rentals'],
+    description: 'Curated electronics, trendy fashion, home essentials & rentals delivered across Singampunari in 2 days.',
     icon: ShoppingBag,
-    surface: 'linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%)',
-    accent: '#0f172a',
-    cta: 'Enter Marketplace',
+    cardGradient: 'from-slate-900 via-indigo-950 to-slate-900',
+    accentBtn: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+    pillBg: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/30',
+    cta: 'Open Marketplace',
   },
   {
     id: 'daily_needs',
     name: 'SingaiExpress Daily Needs',
-    tag: '8 AM – 8 PM · 1 HR DELIVERY',
-    subtitle: 'Milk · Eggs · Bread · Fresh Groceries',
-    description: 'Morning-to-evening farm fresh dairy, eggs, bakery & daily staples in 1 hour.',
+    badge: '8 AM – 8 PM · 1 HOUR DELIVERY',
+    highlights: ['Fresh Milk', 'Farm Eggs', 'Bread', 'Groceries'],
+    description: 'Morning-to-evening farm fresh milk, eggs, bakery & daily essentials delivered to your doorstep in 1 hour.',
     icon: ShoppingBasket,
-    surface: 'linear-gradient(135deg, #064e3b 0%, #047857 65%, #0d9488 100%)',
-    accent: '#047857',
-    cta: 'Shop Essentials',
+    cardGradient: 'from-emerald-950 via-teal-900 to-emerald-950',
+    accentBtn: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+    pillBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
+    cta: 'Shop Daily Needs',
   },
   {
     id: 'nightbite',
     name: 'NightBite Cravings',
-    tag: '4 PM – 10 PM · 1 HR DELIVERY',
-    subtitle: 'Burgers · Sandwiches · Shakes · Desserts',
-    description: 'Freshly grilled burgers, loaded sandwiches, fries & thick shakes in 1 hour.',
+    badge: '4 PM – 10 PM · 1 HOUR DELIVERY',
+    highlights: ['Burgers', 'Sandwiches', 'Shakes', 'Desserts'],
+    description: 'Freshly grilled burgers, loaded sandwiches, crispy snacks & thick milkshakes delivered hot in 1 hour.',
     icon: Utensils,
-    surface: 'linear-gradient(135deg, #7c2d12 0%, #9a3412 60%, #c2410c 100%)',
-    accent: '#9a3412',
-    cta: 'Explore Menu',
+    cardGradient: 'from-rose-950 via-orange-950 to-stone-900',
+    accentBtn: 'bg-rose-600 hover:bg-rose-700 text-white',
+    pillBg: 'bg-rose-500/20 text-rose-200 border-rose-400/30',
+    cta: 'Order Food Now',
   },
 ]
 
@@ -45,96 +48,111 @@ function StoreSelectionPage() {
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
 
   return (
-    <div className="container pb-5" style={{ maxWidth: 1120 }}>
-      {/* CLEAN AUTO-ALIGNED HEADER (SAFE FROM TOP-RIGHT MENU BUTTON) */}
-      <header className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 pb-4" style={{ paddingRight: 58 }}>
-        <div className="d-flex align-items-center gap-2">
-          <div style={{ width: 42, height: 42, borderRadius: 13, background: '#0f172a', color: '#fff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-            <ShoppingBag size={20} />
+    <div className="w-full min-h-screen bg-[#f4f5f7] pb-12">
+      {/* FULL-BLEED TOP HEADER */}
+      <header className="w-full bg-white border-b border-slate-200/80 px-3 sm:px-6 py-3.5 pr-16 sticky top-0 z-30 shadow-xs">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-slate-900 text-white grid place-items-center shadow-sm">
+              <ShoppingBag size={20} />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-none mb-0.5">
+                SINGAIEXPRESS
+              </h1>
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-0">
+                3-in-1 Local Super App
+              </p>
+            </div>
           </div>
-          <div>
-            <strong className="d-block text-dark" style={{ fontSize: 17, letterSpacing: '0.03em', lineHeight: 1.1 }}>SINGAIEXPRESS</strong>
-            <small className="text-muted fw-semibold" style={{ fontSize: 11 }}>SINGAMPUNARI · 3-IN-1 PLATFORM</small>
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+            <MapPin size={13} className="text-indigo-600" />
+            <span>Singampunari Delivery</span>
           </div>
         </div>
-
-        <span className="badge rounded-pill bg-white text-dark border px-3 py-2 fw-bold shadow-sm" style={{ fontSize: 11 }}>
-          <MapPin size={13} className="text-primary me-1" />
-          Singampunari Delivery
-        </span>
       </header>
 
-      {/* EDITORIAL INTRO */}
-      <section className="mb-4 pb-1">
-        <div className="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill bg-white border mb-2 shadow-sm" style={{ fontSize: 11.5, fontWeight: 700, color: '#334155' }}>
-          <ShieldCheck size={14} className="text-success" />
-          <span>VERIFIED LOCAL STORES</span>
+      {/* MAIN BENTO CONTENT */}
+      <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 pt-5 sm:pt-8">
+        {/* HERO BENTO BANNER */}
+        <div className="w-full rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-7 mb-5 shadow-sm">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2.5">
+            <Sparkles size={13} />
+            <span>CHOOSE YOUR STORE</span>
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-1.5">
+            Everything you need, delivered fast.
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mb-0">
+            Select from our three dedicated local stores — 24/7 mega marketplace, 1-hour fresh daily groceries, or evening hot food cravings.
+          </p>
         </div>
-        <h1 className="fw-bold text-dark mb-2" style={{ fontSize: 'clamp(1.75rem, 4.5vw, 2.65rem)', lineHeight: 1.15, letterSpacing: '-0.025em' }}>
-          Choose your store experience
-        </h1>
-        <p className="text-muted mb-0" style={{ fontSize: 'clamp(0.92rem, 2vw, 1.05rem)', maxWidth: 560 }}>
-          Three specialized stores tailored for your day — from 24/7 shopping to 1-hour fresh groceries and evening cravings.
-        </p>
-      </section>
 
-      {/* RESPONSIVE 3-STORE GRID (1 COL MOBILE, 3 COL DESKTOP) */}
-      <section className="row g-3 g-md-4">
-        {stores.map((store, idx) => {
-          const Icon = store.icon
-          const st = getStoreStatus(store.id, userInfo)
-          return (
-            <div className="col-12 col-md-4" key={store.id} style={{ animationDelay: `${idx * 0.08}s` }}>
-              <article className="sv-lux-card rounded-4 overflow-hidden h-100 d-flex flex-column justify-content-between">
+        {/* 3-STORE BENTO GRID */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          {STORES.map(store => {
+            const Icon = store.icon
+            const status = getStoreStatus(store.id, userInfo)
+            return (
+              <article
+                key={store.id}
+                onClick={() => history.push(`/home?business=${store.id}`)}
+                className="group cursor-pointer rounded-3xl bg-white border border-slate-200/90 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+              >
                 <div>
-                  {/* ARCHITECTURAL GEOMETRIC HEADER (NO OLD EMOJIS OR BROKEN IMAGES) */}
-                  <div style={{ background: store.surface, padding: '22px 20px', position: 'relative', overflow: 'hidden', color: '#fff' }}>
-                    <div style={{ position: 'absolute', right: -28, top: -28, width: 130, height: 130, borderRadius: '50%', border: '18px solid rgba(255,255,255,0.08)' }} />
-                    <div style={{ position: 'absolute', right: 24, bottom: -40, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.06)' }} />
-
-                    <div className="d-flex justify-content-between align-items-center mb-4 position-relative">
-                      <span style={{ background: 'rgba(255,255,255,0.16)', backdropFilter: 'blur(8px)', fontSize: 10.5, fontWeight: 800, padding: '5px 11px', borderRadius: 999, letterSpacing: '0.05em' }}>
-                        {store.tag}
+                  {/* DARK GRADIENT BENTO HEADER */}
+                  <div className={`bg-gradient-to-br ${store.cardGradient} p-5 text-white relative overflow-hidden`}>
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <span className={`px-3 py-1 rounded-full text-[10.5px] font-extrabold tracking-wider border ${store.pillBg}`}>
+                        {store.badge}
                       </span>
-                      <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255,255,255,0.16)', display: 'grid', placeItems: 'center' }}>
+                      <div className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md grid place-items-center text-white">
                         <Icon size={20} />
                       </div>
                     </div>
 
-                    <div className="position-relative">
-                      <div style={{ fontSize: 12.5, fontWeight: 600, opacity: 0.88 }}>{store.subtitle}</div>
+                    <h3 className="text-xl font-extrabold tracking-tight text-white mb-2">
+                      {store.name}
+                    </h3>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {store.highlights.map(tag => (
+                        <span key={tag} className="px-2.5 py-0.5 rounded-lg bg-white/10 text-white/90 text-xs font-semibold">
+                          {tag}
+                        </span>
+                      ))}
                     </div>
                   </div>
 
-                  {/* CARD BODY */}
-                  <div className="p-3 p-md-4 pb-2">
-                    <h4 className="fw-bold text-dark mb-2" style={{ fontSize: 20, letterSpacing: '-0.01em' }}>{store.name}</h4>
-                    <p className="text-muted small mb-3" style={{ lineHeight: 1.55 }}>{store.description}</p>
+                  {/* BODY */}
+                  <div className="p-5 pb-3">
+                    <p className="text-sm text-slate-600 leading-relaxed mb-0">
+                      {store.description}
+                    </p>
                   </div>
                 </div>
 
-                {/* CARD FOOTER */}
-                <div className="px-3 px-md-4 pb-3 pb-md-4 pt-2">
-                  <div className="d-flex align-items-center gap-2 mb-3 small fw-bold" style={{ color: st.isOpen ? '#059669' : '#dc2626' }}>
-                    <Clock size={15} />
-                    <span>{st.statusLabel}</span>
+                {/* FOOTER */}
+                <div className="p-5 pt-2">
+                  <div className={`flex items-center gap-1.5 text-xs font-bold mb-3.5 ${status.isOpen ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <Clock size={14} />
+                    <span>{status.statusLabel}</span>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => history.push(`/home?business=${store.id}`)}
-                    className="btn w-100 text-white fw-bold py-2 px-3 rounded-3 d-flex align-items-center justify-content-between"
-                    style={{ background: store.accent }}
+                    className={`w-full py-3 px-4 rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm transition-transform active:scale-98 ${store.accentBtn}`}
                   >
-                    <span>{st.isOpen ? store.cta : `Preview (${st.statusLabel.split('·')[0].trim()})`}</span>
-                    <ArrowUpRight size={18} />
+                    <span>{status.isOpen ? store.cta : `Browse (${status.statusLabel.split('·')[0].trim()})`}</span>
+                    <ArrowUpRight size={18} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </button>
                 </div>
               </article>
-            </div>
-          )
-        })}
-      </section>
+            )
+          })}
+        </div>
+      </main>
     </div>
   )
 }
