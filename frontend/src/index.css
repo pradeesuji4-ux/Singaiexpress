@@ -175,20 +175,10 @@ button {
 
 
 /* ==========================================================================
-   SINGAIEXPRESS — DAYLIGHT CLOUD ELEVATION & AUTO-ALIGN RESPONSIVE SYSTEM
+   SINGAIEXPRESS — 3D FLOATING SKY CLOUDS & FULL-APP MOTION SYSTEM
    ========================================================================== */
 :root {
-  --sv-surface: #ffffff;
-  --sv-bg-top: #f8fafc;
-  --sv-bg-bottom: #eef2f7;
-  --sv-border: rgba(226, 232, 240, 0.9);
-  --sv-shadow-sm: 0 4px 14px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
-  --sv-shadow-lg: 0 20px 40px -15px rgba(15, 23, 42, 0.12), 0 6px 16px -6px rgba(15, 23, 42, 0.06);
-  --sv-ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
+  --sv-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html, body {
@@ -198,122 +188,143 @@ html, body {
 }
 
 body {
-  background: linear-gradient(180deg, var(--sv-bg-top) 0%, var(--sv-bg-bottom) 100%) !important;
+  background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 35%, #f8fafc 100%) !important;
   background-attachment: fixed !important;
-  color: #0f172a;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  position: relative;
 }
 
-/* Subtle Real-Time Moving Sky Cloud Layer */
-body::before {
+/* Visible 3D Floating Cloud Layers Across Every Screen */
+body::before, body::after {
   content: '';
   position: fixed;
-  inset: 0;
-  background-image:
-    radial-gradient(ellipse 520px 180px at 18% 8%, rgba(255, 255, 255, 0.95), transparent 70%),
-    radial-gradient(ellipse 640px 210px at 82% 14%, rgba(255, 255, 255, 0.9), transparent 70%),
-    radial-gradient(ellipse 480px 160px at 50% 42%, rgba(255, 255, 255, 0.75), transparent 75%);
-  z-index: -1;
   pointer-events: none;
-  animation: svSkyDrift 22s ease-in-out infinite alternate;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0) 72%);
+  filter: drop-shadow(0 18px 28px rgba(59, 130, 246, 0.14));
 }
 
-@keyframes svSkyDrift {
-  0% { transform: translate3d(-18px, 0, 0); }
-  100% { transform: translate3d(18px, -10px, 0); }
+body::before {
+  width: 440px;
+  height: 220px;
+  top: 24px;
+  left: -70px;
+  animation: svCloudDriftLeft 18s ease-in-out infinite alternate;
 }
 
-/* Safe Top Container Spacing so Top-Left Back Button & Top-Right Menu NEVER Clip */
-.container {
-  padding-top: 10px;
-  padding-left: clamp(14px, 3vw, 24px);
-  padding-right: clamp(14px, 3vw, 24px);
+body::after {
+  width: 480px;
+  height: 240px;
+  bottom: 30px;
+  right: -80px;
+  animation: svCloudDriftRight 22s ease-in-out infinite alternate;
 }
 
-/* Crisp Elevated Cards Across All 7 Screens */
-.bg-white.rounded-4,
+@keyframes svCloudDriftLeft {
+  0% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(55px, 14px, 0) scale(1.06); }
+  100% { transform: translate3d(110px, -8px, 0) scale(1.02); }
+}
+
+@keyframes svCloudDriftRight {
+  0% { transform: translate3d(0px, 0px, 0) scale(1); }
+  50% { transform: translate3d(-60px, -16px, 0) scale(1.07); }
+  100% { transform: translate3d(-115px, 10px, 0) scale(1.02); }
+}
+
+/* Frosted Cloud-Glass Cards on Store Selection, Store Homes, Cart, Account & SuperAdmin */
 .store-selection-card,
+.bg-white.rounded-4,
 .floating-menu-panel {
-  background: var(--sv-surface) !important;
-  border: 1px solid var(--sv-border) !important;
-  box-shadow: var(--sv-shadow-sm) !important;
-  transition: transform 0.3s var(--sv-ease), box-shadow 0.3s var(--sv-ease), border-color 0.25s ease !important;
-  animation: svSmoothEnter 0.45s var(--sv-ease) both;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 16px 38px -12px rgba(30, 58, 138, 0.14), 0 4px 14px -4px rgba(15, 23, 42, 0.06) !important;
+  transition: transform 0.32s var(--sv-ease), box-shadow 0.32s var(--sv-ease) !important;
+  animation: svCloudPopIn 0.5s var(--sv-ease) both;
 }
 
-.bg-white.rounded-4:hover,
-.store-selection-card:hover {
-  transform: translateY(-4px) !important;
-  box-shadow: var(--sv-shadow-lg) !important;
-  border-color: #cbd5e1 !important;
+.store-selection-card:hover,
+.bg-white.rounded-4:hover {
+  transform: translateY(-6px) scale(1.01) !important;
+  box-shadow: 0 26px 50px -14px rgba(30, 58, 138, 0.22), 0 8px 20px -6px rgba(59, 130, 246, 0.14) !important;
 }
 
-.bg-white.rounded-4:active,
-.store-selection-card:active {
-  transform: scale(0.985) !important;
+.store-selection-card:active,
+.bg-white.rounded-4:active {
+  transform: scale(0.98) !important;
 }
 
-@keyframes svSmoothEnter {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes svCloudPopIn {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-/* Staggered Entrance Timing */
-.row > div:nth-child(1) > *, .store-selection-card:nth-child(1) { animation-delay: 0.03s; }
-.row > div:nth-child(2) > *, .store-selection-card:nth-child(2) { animation-delay: 0.08s; }
-.row > div:nth-child(3) > *, .store-selection-card:nth-child(3) { animation-delay: 0.13s; }
-.row > div:nth-child(4) > * { animation-delay: 0.18s; }
-.row > div:nth-child(5) > * { animation-delay: 0.23s; }
-.row > div:nth-child(6) > * { animation-delay: 0.28s; }
+/* Staggered Entrance Animation Across Cards */
+.store-selection-card:nth-child(1), .row > div:nth-child(1) > * { animation-delay: 0.05s; }
+.store-selection-card:nth-child(2), .row > div:nth-child(2) > * { animation-delay: 0.12s; }
+.store-selection-card:nth-child(3), .row > div:nth-child(3) > * { animation-delay: 0.19s; }
+.row > div:nth-child(4) > * { animation-delay: 0.26s; }
+.row > div:nth-child(5) > * { animation-delay: 0.33s; }
+.row > div:nth-child(6) > * { animation-delay: 0.40s; }
 
-/* Auto-Alignment for Headers & Floating Menu Button */
-.store-selection-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  padding-right: 58px !important;
+/* Shimmer Light Sweep on Buttons */
+.store-selection-button,
+.floating-menu-button {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s var(--sv-ease), box-shadow 0.25s ease !important;
 }
 
-/* Responsive Fluid Headings */
-.store-selection-intro h2 {
-  font-size: clamp(1.75rem, 5vw, 2.6rem) !important;
-  line-height: 1.15 !important;
-  letter-spacing: -0.025em !important;
+.store-selection-button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-22deg);
+  animation: svLightSweep 4s infinite;
 }
 
-/* Clean Scrollbars for Category Pills */
-.overflow-auto {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.overflow-auto::-webkit-scrollbar {
-  display: none;
+@keyframes svLightSweep {
+  0%, 60% { left: -130%; }
+  100% { left: 160%; }
 }
 
-/* Tactile Micro-Interaction Buttons */
+/* Elastic Tactile Buttons */
 .btn {
-  transition: transform 0.2s var(--sv-ease), box-shadow 0.2s ease, opacity 0.2s ease !important;
+  transition: transform 0.22s var(--sv-ease), box-shadow 0.22s ease !important;
+}
+.btn:hover {
+  transform: translateY(-2px);
 }
 .btn:active {
   transform: scale(0.95) !important;
 }
 
-/* Cascade Drawer Items */
+/* Three-Bar Menu Cascade Animation */
 .floating-menu-links a {
-  animation: svDrawerItemIn 0.28s var(--sv-ease) both;
+  animation: svMenuWave 0.34s var(--sv-ease) both;
 }
-.floating-menu-links a:nth-child(1) { animation-delay: 0.02s; }
-.floating-menu-links a:nth-child(2) { animation-delay: 0.05s; }
-.floating-menu-links a:nth-child(3) { animation-delay: 0.08s; }
-.floating-menu-links a:nth-child(4) { animation-delay: 0.11s; }
-.floating-menu-links a:nth-child(5) { animation-delay: 0.14s; }
-.floating-menu-links a:nth-child(6) { animation-delay: 0.17s; }
-.floating-menu-links a:nth-child(7) { animation-delay: 0.20s; }
-.floating-menu-links a:nth-child(8) { animation-delay: 0.23s; }
+.floating-menu-links a:nth-child(1) { animation-delay: 0.03s; }
+.floating-menu-links a:nth-child(2) { animation-delay: 0.07s; }
+.floating-menu-links a:nth-child(3) { animation-delay: 0.11s; }
+.floating-menu-links a:nth-child(4) { animation-delay: 0.15s; }
+.floating-menu-links a:nth-child(5) { animation-delay: 0.19s; }
+.floating-menu-links a:nth-child(6) { animation-delay: 0.23s; }
+.floating-menu-links a:nth-child(7) { animation-delay: 0.27s; }
+.floating-menu-links a:nth-child(8) { animation-delay: 0.31s; }
 
-@keyframes svDrawerItemIn {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
+@keyframes svMenuWave {
+  from { opacity: 0; transform: translateX(16px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* Auto-Alignment Safe Padding for Top Menu Button */
+.store-selection-header {
+  padding-right: 58px !important;
 }
