@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, Link, useHistory } from 'react-router-dom'
-import { addToCart } from '../actions/cartActions'
+import { addToCart, removeFromCart } from '../actions/cartActions'
 import {
   Search, Clock, Zap, Flame, Sparkles, MapPin,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
-  CheckCircle2, Truck, ShieldCheck, ArrowRight
+  CheckCircle2, Truck, ShieldCheck, ArrowRight, Plus, Minus
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { AuthAlertPopup } from '../utils/authAlert'
@@ -16,8 +16,9 @@ import './ProductsListPage.css'
 const STORE_CLOUD_THEMES = {
   standard: {
     title: 'ShopVerse Marketplace',
-    subtitle: 'Mobiles, Fashion, Electronics & Home Essentials',
-    cloudGrad: 'linear-gradient(145deg, #0f172a 0%, #1e1b4b 45%, #3730a3 100%)',
+    subtitle: 'Electronics, Fashion, Home Appliances & Rentals',
+    cloudGrad: 'linear-gradient(145deg, #0b1120 0%, #1e1b4b 48%, #312e81 100%)',
+    cardGlow: '0 10px 28px rgba(79, 70, 229, 0.14)',
     accent: '#6366f1',
     accentDark: '#4f46e5',
     softBg: '#eef2ff',
@@ -26,15 +27,22 @@ const STORE_CLOUD_THEMES = {
     Icon: Clock,
     etaBadge: '2-Day Delivery',
     steps: [
-      { step: '1', label: 'Pick Product' },
+      { step: '1', label: 'Pick Item' },
       { step: '2', label: 'UPI / COD' },
       { step: '3', label: '2-Day Delivery' },
+    ],
+    budgets: [
+      { id: 'all', label: 'All' },
+      { id: 'under_499', label: 'Under ₹499' },
+      { id: 'under_999', label: 'Under ₹999' },
+      { id: 'under_2499', label: 'Under ₹2,499' },
     ],
   },
   daily_needs: {
     title: 'SingaiExpress Daily Needs',
-    subtitle: 'Morning Fresh Milk, Eggs, Fruits, Vegetables & Groceries',
+    subtitle: 'Farm Fresh Milk, Eggs, Fruits, Vegetables & Groceries',
     cloudGrad: 'linear-gradient(145deg, #042f2e 0%, #064e3b 50%, #047857 100%)',
+    cardGlow: '0 10px 28px rgba(16, 185, 129, 0.14)',
     accent: '#10b981',
     accentDark: '#059669',
     softBg: '#ecfdf5',
@@ -47,11 +55,18 @@ const STORE_CLOUD_THEMES = {
       { step: '2', label: '1-Tap Cart' },
       { step: '3', label: '60-Min Doorstep' },
     ],
+    budgets: [
+      { id: 'all', label: 'All' },
+      { id: 'under_99', label: 'Under ₹99' },
+      { id: 'under_299', label: 'Under ₹299' },
+      { id: 'under_599', label: 'Under ₹599' },
+    ],
   },
   nightbite: {
     title: 'NightBite Cravings',
     subtitle: 'Hot Grilled Burgers, Mint Mojitos, Sandwiches & Shakes',
     cloudGrad: 'linear-gradient(145deg, #2a0813 0%, #881337 50%, #be123c 100%)',
+    cardGlow: '0 10px 28px rgba(244, 63, 94, 0.14)',
     accent: '#f43f5e',
     accentDark: '#e11d48',
     softBg: '#fff1f2',
@@ -63,6 +78,12 @@ const STORE_CLOUD_THEMES = {
       { step: '1', label: 'Choose Dish' },
       { step: '2', label: 'Freshly Cooked' },
       { step: '3', label: 'Hot Delivery' },
+    ],
+    budgets: [
+      { id: 'all', label: 'All' },
+      { id: 'under_99', label: 'Under ₹99' },
+      { id: 'under_199', label: 'Under ₹199' },
+      { id: 'under_349', label: 'Under ₹349' },
     ],
   },
 }
@@ -84,8 +105,8 @@ function ProductsListPage() {
   const [catSlug, setCatSlug] = useState('')
   const [q, setQ] = useState('')
   const [sortBy, setSortBy] = useState('featured')
+  const [budgetCap, setBudgetCap] = useState('all')
   const [onlyInStock, setOnlyInStock] = useState(false)
-  const [addedId, setAddedId] = useState(null)
   const [alert, setAlert] = useState(null)
 
   const liveStatus = getStoreStatus(bType, userInfo)
@@ -97,6 +118,7 @@ function ProductsListPage() {
     setCatSlug('')
     setQ('')
     setSortBy('featured')
+    setBudgetCap('all')
   }, [bType])
 
   useEffect(() => {
@@ -120,31 +142,69 @@ function ProductsListPage() {
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
+  if (budgetCap.startsWith('under_')) {
+    const maxVal = Number(budgetCap.replace('under_', ''))
+    if (!Number.isNaN(maxVal)) list = list.filter(p => Number(p.price) <= maxVal)
+  }
   if (sortBy === 'price_asc') list = [...list].sort((a, b) => Number(a.price) - Number(b.price))
   if (sortBy === 'price_desc') list = [...list].sort((a, b) => Number(b.price) - Number(a.price))
 
-  const storeCartCount = cartItems
-    .filter(item => (item.business_type || 'standard') === bType)
-    .reduce((sum, item) => sum + Number(item.qty || 0), 0)
+  const getCartQty = (prodId) => {
+    const found = cartItems.find(x => String(x.id || x.product) === String(prodId))
+    return Number(found?.qty || 0)
+  }
 
-  const quickAdd = (e, p) => {
+  const storeCartItems = cartItems.filter(item => (item.business_type || 'standard') === bType)
+  const storeCartCount = storeCartItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
+  const storeCartTotal = storeCartItems.reduce((sum, item) => sum + Number(item.qty || 0) * Number(item.price || 0), 0)
+
+  const handleIncrement = (e, p, currentQty) => {
     e.preventDefault(); e.stopPropagation()
     if (!liveStatus.isOpen) {
       setAlert({ type: 'error', title: 'Store Closed', message: `Open during ${liveStatus.config.hoursText}.`, id: Date.now() })
       return
     }
-    dispatch(addToCart({ id: p.id, name: p.name, image: p.image || '', price: p.price, stock: p.stock, business_type: bType }, 1))
-    setAddedId(p.id); setTimeout(() => setAddedId(null), 1000)
-    setAlert({ type: 'success', title: 'Added to Cart', message: `${p.name} added!`, id: Date.now() })
+    const maxStock = Number(p.stock || 0)
+    if (currentQty + 1 > maxStock) {
+      setAlert({ type: 'info', title: 'Max Stock Reached', message: `Only ${maxStock} units available.`, id: Date.now() })
+      return
+    }
+    dispatch(addToCart({
+      id: p.id,
+      name: p.name,
+      image: p.image_data || p.image || '',
+      price: p.price,
+      stock: p.stock,
+      business_type: bType,
+    }, currentQty + 1))
+    if (currentQty === 0) {
+      setAlert({ type: 'success', title: 'Added to Cart', message: `${p.name} added to your cart!`, id: Date.now() })
+    }
+  }
+
+  const handleDecrement = (e, p, currentQty) => {
+    e.preventDefault(); e.stopPropagation()
+    if (currentQty <= 1) {
+      dispatch(removeFromCart(p.id))
+    } else {
+      dispatch(addToCart({
+        id: p.id,
+        name: p.name,
+        image: p.image_data || p.image || '',
+        price: p.price,
+        stock: p.stock,
+        business_type: bType,
+      }, currentQty - 1))
+    }
   }
 
   return (
-    <div style={{ background: '#f1f5f9', minHeight: '100vh', paddingBottom: 96, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ background: '#f1f5f9', minHeight: '100vh', paddingBottom: 100, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* TOP CLOUD NAVIGATION BAR (Clear of Floating Menu) */}
+      {/* STICKY CLOUD TOP BAR */}
       <header style={{
-        background: 'rgba(255, 255, 255, 0.92)',
+        background: 'rgba(255, 255, 255, 0.94)',
         backdropFilter: 'blur(16px)',
         borderBottom: '1px solid #e2e8f0',
         position: 'sticky',
@@ -152,7 +212,6 @@ function ProductsListPage() {
         zIndex: 25,
         boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)',
       }}>
-        {/* Location Bar */}
         <div style={{
           background: '#090d16',
           color: '#f8fafc',
@@ -168,7 +227,7 @@ function ProductsListPage() {
           </span>
         </div>
 
-        {/* 3-Store Glass Pill Switcher */}
+        {/* 3-Store Segmented Switcher */}
         <div style={{ padding: '8px 76px 9px 12px' }}>
           <div style={{
             maxWidth: 1080,
@@ -222,7 +281,7 @@ function ProductsListPage() {
         </div>
       </header>
 
-      {/* ADVANCED CLOUD HERO SECTION */}
+      {/* CLOUD GLASS HERO SECTION */}
       <section style={{
         background: theme.cloudGrad,
         color: '#ffffff',
@@ -230,16 +289,15 @@ function ProductsListPage() {
         position: 'relative',
         overflow: 'hidden',
       }}>
-        {/* Ambient Cloud Glow */}
         <div style={{
           position: 'absolute',
-          top: -40,
-          right: -30,
-          width: 220,
-          height: 220,
+          top: -50,
+          right: -40,
+          width: 240,
+          height: 240,
           borderRadius: '50%',
           background: `radial-gradient(circle, ${theme.glow}, transparent 70%)`,
-          filter: 'blur(24px)',
+          filter: 'blur(26px)',
           pointerEvents: 'none',
         }} />
 
@@ -270,7 +328,7 @@ function ProductsListPage() {
           </h1>
           <p style={{ fontSize: 12.5, opacity: 0.9, margin: '0 0 14px' }}>{theme.subtitle}</p>
 
-          {/* Glass Search Box */}
+          {/* Search Box */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -279,7 +337,7 @@ function ProductsListPage() {
             borderRadius: 14,
             padding: '10px 13px',
             maxWidth: 640,
-            boxShadow: '0 10px 26px rgba(0, 0, 0, 0.2)',
+            boxShadow: '0 10px 26px rgba(0, 0, 0, 0.22)',
             marginBottom: 14,
           }}>
             <Search size={17} color="#64748b" style={{ flexShrink: 0 }} />
@@ -297,7 +355,7 @@ function ProductsListPage() {
             )}
           </div>
 
-          {/* 3-STEP EASY-TO-UNDERSTAND CLOUD ORDER FLOW */}
+          {/* 3-Step Easy Order Guide */}
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
@@ -335,7 +393,7 @@ function ProductsListPage() {
         </div>
       </section>
 
-      {/* MAIN CATALOG CONTAINER */}
+      {/* CATALOG BODY */}
       <main style={{ maxWidth: 1080, margin: '0 auto', padding: '14px' }}>
         {/* Category Chips */}
         <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 8, marginBottom: 8 }}>
@@ -380,57 +438,83 @@ function ProductsListPage() {
           ))}
         </div>
 
-        {/* Clean Single-Line Sort & Stock Bar */}
+        {/* Budget Pills + Sort & Stock Filter */}
         <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
           background: '#ffffff',
-          padding: '8px 12px',
-          borderRadius: 12,
+          padding: '9px 12px',
+          borderRadius: 14,
           border: '1px solid #e2e8f0',
           marginBottom: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
         }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 800, color: '#0f172a' }}>
-            <SlidersHorizontal size={13} color={theme.accentDark} />
-            {list.length} {list.length === 1 ? 'Item' : 'Items'}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 800, color: '#0f172a' }}>
+              <SlidersHorizontal size={13} color={theme.accentDark} />
+              {list.length} {list.length === 1 ? 'Product' : 'Products'}
+            </span>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <button
-              type="button"
-              onClick={() => setOnlyInStock(!onlyInStock)}
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '4px 9px',
-                borderRadius: 8,
-                cursor: 'pointer',
-                border: onlyInStock ? `1px solid ${theme.accentDark}` : '1px solid #cbd5e1',
-                background: onlyInStock ? theme.softBg : '#f8fafc',
-                color: onlyInStock ? theme.accentDark : '#475569',
-              }}
-            >
-              {onlyInStock ? '✓ In Stock' : 'In Stock'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => setOnlyInStock(!onlyInStock)}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '4px 9px',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  border: onlyInStock ? `1px solid ${theme.accentDark}` : '1px solid #cbd5e1',
+                  background: onlyInStock ? theme.softBg : '#f8fafc',
+                  color: onlyInStock ? theme.accentDark : '#475569',
+                }}
+              >
+                {onlyInStock ? '✓ In Stock' : 'In Stock'}
+              </button>
 
-            <select
-              value={sortBy}
-              onChange={e => setSortBy(e.target.value)}
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                padding: '4px 8px',
-                borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: '#f8fafc',
-                color: '#334155',
-              }}
-            >
-              <option value="featured">Featured</option>
-              <option value="price_asc">Price: Low → High</option>
-              <option value="price_desc">Price: High → Low</option>
-            </select>
+              <select
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value)}
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '4px 8px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#334155',
+                }}
+              >
+                <option value="featured">Featured</option>
+                <option value="price_asc">Price: Low → High</option>
+                <option value="price_desc">Price: High → Low</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Smart Budget Pills */}
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
+            {theme.budgets.map(b => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setBudgetCap(b.id)}
+                style={{
+                  flexShrink: 0,
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  padding: '3.5px 10px',
+                  borderRadius: 999,
+                  cursor: 'pointer',
+                  border: budgetCap === b.id ? `1px solid ${theme.accentDark}` : '1px solid #e2e8f0',
+                  background: budgetCap === b.id ? theme.softBg : '#f8fafc',
+                  color: budgetCap === b.id ? theme.accentDark : '#64748b',
+                }}
+              >
+                {b.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -442,16 +526,20 @@ function ProductsListPage() {
           </div>
         ) : list.length === 0 ? (
           <div className="bg-white rounded-4 p-5 text-center border shadow-sm">
-            <h5 className="fw-bold text-dark mb-1">No items available right now</h5>
-            <p className="text-muted small mb-0">Please check back soon or explore our other stores above.</p>
+            <h5 className="fw-bold text-dark mb-1">No matching products found</h5>
+            <p className="text-muted small mb-2">Try clearing search or price filters.</p>
+            <button type="button" onClick={() => { setQ(''); setCatSlug(''); setBudgetCap('all'); setOnlyInStock(false) }} className="btn btn-sm btn-primary fw-bold">
+              Reset Filters
+            </button>
           </div>
         ) : bType === 'nightbite' ? (
-          /* NIGHTBITE CLOUD KITCHEN CARDS */
+          /* NIGHTBITE CLOUD KITCHEN CARDS WITH LIVE QUANTITY COUNTER */
           <div className="zm-list">
             {list.map(p => {
               const stock = Number(p.stock || 0)
+              const qty = getCartQty(p.id)
               return (
-                <Link key={p.id} to={`/product/${p.id}/`} className="zm-card" style={{ borderRadius: 16 }}>
+                <Link key={p.id} to={`/product/${p.id}/`} className="zm-card" style={{ borderRadius: 18 }}>
                   <div className="zm-left">
                     <div className="zm-veg"><div className="zm-veg-dot" /></div>
                     <h3 className="zm-title">{p.name}</h3>
@@ -463,25 +551,34 @@ function ProductsListPage() {
                     <div className="zm-img-box">
                       <ProductArtwork product={p} />
                     </div>
-                    {stock > 0 ? (
-                      <button type="button" onClick={e => quickAdd(e, p)} className="zm-add-btn" style={addedId === p.id ? { background: '#059669', borderColor: '#059669', color: '#fff' } : {}}>
-                        {addedId === p.id ? 'ADDED ✓' : 'ADD +'}
+                    {stock <= 0 ? (
+                      <div className="zm-add-btn" style={{ borderColor: '#9ca3af', color: '#6b7280' }}>SOLD OUT</div>
+                    ) : qty > 0 ? (
+                      <div className="zm-add-btn" style={{ background: theme.accentDark, borderColor: theme.accentDark, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px' }}>
+                        <span onClick={e => handleDecrement(e, p, qty)} style={{ padding: '0 4px', fontWeight: 900 }}>−</span>
+                        <span>{qty}</span>
+                        <span onClick={e => handleIncrement(e, p, qty)} style={{ padding: '0 4px', fontWeight: 900 }}>+</span>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={e => handleIncrement(e, p, 0)} className="zm-add-btn">
+                        ADD +
                       </button>
-                    ) : <div className="zm-add-btn" style={{ borderColor: '#9ca3af', color: '#6b7280' }}>SOLD OUT</div>}
+                    )}
                   </div>
                 </Link>
               )
             })}
           </div>
         ) : (
-          /* CLOUD GLASS 2-COLUMN PRODUCT GRID (ShopVerse & Daily Needs) */
+          /* SHOPVERSE & DAILY NEEDS CLOUD GLASS PRODUCT CARDS WITH LIVE QUANTITY COUNTER */
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(162px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(164px, 1fr))',
             gap: 12,
           }}>
             {list.map(p => {
               const stock = Number(p.stock || 0)
+              const qty = getCartQty(p.id)
               return (
                 <Link
                   key={p.id}
@@ -491,7 +588,7 @@ function ProductsListPage() {
                     borderRadius: 18,
                     overflow: 'hidden',
                     border: '1px solid #e2e8f0',
-                    boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
+                    boxShadow: theme.cardGlow,
                     textDecoration: 'none',
                     color: 'inherit',
                     display: 'flex',
@@ -500,13 +597,13 @@ function ProductsListPage() {
                   }}
                 >
                   <div>
-                    <div style={{ position: 'relative', height: 156, background: '#f8fafc', overflow: 'hidden' }}>
+                    <div style={{ position: 'relative', height: 158, background: '#f8fafc', overflow: 'hidden' }}>
                       <ProductArtwork product={p} />
                       <span style={{
                         position: 'absolute',
                         top: 8,
                         left: 8,
-                        background: 'rgba(15, 23, 42, 0.8)',
+                        background: 'rgba(15, 23, 42, 0.82)',
                         backdropFilter: 'blur(6px)',
                         color: '#ffffff',
                         fontSize: 9.5,
@@ -546,15 +643,41 @@ function ProductsListPage() {
                       ₹{Number(p.price).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                     </span>
 
-                    {stock > 0 ? (
+                    {stock <= 0 ? (
+                      <span style={{ fontSize: 10.5, fontWeight: 700, color: '#94a3b8' }}>Sold Out</span>
+                    ) : qty > 0 ? (
+                      <div
+                        onClick={e => { e.preventDefault(); e.stopPropagation() }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          background: theme.accentDark,
+                          color: '#ffffff',
+                          padding: '5px 8px',
+                          borderRadius: 10,
+                          fontSize: 12,
+                          fontWeight: 900,
+                          boxShadow: `0 4px 10px ${theme.glow}`,
+                        }}
+                      >
+                        <button type="button" onClick={e => handleDecrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}>
+                          <Minus size={13} />
+                        </button>
+                        <span>{qty}</span>
+                        <button type="button" onClick={e => handleIncrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}>
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={e => quickAdd(e, p)}
+                        onClick={e => handleIncrement(e, p, 0)}
                         style={{
                           padding: '6px 12px',
                           borderRadius: 10,
                           border: 'none',
-                          background: addedId === p.id ? '#059669' : theme.accentDark,
+                          background: theme.accentDark,
                           color: '#ffffff',
                           fontSize: 11.5,
                           fontWeight: 800,
@@ -562,10 +685,8 @@ function ProductsListPage() {
                           boxShadow: `0 4px 10px ${theme.glow}`,
                         }}
                       >
-                        {addedId === p.id ? 'Added ✓' : '+ Add'}
+                        + Add
                       </button>
-                    ) : (
-                      <span style={{ fontSize: 10.5, fontWeight: 700, color: '#94a3b8' }}>Sold Out</span>
                     )}
                   </div>
                 </Link>
@@ -604,7 +725,7 @@ function ProductsListPage() {
         </div>
       </main>
 
-      {/* FLOATING BOTTOM CHECKOUT BAR WHEN ITEMS ARE IN CART */}
+      {/* FLOATING BOTTOM CHECKOUT SUMMARY BAR */}
       {storeCartCount > 0 && (
         <div style={{
           position: 'fixed',
@@ -627,14 +748,14 @@ function ProductsListPage() {
               padding: '12px 16px',
               borderRadius: 16,
               boxShadow: '0 14px 32px rgba(15, 23, 42, 0.35)',
-              border: '1px solid rgba(255,255,255,0.2)',
+              border: '1px solid rgba(255,255,255,0.22)',
             }}
           >
             <div>
-              <div style={{ fontSize: 12.5, fontWeight: 900 }}>
-                {storeCartCount} {storeCartCount === 1 ? 'Item' : 'Items'} in {theme.title}
+              <div style={{ fontSize: 13, fontWeight: 900 }}>
+                {storeCartCount} {storeCartCount === 1 ? 'Item' : 'Items'} · ₹{storeCartTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div style={{ fontSize: 10.5, opacity: 0.85 }}>Tap to review cart & checkout</div>
+              <div style={{ fontSize: 10.5, opacity: 0.85 }}>{theme.title}</div>
             </div>
             <span style={{
               display: 'inline-flex',
@@ -644,7 +765,7 @@ function ProductsListPage() {
               color: theme.accentDark,
               fontSize: 12,
               fontWeight: 900,
-              padding: '7px 13px',
+              padding: '7px 14px',
               borderRadius: 10,
             }}>
               View Cart <ArrowRight size={14} />
