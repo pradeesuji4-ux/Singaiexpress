@@ -6,9 +6,10 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import {
   Search, Clock, Zap, Flame, Sparkles, MapPin,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
-  CheckCircle2, Truck, ShieldCheck, ArrowRight, Plus, Minus
+  CheckCircle2, Truck, ShieldCheck, ArrowRight, Plus, Minus, Gift
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
+import { getStoreOffers } from '../utils/storeOffers'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
@@ -392,6 +393,81 @@ function ProductsListPage() {
           </div>
         </div>
       </section>
+
+      {/* 3-STORE EXCLUSIVE OFFERS SPACE (Managed from SuperAdmin Dashboard) */}
+      {(() => {
+        const currentOffer = getStoreOffers()[bType] || {}
+        return (
+          <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 14px' }}>
+            <div style={{
+              background: currentOffer.active
+                ? theme.cloudGrad
+                : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+              color: currentOffer.active ? '#ffffff' : '#0f172a',
+              borderRadius: 16,
+              padding: '12px 15px',
+              border: currentOffer.active ? '1px solid rgba(255,255,255,0.2)' : `1.5px dashed ${theme.accent}`,
+              boxShadow: currentOffer.active ? theme.cardGlow : '0 4px 14px rgba(15,23,42,0.04)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+                <div style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  background: currentOffer.active ? 'rgba(255,255,255,0.16)' : theme.softBg,
+                  color: currentOffer.active ? '#fde047' : theme.accentDark,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}>
+                  <Gift size={19} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                    <span style={{
+                      fontSize: 9.5,
+                      fontWeight: 900,
+                      letterSpacing: '0.04em',
+                      padding: '2px 7px',
+                      borderRadius: 999,
+                      background: currentOffer.active ? '#facc15' : theme.softBg,
+                      color: currentOffer.active ? '#0f172a' : theme.accentDark,
+                    }}>
+                      {currentOffer.active ? (currentOffer.badge || 'LIVE OFFER') : 'OFFERS'}
+                    </span>
+                    <strong style={{ fontSize: 13.5, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {currentOffer.title || 'Offers Coming Soon!'}
+                    </strong>
+                  </div>
+                  <div style={{ fontSize: 11.5, opacity: currentOffer.active ? 0.9 : 0.72, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {currentOffer.subtitle}
+                  </div>
+                </div>
+              </div>
+
+              {currentOffer.active && currentOffer.code && (
+                <span style={{
+                  flexShrink: 0,
+                  background: 'rgba(255,255,255,0.16)',
+                  border: '1px dashed rgba(255,255,255,0.45)',
+                  padding: '5px 10px',
+                  borderRadius: 9,
+                  fontSize: 11,
+                  fontWeight: 900,
+                  letterSpacing: '0.05em',
+                }}>
+                  {currentOffer.code}
+                </span>
+              )}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* CATALOG BODY */}
       <main style={{ maxWidth: 1080, margin: '0 auto', padding: '14px' }}>

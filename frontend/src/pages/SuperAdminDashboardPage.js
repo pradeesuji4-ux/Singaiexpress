@@ -6,6 +6,7 @@ import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings,
 import { AuthAlertPopup } from '../utils/authAlert'
 import { compressImageFile } from '../utils/imageCompress'
 import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
+import { getStoreOffers, saveStoreOffer } from '../utils/storeOffers'
 
 const getApiBase = () => {
   if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
@@ -33,6 +34,7 @@ function SuperAdminDashboardPage() {
   const [activeMod, setActiveMod] = useState('users')
   const [alert, setAlert] = useState(null)
   const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
+  const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
 
   const [newUsername, setNewUsername] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -132,6 +134,15 @@ function SuperAdminDashboardPage() {
     } catch (err) {
       setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
     }
+  }
+
+  const handleOfferFieldChange = (bType, field, value) => {
+    const updated = { ...offerConfigs[bType], [field]: value }
+    setOfferConfigs(saveStoreOffer(bType, updated))
+  }
+
+  const handleSaveOfferToast = (storeName) => {
+    setAlert({ type: 'success', title: 'Offer Updated!', message: `Live offer settings saved for ${storeName}.`, id: Date.now() })
   }
 
   if (loading) return <div className="container py-5 text-center"><h4>Loading SUPER ADMIN – Full Control...</h4></div>
@@ -453,6 +464,87 @@ function SuperAdminDashboardPage() {
                       <Link to={`/home?business=${bKey}`} className="btn btn-sm btn-outline-primary fw-bold w-100 mt-2">
                         Preview Live Store →
                       </Link>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            <hr className="my-4" />
+            <div className="mb-3">
+              <h5 className="fw-bold mb-0">🎁 3-Store Offers & Deals Manager</h5>
+              <small className="text-muted">Publish live offers for any of the 3 stores, or keep it as "Offers Coming Soon".</small>
+            </div>
+            <div className="row g-3">
+              {[
+                { key: 'standard', label: 'ShopVerse Marketplace' },
+                { key: 'daily_needs', label: 'SingaiExpress Daily Needs' },
+                { key: 'nightbite', label: 'NightBite Cravings' },
+              ].map(st => {
+                const off = offerConfigs[st.key] || {}
+                return (
+                  <div className="col-md-4" key={st.key}>
+                    <div className="p-3 border rounded-3 bg-light h-100 d-flex flex-column justify-content-between">
+                      <div>
+                        <div className="d-flex justify-content-between align-items-center mb-2">
+                          <h6 className="fw-bold mb-0">{st.label}</h6>
+                          <span className={`badge ${off.active ? 'bg-success' : 'bg-secondary'}`}>
+                            {off.active ? 'LIVE OFFER' : 'COMING SOON'}
+                          </span>
+                        </div>
+
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Offer Status</label>
+                          <select
+                            className="form-select form-select-sm"
+                            value={off.active ? 'live' : 'soon'}
+                            onChange={e => handleOfferFieldChange(st.key, 'active', e.target.value === 'live')}
+                          >
+                            <option value="soon">Offers Coming Soon</option>
+                            <option value="live">Publish Live Offer</option>
+                          </select>
+                        </div>
+
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Offer Headline</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={off.title || ''}
+                            placeholder="e.g. Flat 20% OFF Today!"
+                            onChange={e => handleOfferFieldChange(st.key, 'title', e.target.value)}
+                          />
+                        </div>
+
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Offer Details</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={off.subtitle || ''}
+                            placeholder="e.g. On orders above ₹499 in Singampunari"
+                            onChange={e => handleOfferFieldChange(st.key, 'subtitle', e.target.value)}
+                          />
+                        </div>
+
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Promo Code (Optional)</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={off.code || ''}
+                            placeholder="e.g. SINGAI20"
+                            onChange={e => handleOfferFieldChange(st.key, 'code', e.target.value.toUpperCase())}
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSaveOfferToast(st.label)}
+                        className="btn btn-sm btn-success fw-bold w-100 mt-2"
+                      >
+                        Save Offer Settings
+                      </button>
                     </div>
                   </div>
                 )
