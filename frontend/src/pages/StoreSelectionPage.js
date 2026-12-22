@@ -72,7 +72,7 @@ function StoreCard({ store, userInfo, onOpen }) {
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % store.photos.length)
-    }, 2600)
+    }, 2500)
     return () => clearInterval(timer)
   }, [store.photos.length])
 
@@ -84,16 +84,11 @@ function StoreCard({ store, userInfo, onOpen }) {
             src={store.photos[activeIdx]}
             alt={store.name}
             loading="eager"
-            onError={(e) => {
-              e.currentTarget.onerror = null
-              e.currentTarget.src = store.photos[0]
-            }}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
               display: 'block',
-              transition: 'opacity 0.5s ease-in-out',
             }}
           />
 
