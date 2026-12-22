@@ -204,7 +204,7 @@ class ProductEditView(APIView):
                 )
 
             updated_product = serializer.save()
-                _save_uploaded_image_to_db(request, product)
+            _save_uploaded_image_to_db(request, product)
 
             return Response(
                 {
@@ -255,7 +255,7 @@ class ProductEditView(APIView):
                 )
 
             updated_product = serializer.save()
-                _save_uploaded_image_to_db(request, product)
+            _save_uploaded_image_to_db(request, product)
 
             return Response(
                 {
@@ -446,7 +446,7 @@ class ProductCostDetailView(APIView):
         if serializer.is_valid():
 
             updated_product = serializer.save()
-                _save_uploaded_image_to_db(request, product)
+            _save_uploaded_image_to_db(request, product)
 
             return Response({
                 "success": True,
