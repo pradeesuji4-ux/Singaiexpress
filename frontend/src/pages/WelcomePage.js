@@ -16,7 +16,7 @@ const FEATURED_CARDS = [
     items: [
       { img: buildPhoto('437037'), title: 'Smart Watches', subtitle: '2-Day Delivery', price: '₹2,499' },
       { img: buildPhoto('788946'), title: 'Smartphones', subtitle: 'Top Brands', price: '₹14,999' },
-      { img: buildPhoto('7974'), title: 'Laptops & Tech', subtitle: 'Verified Warranty', price: '₹38,999' },
+      { img: buildPhoto('205421'), title: 'Laptops & Tech', subtitle: 'Verified Warranty', price: '₹38,999' },
       { img: buildPhoto('2529148'), title: 'Stylish Sneakers', subtitle: 'Trendy Footwear', price: '₹1,299' },
       { img: buildPhoto('5632402'), title: 'Trendy Fashion', subtitle: 'Men & Women', price: '₹799' },
       { img: buildPhoto('298863'), title: 'Casual Wear', subtitle: 'Singampunari Delivery', price: '₹649' },
