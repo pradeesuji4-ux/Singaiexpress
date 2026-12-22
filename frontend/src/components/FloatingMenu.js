@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react'
-import { useSelector } from 'react-redux'
-import { Link, useLocation } from 'react-router-dom'
+import { useSelector, useDispatch } from 'react-redux'
+import { Link, useLocation, useHistory } from 'react-router-dom'
 import {
-  Home, ShoppingCart, Package, User, Crown, LogIn, Menu, X,
-  ChevronRight, ShoppingBag, ShoppingBasket, Utensils, MapPin, Heart, Gift
+  Home, ShoppingCart, Package, User, Crown, LogIn, LogOut, Menu, X,
+  ChevronRight, ShoppingBag, ShoppingBasket, Utensils, MapPin, Heart
 } from 'lucide-react'
 import { STORE_CONFIGS } from '../utils/storeTiming'
+import { logout } from '../actions/userActions'
 import './FloatingMenu.css'
 
 function FloatingMenu() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
+  const history = useHistory()
+  const dispatch = useDispatch()
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
@@ -29,39 +32,51 @@ function FloatingMenu() {
     }
   }, [rawBiz])
 
-  // Store-specific cart count:
-  // ShopVerse shows only ShopVerse items; Daily Needs & NightBite show their respective store count
   const storeCartCount = cartItems
     .filter(item => (item.business_type || 'standard') === activeBusiness)
     .reduce((sum, item) => sum + Number(item.qty || 0), 0)
 
+  const isSuperAdmin = Boolean(
+    userInfo?.is_superuser ||
+    userInfo?.admin ||
+    userInfo?.is_staff ||
+    ['pradeepsivakumar004@gmail.com', 'pradeesuji4@gmail.com'].includes(String(userInfo?.email || '').toLowerCase())
+  )
+
   const storeTheme = {
     standard: {
-      grad: 'linear-gradient(135deg, #1e1b4b, #4338ca, #6366f1)',
+      grad: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #4338ca 100%)',
       accent: '#4f46e5',
       soft: '#eef2ff',
-      badgeText: '24/7 · 2-Day Delivery',
+      pill: '24/7 · 2-Day Delivery',
     },
     daily_needs: {
-      grad: 'linear-gradient(135deg, #064e3b, #047857, #10b981)',
+      grad: 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #059669 100%)',
       accent: '#059669',
       soft: '#ecfdf5',
-      badgeText: '1-Hr Express Grocery',
+      pill: '60-Min Express Grocery',
     },
     nightbite: {
-      grad: 'linear-gradient(135deg, #881337, #be123c, #f43f5e)',
+      grad: 'linear-gradient(135deg, #1f0610 0%, #881337 50%, #e11d48 100%)',
       accent: '#e11d48',
       soft: '#fff1f2',
-      badgeText: '1-Hr Hot Cravings',
+      pill: '45-Min Hot Kitchen',
     },
   }[activeBusiness] || {
-    grad: 'linear-gradient(135deg, #1e1b4b, #4338ca, #6366f1)',
+    grad: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #4338ca 100%)',
     accent: '#4f46e5',
     soft: '#eef2ff',
-    badgeText: '24/7 · 2-Day Delivery',
+    pill: '24/7 · 2-Day Delivery',
   }
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/')
+
+  const handleLogout = () => {
+    setOpen(false)
+    dispatch(logout())
+    history.push('/login')
+    window.location.reload()
+  }
 
   return (
     <div className="floating-menu-wrapper">
@@ -69,39 +84,87 @@ function FloatingMenu() {
         <>
           <div className="floating-menu-overlay" onClick={() => setOpen(false)} />
 
-          <div className="floating-menu-panel" style={{ borderRadius: 22, overflow: 'hidden' }}>
-            {/* STORE-DEDICATED TOP BANNER */}
-            <div className="sv-fm-banner" style={{ background: storeTheme.grad, padding: '16px 16px 14px' }}>
-              <div className="d-flex align-items-center justify-content-between mb-2">
-                <span className="sv-fm-store-pill" style={{ fontSize: 10, fontWeight: 800 }}>
-                  {currentStore.name} · {storeTheme.badgeText}
+          <aside className="floating-menu-drawer">
+            {/* SLEEK COMPACT DRAWER HEADER */}
+            <div style={{ background: storeTheme.grad, padding: '16px 14px 14px', color: '#ffffff' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+                <span style={{
+                  fontSize: 10,
+                  fontWeight: 800,
+                  background: 'rgba(255,255,255,0.16)',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}>
+                  {currentStore.shortName} · {storeTheme.pill}
                 </span>
-                <button type="button" onClick={() => setOpen(false)} className="sv-fm-x" aria-label="Close menu">
+
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close menu"
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 9,
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    background: 'rgba(255,255,255,0.12)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
                   <X size={16} />
                 </button>
               </div>
-              <div className="d-flex align-items-center gap-2">
-                <div className="floating-menu-avatar" style={{ fontWeight: 900 }}>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  background: 'rgba(255,255,255,0.18)',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 17,
+                  fontWeight: 900,
+                  flexShrink: 0,
+                }}>
                   {(userInfo?.username || 'G').charAt(0).toUpperCase()}
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <strong className="d-block text-white text-truncate" style={{ fontSize: 15 }}>
+                  <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {userInfo?.username || 'Guest Shopper'}
-                  </strong>
-                  <small className="d-block text-white-50 text-truncate" style={{ fontSize: 11.5 }}>
-                    {userInfo?.email || 'SingaiExpress · Singampunari'}
-                  </small>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {userInfo?.email || 'Singampunari · 5 km Express'}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="floating-menu-links" style={{ padding: '12px' }}>
-              {/* SWITCH BETWEEN SEPARATE STORE MENUS */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 14, padding: '8px', marginBottom: 8 }}>
-                <div style={{ fontSize: 10, fontWeight: 800, color: '#64748b', marginBottom: 6, paddingLeft: 2 }}>
-                  SWITCH STORE & MENU
+            {/* SCROLLABLE DRAWER BODY */}
+            <div className="fm-drawer-scroll">
+              {/* 3-STORE QUICK SWITCHER */}
+              <div style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: 14,
+                padding: '9px',
+                marginBottom: 12,
+              }}>
+                <div style={{ fontSize: 9.5, fontWeight: 800, color: '#64748b', letterSpacing: '0.04em', marginBottom: 6, paddingLeft: 2 }}>
+                  SELECT STORE
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
                   {[
                     { id: 'standard', name: 'ShopVerse', tag: '24/7', icon: ShoppingBag, color: '#4f46e5', bg: '#eef2ff' },
                     { id: 'daily_needs', name: 'Daily Needs', tag: '1 Hr', icon: ShoppingBasket, color: '#059669', bg: '#ecfdf5' },
@@ -134,7 +197,10 @@ function FloatingMenu() {
                         <SIcon size={14} color={isCurrent ? '#ffffff' : st.color} />
                         <span style={{ fontSize: 10, fontWeight: 800 }}>{st.name}</span>
                         <span style={{
-                          fontSize: 8.5, fontWeight: 700, padding: '1px 5px', borderRadius: 999,
+                          fontSize: 8.5,
+                          fontWeight: 700,
+                          padding: '1px 5px',
+                          borderRadius: 999,
                           background: isCurrent ? 'rgba(255,255,255,0.2)' : st.bg,
                           color: isCurrent ? '#ffffff' : st.color,
                         }}>
@@ -146,80 +212,187 @@ function FloatingMenu() {
                 </div>
               </div>
 
-              {/* STORE-SPECIFIC MENU ACTIONS */}
-              <Link to={`/home?business=${activeBusiness}`} className={isActive('/home') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                <span className="sv-fm-ico" style={{ background: storeTheme.soft, color: storeTheme.accent }}><Home size={16} /></span>
-                <span className="flex-fill">{currentStore.shortName} Home</span>
-                <ChevronRight size={15} className="text-muted" />
+              {/* SUPERADMIN CONTROL (HIGHLIGHTED TOP CARD FOR ADMIN) */}
+              {isSuperAdmin && (
+                <Link
+                  to="/superadmin"
+                  onClick={() => setOpen(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 11,
+                    padding: '11px 12px',
+                    borderRadius: 13,
+                    textDecoration: 'none',
+                    background: 'linear-gradient(135deg, #fef9c3, #fde047)',
+                    border: '1.5px solid #eab308',
+                    color: '#0f172a',
+                    marginBottom: 12,
+                    boxShadow: '0 4px 12px rgba(234, 179, 8, 0.2)',
+                  }}
+                >
+                  <span className="fm-ico-box" style={{ background: '#0f172a', color: '#facc15' }}>
+                    <Crown size={17} />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 900, lineHeight: 1.2 }}>SuperAdmin Dashboard</div>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#713f12' }}>Manage Products, Live Orders & UPI</div>
+                  </div>
+                  <ChevronRight size={16} />
+                </Link>
+              )}
+
+              {/* CLEAN NAVIGATION ROWS */}
+              <div style={{ fontSize: 9.5, fontWeight: 800, color: '#64748b', letterSpacing: '0.04em', marginBottom: 6, paddingLeft: 2 }}>
+                {currentStore.shortName.toUpperCase()} MENU
+              </div>
+
+              <Link
+                to={`/home?business=${activeBusiness}`}
+                className={`fm-nav-row ${isActive('/home') ? 'active' : ''}`}
+                onClick={() => setOpen(false)}
+              >
+                <span className="fm-ico-box" style={{ background: storeTheme.soft, color: storeTheme.accent }}>
+                  <Home size={16} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Home</div>
+                </div>
+                <ChevronRight size={15} color="#94a3b8" />
               </Link>
 
               {userInfo ? (
                 <>
-                  <Link to="/cart/" className={isActive('/cart') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                    <span className="sv-fm-ico" style={{ background: storeTheme.soft, color: storeTheme.accent }}><ShoppingCart size={16} /></span>
-                    <span className="flex-fill">{currentStore.shortName} Cart</span>
-                    <span className="sv-fm-badge" style={{ background: storeTheme.accent }}>{storeCartCount}</span>
-                  </Link>
-
-                  <Link to="/all-orders/" className={isActive('/all-orders') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                    <span className="sv-fm-ico" style={{ background: '#fffbeb', color: '#d97706' }}><Package size={16} /></span>
-                    <div className="flex-fill">
-                      <span className="d-block">{currentStore.shortName} Orders</span>
-                      <small className="text-muted d-block" style={{ fontSize: 10.5 }}>Live tracking & history</small>
+                  <Link
+                    to="/cart/"
+                    className={`fm-nav-row ${isActive('/cart') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: storeTheme.soft, color: storeTheme.accent }}>
+                      <ShoppingCart size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Cart</div>
                     </div>
-                    <ChevronRight size={15} className="text-muted" />
+                    <span style={{
+                      background: storeTheme.accent,
+                      color: '#ffffff',
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                    }}>
+                      {storeCartCount}
+                    </span>
                   </Link>
 
-                  <Link to="/all-addresses/" className={isActive('/all-addresses') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                    <span className="sv-fm-ico" style={{ background: '#f0f9ff', color: '#0284c7' }}><MapPin size={16} /></span>
-                    <span className="flex-fill">Saved Addresses (GPS)</span>
-                    <ChevronRight size={15} className="text-muted" />
-                  </Link>
-
-                  <Link to="/wishlist/" className={isActive('/wishlist') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                    <span className="sv-fm-ico" style={{ background: '#fff1f2', color: '#e11d48' }}><Heart size={16} /></span>
-                    <span className="flex-fill">Wishlist</span>
-                    <ChevronRight size={15} className="text-muted" />
-                  </Link>
-
-                  <Link to="/account" className={isActive('/account') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)}>
-                    <span className="sv-fm-ico" style={{ background: '#f1f5f9', color: '#334155' }}><User size={16} /></span>
-                    <div className="flex-fill">
-                      <span className="d-block">Account Settings</span>
-                      <small className="text-muted d-block" style={{ fontSize: 10.5 }}>Profile, Cards, Help & Logout</small>
+                  <Link
+                    to="/all-orders/"
+                    className={`fm-nav-row ${isActive('/all-orders') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: '#fffbeb', color: '#d97706' }}>
+                      <Package size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Orders</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Live tracking & history</div>
                     </div>
-                    <ChevronRight size={15} className="text-muted" />
+                    <ChevronRight size={15} color="#94a3b8" />
                   </Link>
 
-                  {(userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff || ["pradeepsivakumar004@gmail.com","pradeesuji4@gmail.com"].includes(String(userInfo?.email || "").toLowerCase())) && (
-                    <Link to="/superadmin/" className={isActive('/superadmin') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)} style={{ background: '#fefce8', border: '1px solid #fde047', marginTop: 4 }}>
-                      <span className="sv-fm-ico" style={{ background: '#fef08a', color: '#ca8a04' }}><Crown size={16} /></span>
-                      <div className="flex-fill">
-                        <span className="d-block fw-bold text-dark">SuperAdmin Control</span>
-                        <small className="text-muted d-block" style={{ fontSize: 10.5 }}>Live Orders (7845090255) · UPI · Stock</small>
-                      </div>
-                      <ChevronRight size={15} className="text-dark" />
-                    </Link>
-                  )}
+                  <Link
+                    to="/all-addresses/"
+                    className={`fm-nav-row ${isActive('/all-addresses') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: '#eff6ff', color: '#2563eb' }}>
+                      <MapPin size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Saved Addresses (GPS)</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Within 5 km of Royal Mobiles</div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </Link>
+
+                  <Link
+                    to="/wishlist/"
+                    className={`fm-nav-row ${isActive('/wishlist') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: '#fff1f2', color: '#e11d48' }}>
+                      <Heart size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Wishlist</div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </Link>
+
+                  <Link
+                    to="/account"
+                    className={`fm-nav-row ${isActive('/account') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: '#f1f5f9', color: '#334155' }}>
+                      <User size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Account Settings</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Profile, Cards & Help (7845090255)</div>
+                    </div>
+                    <ChevronRight size={15} color="#94a3b8" />
+                  </Link>
                 </>
               ) : (
-                <Link to="/login" onClick={() => setOpen(false)}>
-                  <span className="sv-fm-ico" style={{ background: '#eef2ff', color: '#4f46e5' }}><LogIn size={16} /></span>
-                  <span className="flex-fill">Sign In / Create Account</span>
+                <Link to="/login" className="fm-nav-row" onClick={() => setOpen(false)}>
+                  <span className="fm-ico-box" style={{ background: '#eef2ff', color: '#4f46e5' }}>
+                    <LogIn size={16} />
+                  </span>
+                  <div style={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>Sign In / Create Account</div>
                 </Link>
               )}
             </div>
-          </div>
+
+            {/* CLEAN STICKY BOTTOM LOGOUT FOOTER */}
+            {userInfo && (
+              <div style={{ padding: '10px 14px', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: 10,
+                    border: '1px solid #fecaca',
+                    background: '#fef2f2',
+                    color: '#dc2626',
+                    fontSize: 13,
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={15} />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            )}
+          </aside>
         </>
       )}
 
       <button
-        className={`floating-menu-button ${open ? 'active' : ''}`}
+        className="floating-menu-button"
         style={{ background: open ? '#0f172a' : storeTheme.grad }}
         onClick={() => setOpen(!open)}
-        aria-label="Open store navigation menu"
+        aria-label="Open navigation menu"
       >
-        {open ? <X size={22} /> : <Menu size={22} />}
+        {open ? <X size={21} /> : <Menu size={21} />}
       </button>
     </div>
   )
