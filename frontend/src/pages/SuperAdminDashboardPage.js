@@ -34,8 +34,8 @@ function SuperAdminDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [activeMod, setActiveMod] = useState('users')
   const [alert, setAlert] = useState(null)
-  const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
-  const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
+ => getStoreConfigs())
+ => getStoreOffers())
 
   const [newUsername, setNewUsername] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -135,6 +135,16 @@ function SuperAdminDashboardPage() {
     } catch (err) {
       setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
     }
+  }
+
+  const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
+  const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
+  const [deliveryAreas, setDeliveryAreas] = useState(() => getDeliveryAreas())
+  const [newAreaInput, setNewAreaInput] = useState('')
+
+  const handleTimingChange = (bKey, field, val) => {
+    const updated = { ...timingConfigs[bKey], [field]: val }
+    setTimingConfigs(saveStoreConfig(bKey, updated))
   }
 
   const handleOfferFieldChange = (bType, field, value) => {
