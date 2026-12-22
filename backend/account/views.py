@@ -392,6 +392,7 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 
 
 class MyTokenObtainPairView(TokenObtainPairView):
+    permission_classes = [permissions.AllowAny]
 
     serializer_class = MyTokenObtainPairSerializer
     throttle_classes = [ScopedRateThrottle]
@@ -803,65 +804,55 @@ class ChangeOrderStatus(APIView):
     permission_classes = [CanUpdateOrderStatus]
 
     def put(self, request, pk):
-
-        stores = allowed_store_types(request.user)
-
-        order_queryset = OrderModel.objects.all()
-        if stores is not None:
-            order_queryset = order_queryset.filter(
-                business_type__in=stores
-            )
-
-        order = get_object_or_404(
-            order_queryset,
-            id=pk
-        )
+        from django.db import transaction
 
         is_delivered = request.data.get("is_delivered")
-
         if not isinstance(is_delivered, bool):
-
             return Response(
-                {
-                    "is_delivered":
-                    "Must be true or false."
-                },
+                {"is_delivered": "Must be true or false."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        if order.status in ("pending", "cancelled"):
-            return Response(
-                {"detail": f"Order is '{order.status}' and cannot be marked delivered."},
-                status=status.HTTP_400_BAD_REQUEST
+        stores = allowed_store_types(request.user)
+        order_queryset = OrderModel.objects.all()
+        if stores is not None:
+            order_queryset = order_queryset.filter(business_type__in=stores)
+
+        with transaction.atomic():
+            order = get_object_or_404(
+                order_queryset.select_for_update(),
+                id=pk
             )
 
-        order.is_delivered = is_delivered
+            if is_delivered:
+                if order.status != "shipped":
+                    return Response(
+                        {"detail": "Only shipped orders can be marked delivered."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                order.status = "delivered"
+                order.is_delivered = True
+                order.delivered_at = timezone.now()
+            else:
+                if order.status == "delivered":
+                    return Response(
+                        {"detail": "Delivered orders cannot be reverted."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                if order.status != "shipped":
+                    return Response(
+                        {"detail": "Only shipped orders can use this delivery action."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                order.is_delivered = False
+                order.delivered_at = None
 
-        if is_delivered:
-
-            from django.utils import timezone
-
-            order.delivered_at = timezone.now()
-            order.status = "delivered"
-
-        else:
-
-            order.delivered_at = None
-            if order.status == "delivered":
-                order.status = "shipped"
-
-        order.save()
+            order.save(update_fields=["status", "is_delivered", "delivered_at"])
 
         serializer = AllOrdersListSerializer(order)
-
-        return Response(
-            serializer.data,
-            status=status.HTTP_200_OK
-        )
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-
-# =========================================================
 # GOOGLE LOGIN
 # =========================================================
 
