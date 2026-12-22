@@ -66,11 +66,7 @@ function SuperAdminDashboardPage() {
 
   useEffect(() => {
     const isAdminUser = Boolean(
-      userInfo?.is_superuser ||
-      userInfo?.admin ||
-      userInfo?.is_staff ||
-      String(userInfo?.email || '').toLowerCase().includes('pradeesuji') ||
-      String(userInfo?.username || '').toLowerCase().includes('pradeep')
+      userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff || ["pradeepsivakumar004@gmail.com","pradeesuji4@gmail.com"].includes(String(userInfo?.email || "").toLowerCase())
     )
     if (!isAdminUser) {
       history.replace('/home?business=standard')

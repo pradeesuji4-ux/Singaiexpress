@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
-import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { X, Search, Crosshair, Home, Plus, CheckCircle2, AlertTriangle, Navigation } from 'lucide-react'
 import { getAllAddress } from '../actions/userActions'
 import { checkSingampunariServiceability } from '../utils/singampunariRadius'
 
@@ -13,6 +13,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
   const [searchQuery, setSearchQuery] = useState('')
   const [gpsLoading, setGpsLoading] = useState(false)
   const [statusError, setStatusError] = useState('')
+  const [gpsInfoBanner, setGpsInfoBanner] = useState('')
 
   useEffect(() => {
     if (open && userInfo?.token) {
@@ -31,41 +32,50 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-      setStatusError('GPS location is not supported on this device.')
+      setStatusError('GPS Location is not supported on this browser.')
       return
     }
     setGpsLoading(true)
     setStatusError('')
+    setGpsInfoBanner('Please make sure your phone GPS / Location is turned ON...')
+
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords
           const serviceCheck = checkSingampunariServiceability({ lat: latitude, lng: longitude })
 
-          let streetLabel = 'Singampunari Town'
-          let fullLine = 'Near Singampunari Royal Mobiles, Singampunari 630502'
+          let exactTitle = `GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
+          let exactSubtitle = `${serviceCheck.distanceKm} km from Singampunari Royal Mobiles`
+
           try {
-            const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}`)
+            const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&zoom=18&addressdetails=1`)
             const geo = await res.json()
             const a = geo.address || {}
-            const road = a.road || a.neighbourhood || a.suburb || ''
-            const town = a.town || a.village || a.city || 'Singampunari'
-            const pin = a.postcode || ''
-            streetLabel = road ? `${road}, ${town}` : town
-            fullLine = [road, town, a.state_district, pin].filter(Boolean).join(', ')
+            // Pick most granular village / hamlet / street name (e.g. A. Kalappur, Kannamangalapatti, Amman Kovil Theru)
+            const localPlace = a.hamlet || a.village || a.suburb || a.neighbourhood || a.road || a.town || a.city || 'Singampunari'
+            const parentTown = (a.town && a.town !== localPlace) ? a.town : (a.county || 'Singampunari')
+            const pin = a.postcode || '630502'
+
+            exactTitle = `${localPlace}, ${parentTown}`
+            exactSubtitle = `${[a.road, localPlace, parentTown, pin].filter(Boolean).join(', ')} (${serviceCheck.distanceKm} km from Royal Mobiles)`
           } catch {}
 
           const nextLoc = {
             id: 'gps-live',
             tag: 'LIVE GPS',
-            title: streetLabel,
-            subtitle: fullLine,
+            title: exactTitle,
+            subtitle: exactSubtitle,
+            lat: latitude,
+            lng: longitude,
             deliverable: serviceCheck.deliverable,
             distanceKm: serviceCheck.distanceKm,
             warning: serviceCheck.deliverable ? '' : serviceCheck.message,
           }
 
           onSelectLocation(nextLoc)
+          setGpsInfoBanner('')
+
           if (!serviceCheck.deliverable) {
             setStatusError(serviceCheck.message)
           } else {
@@ -75,11 +85,16 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           setGpsLoading(false)
         }
       },
-      () => {
+      (err) => {
         setGpsLoading(false)
-        setStatusError('Please allow Location permission in your phone browser.')
+        setGpsInfoBanner('')
+        if (err.code === 1) {
+          setStatusError('Location permission denied! Please turn ON Phone Location (GPS) and allow permission in browser settings.')
+        } else {
+          setStatusError('Unable to fetch GPS signal. Please turn ON your phone Location (GPS) and try again.')
+        }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     )
   }
 
@@ -93,7 +108,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     const nextLoc = {
       id: addr.id,
       tag: 'HOME',
-      title: `${addr.name} · ${addr.house_no}, ${addr.city}`,
+      title: `${addr.house_no}, ${addr.city}`,
       subtitle: `${fullStr} - ${addr.pin_code}`,
       deliverable: check.deliverable,
       distanceKm: check.distanceKm,
@@ -113,7 +128,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     <div style={{
       position: 'fixed',
       inset: 0,
-      background: 'rgba(15, 23, 42, 0.58)',
+      background: 'rgba(15, 23, 42, 0.6)',
       backdropFilter: 'blur(3px)',
       zIndex: 1050,
       display: 'flex',
@@ -134,11 +149,13 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           boxShadow: '0 -12px 36px rgba(0, 0, 0, 0.25)',
         }}
       >
-        {/* Top Handle & Header */}
         <div style={{ width: 38, height: 4, borderRadius: 999, background: '#cbd5e1', margin: '0 auto 12px' }} />
 
         <div className="d-flex align-items-center justify-content-between mb-3">
-          <h5 className="fw-bold mb-0 text-dark">Select delivery address</h5>
+          <div>
+            <h5 className="fw-bold mb-0 text-dark">Select delivery address</h5>
+            <small className="text-muted">Delivery available within 5 km of Singampunari Royal Mobiles</small>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -148,7 +165,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           </button>
         </div>
 
-        {/* Search by area, street name, pin code */}
+        {/* Search input */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -157,7 +174,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           borderRadius: 12,
           padding: '9px 12px',
           background: '#f8fafc',
-          marginBottom: 14,
+          marginBottom: 12,
         }}>
           <Search size={16} color="#64748b" />
           <input
@@ -169,37 +186,43 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           />
         </div>
 
-        {/* Use my current location (GPS) */}
+        {/* Turn ON GPS & Use My Current Location */}
         <button
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={gpsLoading}
           style={{
             width: '100%',
-            border: '1px solid #dbeafe',
+            border: '1.5px solid #93c5fd',
             background: '#eff6ff',
             borderRadius: 12,
-            padding: '11px 14px',
+            padding: '12px 14px',
             display: 'flex',
             alignItems: 'center',
             gap: 11,
             textAlign: 'left',
             cursor: 'pointer',
-            marginBottom: 14,
+            marginBottom: 12,
           }}
         >
-          <Crosshair size={20} color="#2874f0" style={{ flexShrink: 0 }} />
+          <Crosshair size={21} color="#2874f0" style={{ flexShrink: 0 }} />
           <div>
             <div style={{ fontSize: 14, fontWeight: 800, color: '#2874f0' }}>
-              {gpsLoading ? 'Detecting GPS location...' : 'Use my current location'}
+              {gpsLoading ? 'Fetching Exact GPS Location...' : 'Use my current location (Turn ON GPS)'}
             </div>
-            <div style={{ fontSize: 11.5, color: '#475569' }}>
-              Auto-check within 5 km of Singampunari Royal Mobiles
+            <div style={{ fontSize: 11.5, color: '#334155' }}>
+              Detects exact village/street & checks 5 km radius from Singampunari Royal Mobiles
             </div>
           </div>
         </button>
 
-        {/* Out-of-5km Warning Box */}
+        {gpsInfoBanner && (
+          <div className="alert alert-info py-2 px-3 rounded-3 small fw-bold d-flex align-items-center gap-2 mb-2">
+            <Navigation size={15} />
+            <span>{gpsInfoBanner}</span>
+          </div>
+        )}
+
         {statusError && (
           <div className="alert alert-danger py-2 px-3 rounded-3 small fw-bold d-flex align-items-start gap-2 mb-3">
             <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -207,7 +230,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           </div>
         )}
 
-        {/* Saved addresses + Add New */}
+        {/* Saved addresses */}
         <div className="d-flex align-items-center justify-content-between mb-2">
           <strong style={{ fontSize: 13.5, color: '#0f172a' }}>Saved addresses</strong>
           <Link
@@ -221,7 +244,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
         {filteredAddresses.length === 0 ? (
           <div className="p-3 rounded-3 border bg-light text-center small text-muted">
-            No saved addresses yet. Tap <strong>+ Add New</strong> or <strong>Use my current location</strong>.
+            No saved addresses yet. Tap <strong>Use my current location</strong> or <strong>+ Add New</strong>.
           </div>
         ) : (
           <div className="d-flex flex-column gap-2">

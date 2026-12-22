@@ -191,7 +191,7 @@ function FloatingMenu() {
                     <ChevronRight size={15} className="text-muted" />
                   </Link>
 
-                  {(userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff || String(userInfo?.email || '').toLowerCase().includes('pradeesuji') || String(userInfo?.username || '').toLowerCase().includes('pradeep')) && (
+                  {(userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff || ["pradeepsivakumar004@gmail.com","pradeesuji4@gmail.com"].includes(String(userInfo?.email || "").toLowerCase())) && (
                     <Link to="/superadmin/" className={isActive('/superadmin') ? 'sv-fm-active' : ''} onClick={() => setOpen(false)} style={{ background: '#fefce8', border: '1px solid #fde047', marginTop: 4 }}>
                       <span className="sv-fm-ico" style={{ background: '#fef08a', color: '#ca8a04' }}><Crown size={16} /></span>
                       <div className="flex-fill">
