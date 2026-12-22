@@ -1,14 +1,20 @@
-const PRODUCT_MANAGEMENT_ROLES = [
-    'SuperAdmin',
-    'StoreAdmin',
-    'Manager'
-]
+export const isSuperAdmin = (user) =>
+  Boolean(user && (user.is_superuser || user.admin))
 
-export const canManageProducts = (userInfo) =>
-    PRODUCT_MANAGEMENT_ROLES.includes(userInfo?.role)
+export const isStaffOrAdmin = (user) =>
+  Boolean(user && (user.is_superuser || user.admin || user.is_staff))
 
-export const canDeleteProducts = (userInfo) =>
-    userInfo?.role === 'SuperAdmin'
+export const canManageProducts = (user) =>
+  Boolean(
+    user &&
+      (user.is_superuser ||
+        user.admin ||
+        user.is_staff ||
+        (Array.isArray(user.store_roles) && user.store_roles.length > 0))
+  )
 
-export const canManageCosts = (userInfo) =>
-    PRODUCT_MANAGEMENT_ROLES.includes(userInfo?.role)
+export const canDeleteProducts = (user) =>
+  Boolean(user && (user.is_superuser || user.admin))
+
+export const canManageCosts = (user) =>
+  Boolean(user && (user.is_superuser || user.admin || user.is_staff))
