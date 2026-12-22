@@ -171,7 +171,7 @@ function ProductsListPage() {
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
       {/* TOP DELIVERY STRIP (Safe right padding so FloatingMenu never overlaps) */}
-      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '8px 72px 8px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '8px 74px 8px 12px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
           <strong style={{ color: '#fff' }}>Delivery:</strong>
@@ -180,7 +180,7 @@ function ProductsListPage() {
       </div>
 
       {/* CLEAN 3-STORE SWITCHER BAR (Clear of floating menu icon) */}
-      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 70px 8px 12px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
+      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 74px 8px 10px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
         <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
           {[
             { id: 'standard', label: 'ShopVerse', sub: '2 Days', icon: ShoppingBag, color: '#4f46e5' },

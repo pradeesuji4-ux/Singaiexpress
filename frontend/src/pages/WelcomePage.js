@@ -256,7 +256,7 @@ function WelcomePage() {
           }}>
             <button
               type="button"
-              onClick={() => history.push('/stores/')}
+              onClick={() => history.push('/home?business=standard')}
               style={{
                 width: '100%',
                 padding: '16px 22px',
