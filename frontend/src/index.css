@@ -174,21 +174,146 @@ button {
 }
 
 
-/* =========================================
-   SINGAIEXPRESS - GLOBAL AURORA & SMOOTH UI
-   ========================================= */
+/* ==========================================================================
+   SINGAIEXPRESS — DAYLIGHT CLOUD ELEVATION & AUTO-ALIGN RESPONSIVE SYSTEM
+   ========================================================================== */
+:root {
+  --sv-surface: #ffffff;
+  --sv-bg-top: #f8fafc;
+  --sv-bg-bottom: #eef2f7;
+  --sv-border: rgba(226, 232, 240, 0.9);
+  --sv-shadow-sm: 0 4px 14px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --sv-shadow-lg: 0 20px 40px -15px rgba(15, 23, 42, 0.12), 0 6px 16px -6px rgba(15, 23, 42, 0.06);
+  --sv-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
 body {
-  background: radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.08), transparent 36%),
-              radial-gradient(circle at 88% 85%, rgba(14, 165, 233, 0.08), transparent 38%),
-              #f8fafc !important;
-  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sv-bg-top) 0%, var(--sv-bg-bottom) 100%) !important;
+  background-attachment: fixed !important;
+  color: #0f172a;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.container.mt-4 {
-  animation: svGlobalPageFade 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Subtle Real-Time Moving Sky Cloud Layer */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 520px 180px at 18% 8%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(ellipse 640px 210px at 82% 14%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(ellipse 480px 160px at 50% 42%, rgba(255, 255, 255, 0.75), transparent 75%);
+  z-index: -1;
+  pointer-events: none;
+  animation: svSkyDrift 22s ease-in-out infinite alternate;
 }
 
-@keyframes svGlobalPageFade {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes svSkyDrift {
+  0% { transform: translate3d(-18px, 0, 0); }
+  100% { transform: translate3d(18px, -10px, 0); }
+}
+
+/* Safe Top Container Spacing so Top-Left Back Button & Top-Right Menu NEVER Clip */
+.container {
+  padding-top: 10px;
+  padding-left: clamp(14px, 3vw, 24px);
+  padding-right: clamp(14px, 3vw, 24px);
+}
+
+/* Crisp Elevated Cards Across All 7 Screens */
+.bg-white.rounded-4,
+.store-selection-card,
+.floating-menu-panel {
+  background: var(--sv-surface) !important;
+  border: 1px solid var(--sv-border) !important;
+  box-shadow: var(--sv-shadow-sm) !important;
+  transition: transform 0.3s var(--sv-ease), box-shadow 0.3s var(--sv-ease), border-color 0.25s ease !important;
+  animation: svSmoothEnter 0.45s var(--sv-ease) both;
+}
+
+.bg-white.rounded-4:hover,
+.store-selection-card:hover {
+  transform: translateY(-4px) !important;
+  box-shadow: var(--sv-shadow-lg) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.bg-white.rounded-4:active,
+.store-selection-card:active {
+  transform: scale(0.985) !important;
+}
+
+@keyframes svSmoothEnter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Staggered Entrance Timing */
+.row > div:nth-child(1) > *, .store-selection-card:nth-child(1) { animation-delay: 0.03s; }
+.row > div:nth-child(2) > *, .store-selection-card:nth-child(2) { animation-delay: 0.08s; }
+.row > div:nth-child(3) > *, .store-selection-card:nth-child(3) { animation-delay: 0.13s; }
+.row > div:nth-child(4) > * { animation-delay: 0.18s; }
+.row > div:nth-child(5) > * { animation-delay: 0.23s; }
+.row > div:nth-child(6) > * { animation-delay: 0.28s; }
+
+/* Auto-Alignment for Headers & Floating Menu Button */
+.store-selection-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding-right: 58px !important;
+}
+
+/* Responsive Fluid Headings */
+.store-selection-intro h2 {
+  font-size: clamp(1.75rem, 5vw, 2.6rem) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em !important;
+}
+
+/* Clean Scrollbars for Category Pills */
+.overflow-auto {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.overflow-auto::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tactile Micro-Interaction Buttons */
+.btn {
+  transition: transform 0.2s var(--sv-ease), box-shadow 0.2s ease, opacity 0.2s ease !important;
+}
+.btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Cascade Drawer Items */
+.floating-menu-links a {
+  animation: svDrawerItemIn 0.28s var(--sv-ease) both;
+}
+.floating-menu-links a:nth-child(1) { animation-delay: 0.02s; }
+.floating-menu-links a:nth-child(2) { animation-delay: 0.05s; }
+.floating-menu-links a:nth-child(3) { animation-delay: 0.08s; }
+.floating-menu-links a:nth-child(4) { animation-delay: 0.11s; }
+.floating-menu-links a:nth-child(5) { animation-delay: 0.14s; }
+.floating-menu-links a:nth-child(6) { animation-delay: 0.17s; }
+.floating-menu-links a:nth-child(7) { animation-delay: 0.20s; }
+.floating-menu-links a:nth-child(8) { animation-delay: 0.23s; }
+
+@keyframes svDrawerItemIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
 }

@@ -106,7 +106,7 @@ function ProductsListPage() {
         <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
         <div className="rounded-4 p-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%)' }}>
-          <div className="d-flex justify-content-between align-items-center mb-3">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" style={{ paddingRight: 44 }}>
             <button type="button" onClick={() => history.push('/stores/')} className="btn btn-sm btn-light fw-bold rounded-pill px-3">
               <ArrowLeft size={15} className="me-1" /> All Stores
             </button>
@@ -198,7 +198,7 @@ function ProductsListPage() {
         <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
         <div className="rounded-4 p-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #881337 0%, #e11d48 60%, #f97316 100%)' }}>
-          <div className="d-flex justify-content-between align-items-center mb-3">
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" style={{ paddingRight: 44 }}>
             <button type="button" onClick={() => history.push('/stores/')} className="btn btn-sm btn-light fw-bold rounded-pill px-3">
               <ArrowLeft size={15} className="me-1" /> All Stores
             </button>
@@ -290,7 +290,7 @@ function ProductsListPage() {
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
       <div className="rounded-4 p-4 mb-4 text-white shadow-sm" style={{ background: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 60%, #0284c7 100%)' }}>
-        <div className="d-flex justify-content-between align-items-center mb-3">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" style={{ paddingRight: 44 }}>
           <button type="button" onClick={() => history.push('/stores/')} className="btn btn-sm btn-light fw-bold rounded-pill px-3">
             <ArrowLeft size={15} className="me-1" /> All Stores
           </button>
