@@ -59,15 +59,15 @@ function ProductsListPage() {
   const liveStatus = getStoreStatus(businessType, userInfo)
   const filteredProducts = products.filter(p => !searchTerm.trim() || (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()))
 
-  const handleToggleWishlist = (e, prod) => {
+  const handleToggleWishlist = async (e, prod) => {
     e.preventDefault(); e.stopPropagation()
     if (!getToken()) return
     const exists = wishlistProducts.some(w => String(w.id) === String(prod.id))
     if (exists) {
-      dispatch(removeFromWishlist(prod.id))
+      await dispatch(removeFromWishlist(prod.id)); dispatch(getWishlist())
       setAlert({ type: 'info', title: 'Removed', message: `${prod.name} removed from Wishlist.`, id: Date.now() })
     } else {
-      dispatch(addToWishlist(prod.id))
+      await dispatch(addToWishlist(prod.id)); dispatch(getWishlist())
       setAlert({ type: 'success', title: 'Wishlisted ❤️', message: `${prod.name} saved to Wishlist!`, id: Date.now() })
     }
   }
