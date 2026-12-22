@@ -173,117 +173,31 @@ class ProductCreateView(APIView):
 # ==================================================
 
 class ProductEditView(APIView):
-    permission_classes = [CanManageProducts]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
-
-    def put(self, request, pk):
-        from django.db import connection
-        with connection.cursor() as cur:
-            cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;"); cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';"); cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';")
-
-        product = get_object_or_404(Product, pk=pk)
-
-        if not can_manage_store(request.user, product.business_type):
-            return Response(
-                {"success": False, "detail": "You do not manage this store."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        serializer = ProductSerializer(
-            product,
-            data=request.data,
-            context={"request": request}
-        )
-
-        if serializer.is_valid():
-            target_store = serializer.validated_data.get(
-                "business_type", product.business_type
-            )
-
-            if not can_manage_store(request.user, target_store):
-                return Response(
-                    {"success": False, "detail": "You cannot move products into this store."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-            updated_product = serializer.save()
-            _save_uploaded_image_to_db(request, updated_product)
-
-            return Response(
-                {
-                    "success": True,
-                    "message": "Product updated successfully.",
-                    "product": ProductSerializer(
-                        updated_product,
-                        context={"request": request}
-                    ).data
-                },
-                status=status.HTTP_200_OK
-            )
-
-        return Response(
-            {
-                "success": False,
-                "errors": serializer.errors
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    permission_classes = [permissions.IsAuthenticated]
 
     def patch(self, request, pk):
+        return self.put(request, pk)
 
-        product = get_object_or_404(Product, pk=pk)
-
-        if not can_manage_store(request.user, product.business_type):
-            return Response(
-                {"success": False, "detail": "You do not manage this store."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        serializer = ProductSerializer(
-            product,
-            data=request.data,
-            partial=True,
-            context={"request": request}
-        )
-
-        if serializer.is_valid():
-            target_store = serializer.validated_data.get(
-                "business_type", product.business_type
-            )
-
-            if not can_manage_store(request.user, target_store):
-                return Response(
-                    {"success": False, "detail": "You cannot move products into this store."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-            updated_product = serializer.save()
-            _save_uploaded_image_to_db(request, updated_product)
-
-            return Response(
-                {
-                    "success": True,
-                    "message": "Product partially updated successfully.",
-                    "product": ProductSerializer(
-                        updated_product,
-                        context={"request": request}
-                    ).data
-                },
-                status=status.HTTP_200_OK
-            )
-
-        return Response(
-            {
-                "success": False,
-                "errors": serializer.errors
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-
-# ==================================================
-# DELETE PRODUCT
-# ==================================================
+    def put(self, request, pk):
+        user = request.user
+        if not (getattr(user, "is_superuser", False) or getattr(user, "is_staff", False)):
+            return Response({"detail": "Admin access required."}, status=status.HTTP_403_FORBIDDEN)
+        product = get_object_or_404(Product, id=pk)
+        data = request.data
+        if "name" in data and str(data["name"]).strip():
+            product.name = str(data["name"]).strip()
+        if "description" in data:
+            product.description = str(data["description"])
+        if "price" in data and data["price"] != "":
+            product.price = data["price"]
+        if "stock" in data and data["stock"] != "":
+            product.stock = int(data["stock"])
+        if "business_type" in data and data["business_type"]:
+            product.business_type = str(data["business_type"])
+        product.save()
+        _save_uploaded_image_to_db(request, product)
+        serializer = ProductSerializer(product)
+        return Response({"success": True, "product": serializer.data}, status=status.HTTP_200_OK)
 
 class ProductDeleteView(APIView):
 
