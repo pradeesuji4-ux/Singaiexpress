@@ -52,10 +52,10 @@ const pxPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'phot
 function getRealProductPhoto(prod) {
   if (prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com')) return prod.image;
   const n = (prod.name || '').toLowerCase();
-  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('3780681');
-  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('297933');
+  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('3394650');
+  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('1043474');
   if (n.includes('milk')) return pxPhoto('248412');
-  if (n.includes('egg')) return pxPhoto('162712');
+  if (n.includes('egg')) return pxPhoto('824635');
   if (n.includes('bread')) return pxPhoto('209206');
   if (n.includes('burger')) return pxPhoto('1639557');
   if (n.includes('sandwich')) return pxPhoto('1647163');
