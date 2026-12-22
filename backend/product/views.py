@@ -326,6 +326,9 @@ class ProductEditView(APIView):
     permission_classes = [CanManageProducts]
 
     def put(self, request, pk):
+        from django.db import connection
+        with connection.cursor() as cur:
+            cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;")
 
         product = get_object_or_404(Product, pk=pk)
 
