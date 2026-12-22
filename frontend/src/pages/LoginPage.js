@@ -61,7 +61,7 @@ function LoginPage({ history }) {
   useEffect(() => {
     if (userInfo && userInfo.token) {
       setPopupAlert({ type: 'success', title: 'Welcome Back!', message: 'Signed in successfully. Opening ShopVerse...' })
-      const t = setTimeout(() => history.replace('/stores/'), 600)
+      const t = setTimeout(() => history.replace('/welcome'), 600)
       return () => clearTimeout(t)
     }
   }, [history, userInfo])

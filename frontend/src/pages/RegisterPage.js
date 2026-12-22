@@ -41,7 +41,7 @@ function RegisterPage({ history }) {
         text: data.message || 'Registration successful! Please Sign In.'
       })
 
-      setTimeout(() => history.replace('/login'), 1200)
+      setTimeout(() => history.replace('/welcome'), 1200)
     } catch (err) {
       const pErr = parseBackendAuthError(err, 'register'); setInvalidField(pErr.field); setNotice({ type: 'error', text: pErr.message }); setPopupAlert({ type: 'error', title: pErr.title, message: pErr.message })
     } finally {
@@ -193,7 +193,7 @@ function RegisterPage({ history }) {
         text: data.message || 'Registration successful! Redirecting to sign in...'
       })
 
-      setTimeout(() => history.push('/login'), 1200)
+      setTimeout(() => history.push('/welcome'), 1200)
     } catch (err) {
       const message = getErrorMessage(err)
       const lowerMessage = message.toLowerCase()

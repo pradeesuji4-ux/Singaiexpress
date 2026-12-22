@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Route, Switch, useLocation } from 'react-route
 
 import ProductListPage from './pages/ProductsListPage'
 import StoreSelectionPage from './pages/StoreSelectionPage'
+import WelcomePage from './pages/WelcomePage'
 import ProductDetailsPage from './pages/ProductDetailsPage'
 import CheckoutPage from './pages/CheckoutPage'
 import MultiCartCheckoutPage from './pages/MultiCartCheckoutPage'
@@ -38,6 +39,7 @@ const AppLayout = () => {
     location.pathname === '/' ||
     location.pathname === '/login' ||
     location.pathname === '/register' ||
+    location.pathname === '/welcome' ||
     location.pathname === '/password/reset' ||
     location.pathname === '/password/reset/confirm' ||
     location.pathname.startsWith('/password/reset/confirm/')
@@ -49,6 +51,7 @@ const AppLayout = () => {
       <div className={isAuthPage ? 'login-fullscreen' : 'w-100 m-0 p-0'}>
         <Switch>
           <Route path="/" component={Login} exact />
+          <ProtectedRoute path="/welcome" component={WelcomePage} exact />
           <ProtectedRoute path="/stores/" component={StoreSelectionPage} exact />
           <ProtectedRoute path="/home" component={ProductListPage} exact />
           <ProtectedRoute path="/cart/" component={CartPage} exact />
