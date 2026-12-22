@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { useHistory } from 'react-router-dom'
-import { ShoppingBag, Sparkles, ArrowRight, ShoppingBasket, Utensils } from 'lucide-react'
+import { ShoppingBag, Sparkles, ArrowRight, ShoppingBasket, Utensils, MapPin, Home } from 'lucide-react'
 
 const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`].join('/')
 
@@ -98,7 +98,7 @@ function SmoothShowcaseCard({ card, slideIdx }) {
         flexDirection: 'column',
       }}
     >
-      <div style={{ height: 88, background: card.bg, overflow: 'hidden', position: 'relative' }}>
+      <div style={{ height: 84, background: card.bg, overflow: 'hidden', position: 'relative' }}>
         {card.items.map((item, idx) => (
           <img
             key={item.title}
@@ -120,12 +120,12 @@ function SmoothShowcaseCard({ card, slideIdx }) {
         ))}
       </div>
 
-      <div style={{ padding: '9px 10px 10px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <div style={{ transition: 'opacity 0.6s ease' }}>
+      <div style={{ padding: '8px 10px 9px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div>
           <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f8fafc', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {current.title}
           </div>
-          <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 7 }}>
+          <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 6 }}>
             {current.subtitle}
           </div>
         </div>
@@ -134,11 +134,143 @@ function SmoothShowcaseCard({ card, slideIdx }) {
           <span style={{
             fontSize: 8.5, fontWeight: 800, color: card.badgeColor,
             background: card.badgeBg,
-            padding: '2.5px 7px', borderRadius: 6,
-            letterSpacing: '0.02em',
+            padding: '2px 7px', borderRadius: 6,
           }}>
             {card.storeName}
           </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function DeliveryRiderBanner() {
+  return (
+    <div style={{
+      background: 'linear-gradient(135deg, rgba(30, 27, 75, 0.78), rgba(15, 23, 42, 0.88))',
+      border: '1px solid rgba(165, 180, 252, 0.24)',
+      borderRadius: 16,
+      padding: '10px 14px 8px',
+      marginBottom: 16,
+      position: 'relative',
+      overflow: 'hidden',
+      boxShadow: '0 10px 26px rgba(0, 0, 0, 0.45)',
+    }}>
+      <style>{`
+        @keyframes riderCruise {
+          0% { transform: translateX(-85px); }
+          100% { transform: translateX(calc(100vw + 40px)); }
+        }
+        @keyframes bikeBounce {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-2.2px); }
+        }
+        @keyframes wheelSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        @keyframes roadScroll {
+          0% { background-position: 0 0; }
+          100% { background-position: -48px 0; }
+        }
+        @keyframes windPulse {
+          0%, 100% { opacity: 0.25; transform: translateX(0); }
+          50% { opacity: 0.85; transform: translateX(-6px); }
+        }
+      `}</style>
+
+      {/* Top Route Labels */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 700, marginBottom: 6 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#a5b4fc' }}>
+          <MapPin size={12} color="#818cf8" /> SingaiExpress Hub
+        </span>
+        <span style={{
+          fontSize: 9.5, fontWeight: 800, color: '#34d399',
+          background: 'rgba(16, 185, 129, 0.14)', padding: '2px 9px', borderRadius: 999,
+          border: '1px solid rgba(52, 211, 153, 0.3)',
+        }}>
+          ⚡ Express Delivery On The Way
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fde047' }}>
+          <Home size={12} color="#facc15" /> Your Doorstep
+        </span>
+      </div>
+
+      {/* Animated Delivery Bike Track */}
+      <div style={{ position: 'relative', height: 54, width: '100%', overflow: 'hidden' }}>
+        {/* Moving Rider Container */}
+        <div style={{
+          position: 'absolute',
+          bottom: 6,
+          left: 0,
+          animation: 'riderCruise 7.5s linear infinite',
+          willChange: 'transform',
+        }}>
+          <div style={{ animation: 'bikeBounce 0.45s ease-in-out infinite', display: 'flex', alignItems: 'center' }}>
+            {/* Wind speed lines behind bike */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 4, animation: 'windPulse 0.6s ease-in-out infinite' }}>
+              <span style={{ width: 14, height: 2, background: '#818cf8', borderRadius: 2 }} />
+              <span style={{ width: 20, height: 2, background: '#38bdf8', borderRadius: 2 }} />
+              <span style={{ width: 10, height: 2, background: '#c084fc', borderRadius: 2 }} />
+            </div>
+
+            {/* Custom Vector Delivery Scooter & Rider */}
+            <svg width="74" height="44" viewBox="0 0 74 44" fill="none" xmlns="http://w3.org">
+              {/* Delivery Box on Back */}
+              <rect x="6" y="13" width="16" height="14" rx="3" fill="#4f46e5" stroke="#a5b4fc" strokeWidth="1.2" />
+              <path d="M9 19H19" stroke="#fde047" strokeWidth="1.5" strokeLinecap="round" />
+              {/* Rider Body */}
+              <path d="M26 24L31 14L40 16L43 22" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              {/* Rider Helmet */}
+              <circle cx="33" cy="8" r="5" fill="#f8fafc" />
+              <path d="M34 6.5H38.5C38.5 9 36.5 10.5 34 10.5V6.5Z" fill="#0f172a" />
+              {/* Scooter Body */}
+              <path d="M14 29H48L54 20H46L42 26H24L18 22H12L14 29Z" fill="#f97316" />
+              {/* Headlight Beam */}
+              <polygon points="55,19 72,14 72,25" fill="url(#headlightGlow)" opacity="0.7" />
+              {/* Front Fork */}
+              <line x1="50" y1="20" x2="55" y2="33" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
+              {/* Rear Wheel */}
+              <g style={{ transformOrigin: '18px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
+                <circle cx="18" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
+                <line x1="18" y1="28" x2="18" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
+                <line x1="12" y1="34" x2="24" y2="34" stroke="#e2e8f0" strokeWidth="1.2" />
+              </g>
+              {/* Front Wheel */}
+              <g style={{ transformOrigin: '55px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
+                <circle cx="55" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
+                <line x1="55" y1="28" x2="55" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
+                <line x1="49" y1="34" x2="61" y2="34" stroke="#e2e8f0" strokeWidth="1.2" />
+              </g>
+              <defs>
+                <linearGradient id="headlightGlow" x1="55" y1="19" x2="72" y2="19" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#fde047" />
+                  <stop offset="1" stopColor="#fde047" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+
+        {/* Scrolling Asphalt Road & Lane Dashes */}
+        <div style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 6,
+          background: '#1e293b',
+          borderRadius: 999,
+          overflow: 'hidden',
+        }}>
+          <div style={{
+            width: '100%',
+            height: 2,
+            marginTop: 2,
+            backgroundImage: 'repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 14px, transparent 14px, transparent 28px)',
+            backgroundSize: '48px 2px',
+            animation: 'roadScroll 0.6s linear infinite',
+          }} />
         </div>
       </div>
     </div>
@@ -180,7 +312,7 @@ function WelcomePage() {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
-      padding: '18px 14px 28px',
+      padding: '16px 14px 26px',
       position: 'relative',
       overflow: 'hidden',
       fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -190,17 +322,20 @@ function WelcomePage() {
       <div style={{ position: 'absolute', bottom: '5%', right: '10%', width: 280, height: 280, borderRadius: '50%', background: 'radial-gradient(circle, rgba(59,130,246,0.3), transparent 70%)', filter: 'blur(30px)', pointerEvents: 'none' }} />
 
       <div style={{ maxWidth: 1060, width: '100%', margin: '0 auto', position: 'relative', zIndex: 2 }}>
+        {/* LIVE DELIVERY BOY ROAD ANIMATION BANNER AT TOP */}
+        <DeliveryRiderBanner />
+
         {/* TOP SPLIT SECTION: Left Welcome Hero + Right Desktop & Mobile Mockup */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: 20,
+          gap: 18,
           alignItems: 'center',
-          marginBottom: 20,
+          marginBottom: 18,
         }}>
           {/* LEFT HERO TEXT */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 10 }}>
               <div style={{
                 width: 32, height: 32, borderRadius: 9,
                 background: 'linear-gradient(135deg, #6366f1, #a855f7)',
@@ -216,24 +351,24 @@ function WelcomePage() {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.22)',
               padding: '4px 11px', borderRadius: 999, fontSize: 11.5, fontWeight: 700,
-              color: '#e9d5ff', marginBottom: 10,
+              color: '#e9d5ff', marginBottom: 8,
             }}>
               <Sparkles size={12} color="#facc15" />
               <span>Welcome, {displayName}!</span>
             </div>
 
             <h1 style={{
-              fontSize: 'clamp(26px, 5vw, 42px)',
+              fontSize: 'clamp(25px, 5vw, 40px)',
               fontWeight: 900,
               lineHeight: 1.12,
-              margin: '0 0 10px',
+              margin: '0 0 8px',
               letterSpacing: '-0.02em',
             }}>
               Discover Exceptional Products
             </h1>
 
             <p style={{
-              fontSize: 13,
+              fontSize: 12.5,
               color: '#cbd5e1',
               lineHeight: 1.5,
               maxWidth: 420,
@@ -244,7 +379,7 @@ function WelcomePage() {
           </div>
 
           {/* RIGHT DESKTOP MONITOR + PHONE MOCKUP */}
-          <div style={{ position: 'relative', padding: '6px 12px 16px 0' }}>
+          <div style={{ position: 'relative', padding: '4px 12px 14px 0' }}>
             <div style={{
               background: 'linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%)',
               borderRadius: 16,
@@ -287,7 +422,7 @@ function WelcomePage() {
                       key={offset}
                       style={{
                         position: 'relative',
-                        height: 42,
+                        height: 40,
                         borderRadius: 7,
                         overflow: 'hidden',
                         gridColumn: offset === 2 ? 'span 2' : 'auto',
@@ -317,14 +452,14 @@ function WelcomePage() {
             </div>
 
             {/* Monitor Stand */}
-            <div style={{ width: '24%', height: 11, background: 'linear-gradient(180deg, #64748b, #334155)', margin: '0 auto 0 32%', borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }} />
+            <div style={{ width: '24%', height: 10, background: 'linear-gradient(180deg, #64748b, #334155)', margin: '0 auto 0 32%', borderBottomLeftRadius: 5, borderBottomRightRadius: 5 }} />
             <div style={{ width: '40%', height: 4, background: '#475569', margin: '0 auto 0 24%', borderRadius: 999 }} />
 
             {/* Overlapping Mobile Phone Mockup */}
             <div style={{
               position: 'absolute',
               right: 0,
-              bottom: 4,
+              bottom: 2,
               width: 126,
               background: 'linear-gradient(180deg, #2e1065 0%, #0f172a 100%)',
               borderRadius: 18,
@@ -382,7 +517,7 @@ function WelcomePage() {
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
-            padding: '6px 0',
+            padding: '4px 0',
           }}>
             <button
               type="button"
