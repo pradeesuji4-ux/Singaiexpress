@@ -1,145 +1,145 @@
-const STORAGE_KEY = 'sv_store_timings_v1';
+const STORAGE_KEY = 'sv_custom_store_timings_v3';
 
-export const DEFAULT_STORE_CONFIGS = {
+export const STORE_CONFIGS = {
   standard: {
-    key: 'standard',
     name: 'ShopVerse Marketplace',
     shortName: 'ShopVerse',
-    mode: 'always_open',
     openHour: 0,
     closeHour: 24,
-    deliveryEta: 'Delivery in 2 Days',
+    mode: 'always_open',
     hoursText: 'Open 24 Hours · 7 Days a Week',
-    closedNews: 'We are open 24/7 across Singampunari & Kannamangalapatti!',
-    badgeColor: '#4f46e5',
+    deliveryEta: 'Delivery in 2 Days',
     badgeBg: '#eef2ff',
+    badgeColor: '#4f46e5',
+    closedNews: 'ShopVerse Marketplace is preparing fresh stock for tomorrow.',
   },
   daily_needs: {
-    key: 'daily_needs',
     name: 'SingaiExpress Daily Needs',
     shortName: 'Daily Needs',
-    mode: 'scheduled',
     openHour: 8,
     closeHour: 20,
-    deliveryEta: 'Express Delivery in 1 Hour',
-    hoursText: '8:00 AM – 8:00 PM IST',
-    closedNews: 'Fresh farm milk, country eggs, bakery bread & morning harvest vegetables arrive fresh every morning at 8:00 AM!',
-    badgeColor: '#059669',
+    mode: 'always_open',
+    hoursText: 'Open 24 Hours · 60-Min Express',
+    deliveryEta: 'Express Delivery in 60 Mins',
     badgeBg: '#ecfdf5',
+    badgeColor: '#059669',
+    closedNews: 'Fresh farm milk, country eggs, bakery bread & morning harvest vegetables arrive fresh at opening time!',
   },
   nightbite: {
-    key: 'nightbite',
     name: 'NightBite Cravings',
     shortName: 'NightBite',
-    mode: 'scheduled',
     openHour: 16,
     closeHour: 22,
-    deliveryEta: 'Hot Delivery in 1 Hour',
-    hoursText: '4:00 PM – 10:00 PM IST',
-    closedNews: 'Our Singampunari cloud kitchen fires up fresh at 4:00 PM with hot grilled burgers, chilled mint mojitos & crispy sandwiches!',
-    badgeColor: '#e11d48',
+    mode: 'always_open',
+    hoursText: 'Open 24 Hours · Hot Delivery in 45 Mins',
+    deliveryEta: 'Hot Delivery in 45–60 Mins',
     badgeBg: '#fff1f2',
+    badgeColor: '#e11d48',
+    closedNews: 'Our Singampunari cloud kitchen fires up fresh at opening time with hot grilled burgers, chilled mint mojitos & crispy sandwiches!',
   },
 };
 
-export const STORE_CONFIGS = DEFAULT_STORE_CONFIGS;
-
-export function formatHour12(hour24) {
-  const h = Number(hour24) % 24;
-  if (h === 0) return '12:00 AM';
-  if (h === 12) return '12:00 PM';
-  return h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`;
+export function formatHour12(h) {
+  const hour = Number(h);
+  if (Number.isNaN(hour) || hour === 0 || hour === 24) return '12:00 AM';
+  if (hour === 12) return '12:00 PM';
+  return hour > 12 ? `${hour - 12}:00 PM` : `${hour}:00 AM`;
 }
 
 export function getStoreConfigs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STORE_CONFIGS };
-    const parsed = JSON.parse(raw);
+    const saved = raw ? JSON.parse(raw) : {};
     const merged = {};
-    for (const k of Object.keys(DEFAULT_STORE_CONFIGS)) {
-      const base = DEFAULT_STORE_CONFIGS[k];
-      const item = { ...base, ...(parsed[k] || {}) };
-      if (k === 'standard') {
-        item.mode = 'always_open';
-        item.hoursText = 'Open 24 Hours · 7 Days a Week';
-      } else if (item.mode === 'always_open') {
-        item.hoursText = 'Open 24 Hours · 7 Days a Week';
-      } else if (item.mode === 'force_closed') {
-        item.hoursText = `Reopens Tomorrow at ${formatHour12(item.openHour)} IST`;
-      } else {
-        item.hoursText = `${formatHour12(item.openHour)} – ${formatHour12(item.closeHour)} IST`;
+    Object.keys(STORE_CONFIGS).forEach((key) => {
+      const base = STORE_CONFIGS[key];
+      const custom = saved[key] || {};
+      const mode = custom.mode || base.mode;
+      const openHour = custom.openHour !== undefined ? Number(custom.openHour) : base.openHour;
+      const closeHour = custom.closeHour !== undefined ? Number(custom.closeHour) : base.closeHour;
+
+      let hoursText = 'Open 24 Hours · 7 Days a Week';
+      if (mode === 'custom' || mode === 'auto') {
+        hoursText = `${formatHour12(openHour)} – ${formatHour12(closeHour)} IST`;
+      } else if (mode === 'force_open' || mode === 'open') {
+        hoursText = `Force Open Now · ${base.deliveryEta}`;
+      } else if (mode === 'force_closed' || mode === 'closed') {
+        hoursText = 'Temporarily Closed';
       }
-      merged[k] = item;
-    }
+
+      merged[key] = { ...base, ...custom, mode, openHour, closeHour, hoursText };
+    });
     return merged;
   } catch {
-    return { ...DEFAULT_STORE_CONFIGS };
+    return { ...STORE_CONFIGS };
   }
 }
 
-export function saveStoreConfig(businessType, updatedFields) {
-  const all = getStoreConfigs();
-  all[businessType] = {
-    ...(all[businessType] || DEFAULT_STORE_CONFIGS[businessType]),
-    ...updatedFields,
-  };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-  try { window.dispatchEvent(new Event('sv-timing-updated')); } catch {}
-  return all;
+export function saveStoreConfig(bType, partial) {
+  const current = getStoreConfigs();
+  const next = { ...current, [bType]: { ...current[bType], ...partial } };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  try {
+    window.dispatchEvent(new Event('sv-timing-updated'));
+  } catch {}
+  return getStoreConfigs();
 }
 
 export function getIstHour() {
   try {
-    const now = new Date();
-    const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-    const istDate = new Date(utcMs + 5.5 * 3600000);
-    return istDate.getHours();
+    const str = new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false });
+    const num = parseInt(str, 10);
+    return Number.isNaN(num) ? new Date().getHours() : num % 24;
   } catch {
     return new Date().getHours();
   }
 }
 
-export function getStoreStatus(businessType = 'standard') {
-  const configs = getStoreConfigs();
-  const cfg = configs[businessType] || configs.standard;
-  const hour = getIstHour();
+export function getStoreStatus(bType = 'standard') {
+  const all = getStoreConfigs();
+  const cfg = all[bType] || all.standard;
+  const nowHour = getIstHour();
+  const modeVal = String(cfg.mode || 'always_open').toLowerCase();
 
-  // First shop (ShopVerse) is ALWAYS open 24/7
-  if (businessType === 'standard' || cfg.mode === 'always_open') {
+  if (modeVal === 'always_open' || modeVal === 'force_open' || modeVal === 'open') {
     return {
       isOpen: true,
+      statusLabel: `Open Now · ${cfg.deliveryEta}`,
+      nextOpenLabel: 'Open Now',
       config: cfg,
-      statusLabel: `Open 24/7 · ${cfg.deliveryEta}`,
-      nextOpenLabel: 'Open 24 Hours',
     };
   }
 
-  const openH = Number(cfg.openHour);
-  const closeH = Number(cfg.closeHour);
-
-  if (cfg.mode === 'force_closed') {
+  if (modeVal === 'force_closed' || modeVal === 'closed') {
     return {
       isOpen: false,
+      statusLabel: `Closed · Opens at ${formatHour12(cfg.openHour)} IST`,
+      nextOpenLabel: `Opens Tomorrow at ${formatHour12(cfg.openHour)} IST`,
       config: cfg,
-      statusLabel: 'Closed Now',
-      nextOpenLabel: `Opens Tomorrow at ${formatHour12(openH)} IST`,
     };
   }
 
-  const inWindow = openH < closeH
-    ? (hour >= openH && hour < closeH)
-    : (hour >= openH || hour < closeH);
+  // Custom Opening Hours mode
+  const openH = Number(cfg.openHour);
+  const closeH = Number(cfg.closeHour);
+  const isOpen = openH < closeH
+    ? (nowHour >= openH && nowHour < closeH)
+    : (nowHour >= openH || nowHour < closeH);
 
-  const isBeforeOpeningToday = hour < openH;
-  const nextOpenText = isBeforeOpeningToday
-    ? `Opens Today at ${formatHour12(openH)} IST`
-    : `Opens Tomorrow at ${formatHour12(openH)} IST`;
+  if (isOpen) {
+    return {
+      isOpen: true,
+      statusLabel: `Open Now · Closes at ${formatHour12(closeH)}`,
+      nextOpenLabel: `Open until ${formatHour12(closeH)} IST`,
+      config: cfg,
+    };
+  }
 
+  const opensToday = openH < closeH && nowHour < openH;
   return {
-    isOpen: inWindow,
+    isOpen: false,
+    statusLabel: `Closed · Opens at ${formatHour12(openH)} IST`,
+    nextOpenLabel: `${opensToday ? 'Opens Today' : 'Opens Tomorrow'} at ${formatHour12(openH)} IST`,
     config: cfg,
-    statusLabel: inWindow ? `Open Now · ${cfg.deliveryEta}` : `Closed · ${nextOpenText}`,
-    nextOpenLabel: nextOpenText,
   };
 }
