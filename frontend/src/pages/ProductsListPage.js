@@ -11,9 +11,9 @@ import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
 
 const VISUALS = {
-  standard: { title: 'ShopVerse Marketplace', subtitle: 'Fashion, Electronics, Home Appliances & Rentals · 24/7 Open · 2 Days Delivery', heroGradient: 'linear-gradient(135deg,#1e1b4b,#3730a3,#4f46e5)', accent: '#4f46e5', eta: '🚚 2 DAYS', placeholder: 'Search electronics, fashion, appliances...', Icon: Clock },
-  daily_needs: { title: 'SingaiExpress Daily Needs', subtitle: 'Fresh Milk, Farm Eggs, Bread & Groceries · 8:00 AM – 8:00 PM · 1 Hour Delivery', heroGradient: 'linear-gradient(135deg,#064e3b,#047857,#059669)', accent: '#059669', eta: '⚡ 1 HR', placeholder: 'Search milk, eggs, bread, groceries...', Icon: Zap },
-  nightbite: { title: 'NightBite Cravings', subtitle: 'Burgers, Grilled Sandwiches, Shakes & Desserts · 4:00 PM – 10:00 PM · 1 Hour Delivery', heroGradient: 'linear-gradient(135deg,#881337,#be123c,#e11d48)', accent: '#e11d48', eta: '🔥 1 HR', placeholder: 'Craving burgers, sandwiches, shakes...', Icon: Flame },
+  standard: { title: 'ShopVerse Marketplace', subtitle: 'Fashion, Electronics, Home Appliances & Rentals · 24/7 Open · 2 Days Delivery', heroGradient: 'linear-gradient(135deg,#1e1b4b,#3730a3,#4f46e5)', accent: '#4f46e5', eta: '2 DAYS DELIVERY', placeholder: 'Search electronics, fashion, appliances...', Icon: Clock },
+  daily_needs: { title: 'SingaiExpress Daily Needs', subtitle: 'Fresh Milk, Farm Eggs, Bread & Groceries · 8:00 AM – 8:00 PM · 1 Hour Delivery', heroGradient: 'linear-gradient(135deg,#064e3b,#047857,#059669)', accent: '#059669', eta: '⚡ 1 HR EXPRESS', placeholder: 'Search milk, eggs, bread, groceries...', Icon: Zap },
+  nightbite: { title: 'NightBite Cravings', subtitle: 'Burgers, Grilled Sandwiches, Shakes & Desserts · 4:00 PM – 10:00 PM · 1 Hour Delivery', heroGradient: 'linear-gradient(135deg,#881337,#be123c,#e11d48)', accent: '#e11d48', eta: '🔥 HOT IN 1 HR', placeholder: 'Craving burgers, sandwiches, shakes...', Icon: Flame },
 }
 
 function ProductsListPage() {
@@ -24,7 +24,8 @@ function ProductsListPage() {
   const StatusIcon = vis.Icon
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
-  const wishlistProducts = useSelector(state => state.wishlistReducer?.products || [])
+  const reduxWishlist = useSelector(state => state.wishlistReducer?.products || [])
+  const [localWishedIds, setLocalWishedIds] = useState([])
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -36,6 +37,7 @@ function ProductsListPage() {
   const getToken = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
 
+  useEffect(() => { setLocalWishedIds(reduxWishlist.map(w => String(w.id))) }, [reduxWishlist])
   useEffect(() => { if (getToken()) dispatch(getWishlist()) }, [dispatch, userInfo?.token])
   useEffect(() => { localStorage.setItem('sv_active_store', businessType); setSelectedCategory(''); setSearchTerm('') }, [businessType])
 
@@ -62,13 +64,18 @@ function ProductsListPage() {
   const handleToggleWishlist = async (e, prod) => {
     e.preventDefault(); e.stopPropagation()
     if (!getToken()) return
-    const exists = wishlistProducts.some(w => String(w.id) === String(prod.id))
+    const pidStr = String(prod.id)
+    const exists = localWishedIds.includes(pidStr)
     if (exists) {
-      await dispatch(removeFromWishlist(prod.id)); dispatch(getWishlist())
+      setLocalWishedIds(prev => prev.filter(id => id !== pidStr))
+      await dispatch(removeFromWishlist(prod.id))
+      dispatch(getWishlist())
       setAlert({ type: 'info', title: 'Removed', message: `${prod.name} removed from Wishlist.`, id: Date.now() })
     } else {
-      await dispatch(addToWishlist(prod.id)); dispatch(getWishlist())
-      setAlert({ type: 'success', title: 'Wishlisted ❤️', message: `${prod.name} saved to Wishlist!`, id: Date.now() })
+      setLocalWishedIds(prev => [...prev, pidStr])
+      await dispatch(addToWishlist(prod.id))
+      dispatch(getWishlist())
+      setAlert({ type: 'success', title: 'Saved to Wishlist ❤️', message: `${prod.name} added to Wishlist!`, id: Date.now() })
     }
   }
 
@@ -110,40 +117,65 @@ function ProductsListPage() {
           ))}
         </div>
 
-        {loading ? <div className="p-5 text-center"><h5>Loading {vis.title}...</h5></div> : filteredProducts.length === 0 ? (
-          <div className="p-5 text-center"><h5>No items in this category yet</h5></div>
+        {loading ? <div className="bg-white rounded-4 p-5 text-center border"><h5>Loading {vis.title}...</h5></div> : filteredProducts.length === 0 ? (
+          <div className="bg-white rounded-4 p-5 text-center border"><h5>No items in this category yet</h5></div>
         ) : (
-          <div className="sv-prod-grid">
+          <div className={`sv-prod-grid ${businessType === 'nightbite' ? 'sv-zomato-grid' : ''}`}>
             {filteredProducts.map(prod => {
-              const isWished = wishlistProducts.some(w => String(w.id) === String(prod.id))
+              const isWished = localWishedIds.includes(String(prod.id))
               const stockNum = Number(prod.stock || 0)
               const justAdded = justAddedId === prod.id
+
+              if (businessType === 'nightbite') {
+                return (
+                  <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-zm-card">
+                    <div className="sv-zm-left">
+                      <span className="sv-zm-badge">{vis.eta}</span>
+                      <h3 className="sv-zm-title">{prod.name}</h3>
+                      <div className="sv-zm-price">₹{Number(prod.price).toFixed(0)}</div>
+                      <p className="sv-zm-desc">{prod.description || 'Freshly prepared hot to order in our NightBite kitchen.'}</p>
+                    </div>
+                    <div className="sv-zm-right">
+                      <div className="sv-zm-img">
+                        <ProductArtwork product={prod} />
+                        <button type="button" onClick={e => handleToggleWishlist(e, prod)} className="sv-fk-wish" style={{ width: 28, height: 28, top: 6, right: 6 }}>
+                          <Heart size={14} fill={isWished ? '#e11d48' : 'none'} color={isWished ? '#e11d48' : '#64748b'} />
+                        </button>
+                      </div>
+                      {stockNum > 0 ? (
+                        <button type="button" onClick={e => handleQuickAdd(e, prod)} className="sv-zm-add" style={justAdded ? { background: '#059669', borderColor: '#059669', color: '#fff' } : {}}>
+                          {justAdded ? <><Check size={14} /> ADDED</> : <>ADD <Plus size={14} /></>}
+                        </button>
+                      ) : <span className="sv-zm-add" style={{ borderColor: '#94a3b8', color: '#64748b' }}>SOLD OUT</span>}
+                    </div>
+                  </Link>
+                )
+              }
+
               return (
-                <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-pro-card">
-                  <div className="sv-pro-media">
+                <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-fk-card">
+                  <div className="sv-fk-media">
                     <ProductArtwork product={prod} />
-                    <span className="sv-pro-eta-pill">{vis.eta}</span>
-                    <button type="button" onClick={e => handleToggleWishlist(e, prod)} className="sv-pro-wish-btn">
-                      <Heart size={16} fill={isWished ? '#f43f5e' : 'none'} color={isWished ? '#f43f5e' : '#fff'} />
+                    <span className="sv-fk-eta" style={businessType === 'daily_needs' ? { background: '#059669' } : {}}>{vis.eta}</span>
+                    <button type="button" onClick={e => handleToggleWishlist(e, prod)} className="sv-fk-wish">
+                      <Heart size={16} fill={isWished ? '#e11d48' : 'none'} color={isWished ? '#e11d48' : '#64748b'} />
                     </button>
                   </div>
-                  <div className="sv-pro-body">
+                  <div className="sv-fk-body">
                     <div>
-                      <div className="sv-pro-meta">
-                        <span className="sv-pro-cat">{prod.category_name || vis.title}</span>
-                        <span className="sv-pro-stock" style={{ color: stockNum > 5 ? '#34d399' : stockNum > 0 ? '#fbbf24' : '#fb7185' }}>
-                          {stockNum > 5 ? '● In Stock' : stockNum > 0 ? `● ${stockNum} left` : '● Out'}
-                        </span>
-                      </div>
-                      <h3 className="sv-pro-title">{prod.name}</h3>
+                      <div className="sv-fk-cat">{prod.category_name || vis.title}</div>
+                      <h3 className="sv-fk-title">{prod.name}</h3>
                     </div>
-                    <div className="sv-pro-footer">
-                      <span className="sv-pro-price">₹{Number(prod.price).toFixed(0)}</span>
+                    <div>
+                      <div className="sv-fk-price-row">
+                        <span className="sv-fk-price">₹{Number(prod.price).toFixed(0)}</span>
+                        <span className="sv-fk-delivery">{stockNum > 0 ? 'Free Delivery' : 'Out of Stock'}</span>
+                      </div>
                       {stockNum > 0 ? (
-                        <button type="button" onClick={e => handleQuickAdd(e, prod)} className="sv-pro-add-btn" style={{ background: justAdded ? '#10b981' : vis.accent }}>
-                          {justAdded ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
+                        <button type="button" onClick={e => handleQuickAdd(e, prod)} className="sv-fk-btn" style={{ background: justAdded ? '#059669' : vis.accent }}>
+                          {justAdded ? <><Check size={15} /> Added to Cart</> : <><Plus size={15} /> {businessType === 'daily_needs' ? 'ADD' : 'Add to Cart'}</>}
                         </button>
-                      ) : <span className="badge bg-secondary">Out</span>}
+                      ) : <button type="button" disabled className="sv-fk-btn" style={{ background: '#cbd5e1', color: '#475569' }}>Out of Stock</button>}
                     </div>
                   </div>
                 </Link>

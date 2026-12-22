@@ -89,6 +89,25 @@ class ProductDetailView(APIView):
 # CREATE PRODUCT
 # ==================================================
 
+def _save_uploaded_image_to_db(request, product):
+    img_file = request.FILES.get("image")
+    if not img_file:
+        return
+    try:
+        import base64
+        from django.db import connection
+        with connection.cursor() as cur:
+            cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';")
+        img_file.seek(0)
+        raw = img_file.read()
+        ctype = getattr(img_file, "content_type", "image/jpeg") or "image/jpeg"
+        b64_str = f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
+        product.image_data = b64_str
+        product.save(update_fields=["image_data"])
+    except Exception:
+        pass
+
+
 class ProductCreateView(APIView):
 
     permission_classes = [CanManageProducts]
@@ -113,6 +132,7 @@ class ProductCreateView(APIView):
 
             try:
                 product = serializer.save()
+                _save_uploaded_image_to_db(request, product)
             except Exception:
                 import logging
                 logging.getLogger(__name__).exception(
@@ -183,6 +203,7 @@ class ProductEditView(APIView):
                 )
 
             updated_product = serializer.save()
+                _save_uploaded_image_to_db(request, product)
 
             return Response(
                 {
@@ -233,6 +254,7 @@ class ProductEditView(APIView):
                 )
 
             updated_product = serializer.save()
+                _save_uploaded_image_to_db(request, product)
 
             return Response(
                 {
@@ -423,6 +445,7 @@ class ProductCostDetailView(APIView):
         if serializer.is_valid():
 
             updated_product = serializer.save()
+                _save_uploaded_image_to_db(request, product)
 
             return Response({
                 "success": True,
