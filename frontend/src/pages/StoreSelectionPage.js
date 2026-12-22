@@ -5,7 +5,7 @@ import { ShoppingBag, ShoppingBasket, Utensils, ArrowUpRight, Clock, MapPin, Spa
 import { getStoreStatus } from '../utils/storeTiming'
 import './StoreSelectionPage.css'
 
-const buildPhoto = (id) => ['https:/', 'pexels.com', 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`].join('/')
+const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`].join('/')
 
 const STORES = [
   {
@@ -83,8 +83,8 @@ function StoreSelectionPage() {
             return (
               <article className="sv-store-box" key={store.id} onClick={() => history.push(`/home?business=${store.id}`)}>
                 <div>
-                  <div className="sv-store-media">
-                    <img src={store.photo} alt={store.name} loading="eager" />
+                  <div className="sv-store-media" style={{ background: store.btnBg }}>
+                    <img src={store.photo} alt={store.name} loading="eager" onError={(e) => { e.currentTarget.style.display = "none" }} />
                     <div className="sv-store-overlay">
                       <div className="sv-store-top-row">
                         <span className="sv-store-pill">{store.badge}</span>
