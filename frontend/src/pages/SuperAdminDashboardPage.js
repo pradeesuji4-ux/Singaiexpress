@@ -128,7 +128,7 @@ function SuperAdminDashboardPage() {
 
       {/* TOP MASTER CARD */}
       <div className="rounded-4 border shadow-sm p-3 p-md-4 mb-4" style={{ background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)' }}>
-        <div className="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom" style={{ paddingRight: 52 }}>
           <div className="d-flex align-items-center gap-3">
             <div style={{ width: 46, height: 46, borderRadius: 14, background: '#fef3c7', color: '#eab308', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(234,179,8,0.2)' }}>
               <Crown size={25} />

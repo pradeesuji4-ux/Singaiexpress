@@ -175,7 +175,7 @@ button {
 
 
 /* ==========================================================================
-   SINGAIEXPRESS — CLEAN BACKGROUND SKY CLOUDS & AUTO-ALIGNED RESPONSIVE UI
+   SINGAIEXPRESS PRO — UNIFIED CLOUD-MIST UI & AUTO-ALIGNMENT SYSTEM
    ========================================================================== */
 :root {
   --sv-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -189,83 +189,93 @@ html, body {
 }
 
 body {
-  background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 35%, #f8fafc 100%) !important;
+  background:
+    radial-gradient(ellipse 85% 45% at 50% -8%, rgba(186, 230, 253, 0.65) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 40% at 92% 18%, rgba(224, 231, 255, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 40% at 8% 85%, rgba(209, 250, 229, 0.45) 0%, transparent 70%),
+    linear-gradient(180deg, #eff6ff 0%, #f8fafc 48%, #f1f5f9 100%) !important;
   background-attachment: fixed !important;
   min-height: 100vh;
   color: #0f172a;
 }
 
-/* CLOUDS STRICTLY IN BACKGROUND (z-index: -1 — NEVER BLOCKS TEXT!) */
+/* Smooth Ambient Cloud Mist (Strictly Background z-index: -1) */
 .sv-sky-stage {
   position: fixed !important;
   inset: 0 !important;
-  overflow: hidden !important;
   pointer-events: none !important;
   z-index: -1 !important;
+  overflow: hidden !important;
 }
 
 .sv-cloud {
   position: absolute;
-  background: rgba(255, 255, 255, 0.72);
-  border-radius: 999px;
-  box-shadow: 0 12px 28px rgba(56, 189, 248, 0.08);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%);
+  filter: blur(26px);
 }
 
-.sv-cloud::before, .sv-cloud::after {
-  content: '';
-  position: absolute;
-  background: rgba(255, 255, 255, 0.78);
-  border-radius: 50%;
+.sv-cloud::before, .sv-cloud::after { display: none !important; }
+
+.sv-c1 { width: 440px; height: 190px; top: -20px; left: -50px; animation: svCloudGlide 18s ease-in-out infinite alternate; }
+.sv-c2 { width: 480px; height: 210px; top: 150px; right: -70px; animation: svCloudGlide 22s ease-in-out infinite alternate-reverse; }
+.sv-c3 { width: 400px; height: 170px; bottom: 90px; left: -40px; animation: svCloudGlide 24s ease-in-out infinite alternate; }
+.sv-c4 { width: 440px; height: 190px; bottom: -30px; right: -50px; animation: svCloudGlide 20s ease-in-out infinite alternate-reverse; }
+
+@keyframes svCloudGlide {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(42px, -14px, 0) scale(1.06); }
 }
 
-.sv-c1 { width: 180px; height: 52px; top: 42px; left: -30px; animation: svDriftR 26s ease-in-out infinite alternate; }
-.sv-c1::before { width: 82px; height: 82px; top: -38px; left: 24px; }
-.sv-c1::after { width: 62px; height: 62px; top: -24px; left: 88px; }
-
-.sv-c2 { width: 215px; height: 60px; top: 220px; right: -40px; opacity: 0.65; animation: svDriftL 30s ease-in-out infinite alternate; }
-.sv-c2::before { width: 96px; height: 96px; top: -44px; left: 32px; }
-.sv-c2::after { width: 72px; height: 72px; top: -28px; left: 108px; }
-
-.sv-c3 { width: 170px; height: 48px; bottom: 170px; left: -25px; opacity: 0.58; animation: svDriftR 32s ease-in-out infinite alternate; }
-.sv-c3::before { width: 76px; height: 76px; top: -35px; left: 22px; }
-.sv-c3::after { width: 58px; height: 58px; top: -22px; left: 82px; }
-
-.sv-c4 { width: 195px; height: 56px; bottom: 42px; right: -30px; opacity: 0.65; animation: svDriftL 28s ease-in-out infinite alternate; }
-.sv-c4::before { width: 88px; height: 88px; top: -40px; left: 28px; }
-.sv-c4::after { width: 66px; height: 66px; top: -25px; left: 98px; }
-
-@keyframes svDriftR { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(70px, -6px, 0); } }
-@keyframes svDriftL { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-70px, 6px, 0); } }
-
-/* ALL CONTENT LAYERED CLEANLY ABOVE CLOUDS */
 #root, .container {
   position: relative;
   z-index: 1;
 }
 
+/* Auto-Aligned Fluid Container (Safe from Top-Right Menu Button on ALL Pages) */
 .container {
   width: 100% !important;
-  padding-left: clamp(14px, 3vw, 26px) !important;
-  padding-right: clamp(14px, 3vw, 26px) !important;
+  padding-top: 12px !important;
+  padding-left: clamp(14px, 3vw, 28px) !important;
+  padding-right: clamp(14px, 3vw, 28px) !important;
 }
 
-/* SOLID CRISP ELEVATED CARDS (ZERO TEXT BLEED-THROUGH) */
-.sv-lux-card, .bg-white.rounded-4 {
+/* Prevent Page Headings on Wishlist, Orders, Addresses, Cards & Account from Colliding with Floating Menu */
+.container > h2:first-child,
+.container > h3:first-child,
+.container > div:first-child > h2,
+.container > div:first-child > h3,
+.container > div:first-child > div:first-child > h3 {
+  padding-right: 54px;
+}
+
+/* Unified Elevated Cloud-White Cards Across All Pages (Stores, Menu Pages, SuperAdmin) */
+.sv-lux-card,
+.bg-white.rounded-4,
+.card {
   background: rgba(255, 255, 255, 0.96) !important;
   border: 1px solid #e2e8f0 !important;
+  border-radius: 20px !important;
   box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.08), 0 3px 10px -3px rgba(15, 23, 42, 0.04) !important;
   transition: transform 0.28s var(--sv-spring), box-shadow 0.28s var(--sv-spring) !important;
-  animation: svFadeUp 0.42s var(--sv-spring) both;
+  animation: svPageCardRise 0.42s var(--sv-spring) both;
 }
 
-.sv-lux-card:hover, .bg-white.rounded-4:hover {
+.sv-lux-card:hover,
+.bg-white.rounded-4:hover {
   transform: translateY(-3px) !important;
-  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 20px 42px -12px rgba(15, 23, 42, 0.14) !important;
 }
 
-@keyframes svFadeUp {
+@keyframes svPageCardRise {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Crisp Form Inputs & Buttons */
+.form-control, .form-select {
+  border-radius: 12px !important;
+  border-color: #cbd5e1 !important;
 }
 
 .sv-lux-card .btn-sm {
@@ -276,5 +286,5 @@ body {
 
 .overflow-auto { scrollbar-width: none; -ms-overflow-style: none; }
 .overflow-auto::-webkit-scrollbar { display: none; }
-.btn { transition: transform 0.2s var(--sv-spring) !important; }
+.btn { transition: transform 0.18s var(--sv-spring), box-shadow 0.18s ease !important; }
 .btn:active { transform: scale(0.95) !important; }
