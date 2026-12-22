@@ -47,11 +47,22 @@ const STORE_VISUALS = {
   },
 }
 
-function getSmartProductImage(prod, fallback) {
-  if (prod.image && (prod.image.startsWith('http') || prod.image.startsWith('data:'))) return prod.image
-  if (prod.business_type === 'daily_needs') return 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p2%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23d1fae5%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23a7f3d0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p2%29%22/%3E%3Crect%20x%3D%22155%22%20y%3D%2275%22%20width%3D%2290%22%20height%3D%22150%22%20rx%3D%2216%22%20fill%3D%22%23059669%22/%3E%3Crect%20x%3D%22155%22%20y%3D%22118%22%20width%3D%2290%22%20height%3D%2245%22%20fill%3D%22%23ffffff%22%20opacity%3D%220.9%22/%3E%3C/svg%3E'
-  if (prod.business_type === 'nightbite') return 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p3%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffe4e6%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23fecdd3%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p3%29%22/%3E%3Cpath%20d%3D%22M125%20140%20C125%2090%2C%20275%2090%2C%20275%20140%20Z%22%20fill%3D%22%23f59e0b%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22146%22%20width%3D%22160%22%20height%3D%2214%22%20rx%3D%227%22%20fill%3D%22%2310b981%22/%3E%3Crect%20x%3D%22118%22%20y%3D%22164%22%20width%3D%22164%22%20height%3D%2222%22%20rx%3D%2210%22%20fill%3D%22%2378350f%22/%3E%3Cpath%20d%3D%22M125%20190%20L275%20190%20C275%20212%2C%20125%20212%2C%20125%20190%20Z%22%20fill%3D%22%23d97706%22/%3E%3C/svg%3E'
-  return fallback || 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//w3.org%22%20viewBox%3D%220%200%20400%20300%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22p1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e0e7ff%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c7d2fe%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22url%28%23p1%29%22/%3E%3Crect%20x%3D%22145%22%20y%3D%2285%22%20width%3D%22110%22%20height%3D%22130%22%20rx%3D%2222%22%20fill%3D%22%234f46e5%22/%3E%3Cpath%20d%3D%22M172%2085%20C172%2058%2C%20228%2058%2C%20228%2085%22%20fill%3D%22none%22%20stroke%3D%22%234f46e5%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E'
+const pxPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`].join('/');
+
+function getRealProductPhoto(prod) {
+  if (prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com')) return prod.image;
+  const n = (prod.name || '').toLowerCase();
+  if (n.includes('earbud') || n.includes('headphone')) return pxPhoto('3780681');
+  if (n.includes('shirt') || n.includes('cotton')) return pxPhoto('297933');
+  if (n.includes('milk')) return pxPhoto('248412');
+  if (n.includes('egg')) return pxPhoto('162712');
+  if (n.includes('bread')) return pxPhoto('209206');
+  if (n.includes('burger')) return pxPhoto('1639557');
+  if (n.includes('sandwich')) return pxPhoto('1647163');
+  if (n.includes('shake') || n.includes('chocolate')) return pxPhoto('103566');
+  if (prod.business_type === 'daily_needs') return pxPhoto('264636');
+  if (prod.business_type === 'nightbite') return pxPhoto('1639557');
+  return pxPhoto('5632402');
 }
 
 function ProductsListPage() {
@@ -119,7 +130,7 @@ function ProductsListPage() {
     dispatch(addToCart({
       id: prod.id,
       name: prod.name,
-      image: getSmartProductImage(prod, vis.fallbackImg),
+      image: getRealProductPhoto(prod),
       price: prod.price,
       stock: prod.stock,
       business_type: businessType
@@ -194,13 +205,7 @@ function ProductsListPage() {
               <Link key={prod.id} to={`/product/${prod.id}/`} className="sv-prod-card">
                 <div>
                   <div className="sv-prod-img-wrap">
-                    {prod.image && prod.image.startsWith('http') && !prod.image.includes('unsplash.com') ? (
-                      <img src={prod.image} alt={prod.name} />
-                    ) : (
-                      <div style={{ width: '100%', height: '100%', background: vis.badgeBg, color: vis.accent, display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: 28 }}>
-                        {(prod.name || 'S').charAt(0).toUpperCase()}
-                      </div>
-                    )}
+                    <img src={getRealProductPhoto(prod)} alt={prod.name} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                   </div>
                   <span className="sv-prod-eta" style={{ background: vis.badgeBg, color: vis.badgeColor }}>
                     {vis.eta}
