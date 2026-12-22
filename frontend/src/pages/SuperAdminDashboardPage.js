@@ -461,6 +461,17 @@ function SuperAdminDashboardPage() {
                         )}
                       </div>
 
+                      {bKey !== 'standard' && (
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Closed Screen News / Update</label>
+                          <textarea
+                            rows={2}
+                            className="form-control form-control-sm"
+                            value={cfg.closedNews || ''}
+                            onChange={e => handleTimingChange(bKey, 'closedNews', e.target.value)}
+                          />
+                        </div>
+                      )}
                       <Link to={`/home?business=${bKey}`} className="btn btn-sm btn-outline-primary fw-bold w-100 mt-2">
                         Preview Live Store →
                       </Link>

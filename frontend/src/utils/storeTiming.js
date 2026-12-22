@@ -10,6 +10,7 @@ export const DEFAULT_STORE_CONFIGS = {
     closeHour: 24,
     deliveryEta: 'Delivery in 2 Days',
     hoursText: 'Open 24 Hours · 7 Days a Week',
+    closedNews: 'We are open 24/7 across Singampunari & Kannamangalapatti!',
     badgeColor: '#4f46e5',
     badgeBg: '#eef2ff',
   },
@@ -22,6 +23,7 @@ export const DEFAULT_STORE_CONFIGS = {
     closeHour: 20,
     deliveryEta: 'Express Delivery in 1 Hour',
     hoursText: '8:00 AM – 8:00 PM IST',
+    closedNews: 'Fresh farm milk, country eggs, bakery bread & morning harvest vegetables arrive fresh every morning at 8:00 AM!',
     badgeColor: '#059669',
     badgeBg: '#ecfdf5',
   },
@@ -34,6 +36,7 @@ export const DEFAULT_STORE_CONFIGS = {
     closeHour: 22,
     deliveryEta: 'Hot Delivery in 1 Hour',
     hoursText: '4:00 PM – 10:00 PM IST',
+    closedNews: 'Our Singampunari cloud kitchen fires up fresh at 4:00 PM with hot grilled burgers, chilled mint mojitos & crispy sandwiches!',
     badgeColor: '#e11d48',
     badgeBg: '#fff1f2',
   },
@@ -57,10 +60,13 @@ export function getStoreConfigs() {
     for (const k of Object.keys(DEFAULT_STORE_CONFIGS)) {
       const base = DEFAULT_STORE_CONFIGS[k];
       const item = { ...base, ...(parsed[k] || {}) };
-      if (item.mode === 'always_open') {
+      if (k === 'standard') {
+        item.mode = 'always_open';
+        item.hoursText = 'Open 24 Hours · 7 Days a Week';
+      } else if (item.mode === 'always_open') {
         item.hoursText = 'Open 24 Hours · 7 Days a Week';
       } else if (item.mode === 'force_closed') {
-        item.hoursText = 'Temporarily Closed by Admin';
+        item.hoursText = `Reopens Tomorrow at ${formatHour12(item.openHour)} IST`;
       } else {
         item.hoursText = `${formatHour12(item.openHour)} – ${formatHour12(item.closeHour)} IST`;
       }
@@ -93,39 +99,46 @@ export function getIstHour() {
   }
 }
 
-export function getStoreStatus(businessType = 'standard', userInfo = null) {
+export function getStoreStatus(businessType = 'standard') {
   const configs = getStoreConfigs();
   const cfg = configs[businessType] || configs.standard;
   const hour = getIstHour();
 
-  // Strict enforcement: When Force Closed or Outside Scheduled Hours, NO ONE can place orders!
-  if (cfg.mode === 'force_closed') {
-    return {
-      isOpen: false,
-      config: cfg,
-      statusLabel: 'Closed Now · Orders Paused',
-    };
-  }
-
-  if (cfg.mode === 'always_open') {
+  // First shop (ShopVerse) is ALWAYS open 24/7
+  if (businessType === 'standard' || cfg.mode === 'always_open') {
     return {
       isOpen: true,
       config: cfg,
-      statusLabel: `Open Now · ${cfg.deliveryEta}`,
+      statusLabel: `Open 24/7 · ${cfg.deliveryEta}`,
+      nextOpenLabel: 'Open 24 Hours',
     };
   }
 
   const openH = Number(cfg.openHour);
   const closeH = Number(cfg.closeHour);
+
+  if (cfg.mode === 'force_closed') {
+    return {
+      isOpen: false,
+      config: cfg,
+      statusLabel: 'Closed Now',
+      nextOpenLabel: `Opens Tomorrow at ${formatHour12(openH)} IST`,
+    };
+  }
+
   const inWindow = openH < closeH
     ? (hour >= openH && hour < closeH)
     : (hour >= openH || hour < closeH);
 
+  const isBeforeOpeningToday = hour < openH;
+  const nextOpenText = isBeforeOpeningToday
+    ? `Opens Today at ${formatHour12(openH)} IST`
+    : `Opens Tomorrow at ${formatHour12(openH)} IST`;
+
   return {
     isOpen: inWindow,
     config: cfg,
-    statusLabel: inWindow
-      ? `Open Now · ${cfg.deliveryEta}`
-      : `Closed · Opens at ${formatHour12(openH)}`,
+    statusLabel: inWindow ? `Open Now · ${cfg.deliveryEta}` : `Closed · ${nextOpenText}`,
+    nextOpenLabel: nextOpenText,
   };
 }

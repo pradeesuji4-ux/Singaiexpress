@@ -6,7 +6,7 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import {
   Search, Clock, Zap, Flame, Sparkles, MapPin,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
-  ArrowRight, Plus, Minus, Gift, RotateCcw
+  ArrowRight, Plus, Minus, Gift, RotateCcw, Moon, CalendarClock, Newspaper
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { getStoreOffers } from '../utils/storeOffers'
@@ -313,6 +313,121 @@ function ProductsListPage() {
         </div>
       </header>
 
+      {/* DEDICATED FULL-SCREEN STORE CLOSED & TOMORROW OPENING NEWS PAGE */}
+      {!liveStatus.isOpen ? (
+        <div style={{ maxWidth: 680, margin: '20px auto', padding: '0 14px' }}>
+          <div style={{
+            background: theme.heroGrad,
+            borderRadius: 24,
+            padding: '28px 20px',
+            color: '#ffffff',
+            textAlign: 'center',
+            boxShadow: '0 20px 44px rgba(15, 23, 42, 0.25)',
+            position: 'relative',
+            overflow: 'hidden',
+          }}>
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: 20,
+              background: 'rgba(255, 255, 255, 0.14)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 14,
+            }}>
+              <Moon size={30} color="#fde047" />
+            </div>
+
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              background: 'rgba(239, 68, 68, 0.25)',
+              border: '1px solid rgba(252, 165, 165, 0.45)',
+              color: '#fecaca',
+              fontSize: 11,
+              fontWeight: 800,
+              padding: '4px 12px',
+              borderRadius: 999,
+              marginBottom: 10,
+            }}>
+              🔒 STORE CURRENTLY CLOSED
+            </div>
+
+            <h2 style={{ fontSize: 'clamp(22px, 5vw, 30px)', fontWeight: 900, margin: '0 0 6px' }}>
+              {theme.title} is Closed Right Now
+            </h2>
+
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              background: '#ffffff',
+              color: theme.accentDark,
+              fontSize: 13.5,
+              fontWeight: 900,
+              padding: '8px 16px',
+              borderRadius: 12,
+              marginTop: 8,
+              marginBottom: 18,
+              boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
+            }}>
+              <CalendarClock size={17} />
+              <span>{liveStatus.nextOpenLabel}</span>
+            </div>
+
+            {/* STORE NEWS & TOMORROW UPDATES CARD */}
+            <div style={{
+              background: 'rgba(15, 23, 42, 0.45)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              borderRadius: 16,
+              padding: '15px 16px',
+              textAlign: 'left',
+              marginBottom: 18,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 800, color: '#fde047', marginBottom: 6 }}>
+                <Newspaper size={14} /> STORE NEWS & UPDATES · SINGAMPUNARI
+              </div>
+              <p style={{ fontSize: 13, lineHeight: 1.55, color: '#f1f5f9', margin: 0 }}>
+                {liveStatus.config.closedNews}
+              </p>
+              <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: 11, color: '#cbd5e1' }}>
+                Regular Store Hours: <strong>{liveStatus.config.hoursText}</strong> · Delivery Zone: <strong>{selectedArea}</strong>
+              </div>
+            </div>
+
+            {/* DIRECT BUTTON TO 24/7 OPEN SHOPVERSE MARKETPLACE */}
+            <button
+              type="button"
+              onClick={() => history.push('/home?business=standard')}
+              style={{
+                width: '100%',
+                padding: '13px 18px',
+                borderRadius: 14,
+                border: 'none',
+                background: 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                color: '#ffffff',
+                fontSize: 14,
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                boxShadow: '0 10px 24px rgba(79, 70, 229, 0.45)',
+              }}
+            >
+              <ShoppingBag size={17} />
+              <span>Shop 24/7 at ShopVerse Marketplace →</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* STORE CLOUD HERO SECTION */}
       <section style={{
         background: theme.heroGrad,
@@ -813,6 +928,9 @@ function ProductsListPage() {
           </div>
         )}
       </main>
+
+        </>
+      )}
 
       {/* FLOATING BOTTOM CHECKOUT SUMMARY BAR */}
       {storeCartCount > 0 && liveStatus.isOpen && (
