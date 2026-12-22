@@ -5,7 +5,7 @@ import { ShoppingBag, ShoppingBasket, Utensils, ArrowUpRight, Clock, MapPin, Spa
 import { getStoreStatus } from '../utils/storeTiming'
 import './StoreSelectionPage.css'
 
-const buildPhoto = (id) => `https://pexels.com{id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`
+const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`].join('/')
 
 const STORES = [
   {
