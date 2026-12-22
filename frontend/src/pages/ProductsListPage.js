@@ -14,64 +14,64 @@ import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
 
-const SINGAMPUNARI_ZONES = 'Singampunari Town · A. Kalappur · Kannamangalapatti · S.S. Kottai · Piranmalai'
+const SINGAMPUNARI_ZONES = 'Singampunari · A. Kalappur · Kannamangalapatti · S.S. Kottai'
 
 const STORE_THEMES = {
   standard: {
     title: 'ShopVerse Marketplace',
-    tagline: 'Electronics, Fashion, Home Appliances & Rentals for Singampunari',
-    bannerTitle: 'Singampunari Mega Shopping Festival',
-    bannerSub: 'Top-quality fashion, mobiles, home appliances & event rentals delivered to your doorstep in 2 days.',
-    bannerTag: '24/7 ONLINE MEGA STORE',
+    tagline: 'Electronics, Fashion, Home & Rentals · Singampunari',
+    bannerTitle: 'Singampunari Mega Shopping',
+    bannerSub: 'Verified quality electronics, fashion & rentals in 2 days.',
+    bannerTag: '24/7 MEGA STORE',
     bg: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #4f46e5 100%)',
     accent: '#4f46e5',
     pillBg: '#4f46e5',
-    ph: 'Search mobiles, fashion, home appliances...',
+    ph: 'Search mobiles, fashion, appliances...',
     Icon: Clock,
     quickTags: ['Electronics', 'Fashion', 'Home', 'Watches', 'Shoes'],
     perks: [
-      { icon: Truck, label: '2-Day Local Delivery' },
-      { icon: ShieldCheck, label: '100% Genuine Quality' },
-      { icon: RotateCcw, label: 'Easy Local Replacement' },
-      { icon: CreditCard, label: 'UPI / Card / COD' },
+      { icon: Truck, label: '2-Day Delivery' },
+      { icon: ShieldCheck, label: 'Genuine Quality' },
+      { icon: RotateCcw, label: 'Easy Replace' },
+      { icon: CreditCard, label: 'UPI / COD' },
     ],
   },
   daily_needs: {
     title: 'SingaiExpress Daily Needs',
-    tagline: 'Farm Fresh Milk, Eggs, Vegetables, Fruits & Groceries in 1 Hour',
+    tagline: 'Farm Fresh Milk, Eggs, Vegetables & Groceries in 1 Hr',
     bannerTitle: '60-Min Fresh Home Delivery',
-    bannerSub: 'Morning farm milk, country eggs, fresh vegetables & daily groceries across Singampunari.',
-    bannerTag: '1-HOUR EXPRESS GROCERY',
+    bannerSub: 'Morning farm milk, eggs & fresh groceries across Singampunari.',
+    bannerTag: '1-HR EXPRESS',
     bg: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #10b981 100%)',
     accent: '#059669',
     pillBg: '#059669',
-    ph: 'Search milk, eggs, bread, vegetables, rice...',
+    ph: 'Search milk, eggs, bread, vegetables...',
     Icon: Zap,
     quickTags: ['Milk', 'Eggs', 'Bread', 'Vegetables', 'Fruits', 'Groceries'],
     perks: [
-      { icon: Zap, label: '60-Min Doorstep Delivery' },
-      { icon: CheckCircle2, label: 'Farm Fresh Morning Stock' },
-      { icon: ShieldCheck, label: 'Clean & Hygienic Pack' },
-      { icon: CreditCard, label: 'Pay on Delivery / UPI' },
+      { icon: Zap, label: '60-Min Delivery' },
+      { icon: CheckCircle2, label: 'Farm Fresh' },
+      { icon: ShieldCheck, label: 'Hygienic Pack' },
+      { icon: CreditCard, label: 'Pay on Delivery' },
     ],
   },
   nightbite: {
     title: 'NightBite Cravings',
-    tagline: 'Hot Grilled Burgers, Chilled Mojitos, Sandwiches & Shakes',
-    bannerTitle: 'Freshly Cooked in Singampunari Kitchen',
-    bannerSub: 'Prepared hot only after you order — delivered piping hot to your home in 45–60 mins.',
-    bannerTag: 'LIVE EVENING CLOUD KITCHEN',
+    tagline: 'Hot Burgers, Chilled Mojitos, Sandwiches & Shakes',
+    bannerTitle: 'Freshly Cooked in Singampunari',
+    bannerSub: 'Prepared hot only after you order — delivered in 45–60 mins.',
+    bannerTag: 'CLOUD KITCHEN',
     bg: 'linear-gradient(135deg, #881337 0%, #be123c 50%, #f97316 100%)',
     accent: '#e11d48',
     pillBg: '#e11d48',
-    ph: 'Search burgers, mojitos, sandwiches, pizza...',
+    ph: 'Search burgers, mojitos, sandwiches...',
     Icon: Flame,
     quickTags: ['Burger', 'Mojito', 'Sandwich', 'Pizza', 'Fries', 'Shake'],
     perks: [
-      { icon: Flame, label: 'Cooked Fresh to Order' },
-      { icon: Zap, label: 'Hot 1-Hour Delivery' },
-      { icon: ShieldCheck, label: '100% Hygienic Kitchen' },
-      { icon: CreditCard, label: 'UPI / Cash on Delivery' },
+      { icon: Flame, label: 'Cooked Fresh' },
+      { icon: Zap, label: 'Hot 1-Hr Delivery' },
+      { icon: ShieldCheck, label: 'Hygienic Kitchen' },
+      { icon: CreditCard, label: 'UPI / COD' },
     ],
   },
 }
@@ -170,23 +170,18 @@ function ProductsListPage() {
     <div className="sv-app" style={{ background: '#f1f5f9', minHeight: '100vh', paddingBottom: 88 }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* SINGAMPUNARI HYPERLOCAL DELIVERY BAR */}
-      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '6px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
-            <strong style={{ color: '#fff' }}>Delivering to:</strong>
-            <span style={{ color: '#94a3b8' }}>{SINGAMPUNARI_ZONES}</span>
-          </div>
-          <Link to="/stores/" style={{ color: '#818cf8', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            All Stores
-          </Link>
+      {/* TOP DELIVERY STRIP (Safe right padding so FloatingMenu never overlaps) */}
+      <div style={{ background: '#0f172a', color: '#e2e8f0', fontSize: 11, padding: '8px 72px 8px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
+          <strong style={{ color: '#fff' }}>Delivery:</strong>
+          <span style={{ color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis' }}>{SINGAMPUNARI_ZONES}</span>
         </div>
       </div>
 
-      {/* 3-IN-1 INSTANT STORE SWITCHER TABS */}
-      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 12px', position: 'sticky', top: 0, zIndex: 20 }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+      {/* CLEAN 3-STORE SWITCHER BAR (Clear of floating menu icon) */}
+      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '8px 70px 8px 12px', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(15,23,42,0.04)' }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
           {[
             { id: 'standard', label: 'ShopVerse', sub: '2 Days', icon: ShoppingBag, color: '#4f46e5' },
             { id: 'daily_needs', label: 'Daily Needs', sub: '1 Hr', icon: ShoppingBasket, color: '#059669' },
@@ -200,18 +195,18 @@ function ProductsListPage() {
                 type="button"
                 onClick={() => history.push(`/home?business=${tab.id}`)}
                 style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  padding: '7px 6px', borderRadius: 10, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                  padding: '6px 4px', borderRadius: 10, cursor: 'pointer', minWidth: 0,
                   border: active ? `1.5px solid ${tab.color}` : '1px solid #e2e8f0',
                   background: active ? `${tab.color}12` : '#f8fafc',
                   color: active ? tab.color : '#475569',
                   transition: 'all 0.2s ease',
                 }}
               >
-                <TabIcon size={14} style={{ flexShrink: 0 }} />
-                <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 800 }}>{tab.label}</div>
-                  <div style={{ fontSize: 9.5, opacity: 0.85, fontWeight: 600 }}>{tab.sub}</div>
+                <TabIcon size={13} style={{ flexShrink: 0 }} />
+                <div style={{ textAlign: 'left', lineHeight: 1.15, overflow: 'hidden' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{tab.label}</div>
+                  <div style={{ fontSize: 9, opacity: 0.85, fontWeight: 600 }}>{tab.sub}</div>
                 </div>
               </button>
             )
@@ -220,24 +215,24 @@ function ProductsListPage() {
       </div>
 
       {/* STORE HERO HEADER */}
-      <div className="sv-hero" style={{ background: theme.bg, padding: '18px 16px 22px', color: '#fff' }}>
+      <div className="sv-hero" style={{ background: theme.bg, padding: '16px 14px 20px', color: '#fff' }}>
         <div className="sv-hero-in" style={{ maxWidth: 1120, margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-            <div className="sv-pill-live" style={{ margin: 0 }}>
-              <StatusIcon size={13} />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            <div className="sv-pill-live" style={{ margin: 0, fontSize: 11 }}>
+              <StatusIcon size={12} />
               <span>{liveStatus.statusLabel}</span>
             </div>
-            <span style={{ fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,0.16)', padding: '4px 10px', borderRadius: 999 }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, background: 'rgba(255,255,255,0.16)', padding: '3px 9px', borderRadius: 999 }}>
               {liveStatus.config.hoursText}
             </span>
           </div>
 
-          <h1 style={{ fontSize: 'clamp(22px, 5vw, 32px)', fontWeight: 900, margin: '0 0 4px' }}>{theme.title}</h1>
-          <p style={{ fontSize: 13, opacity: 0.92, margin: '0 0 14px' }}>{theme.tagline}</p>
+          <h1 style={{ fontSize: 'clamp(21px, 5vw, 30px)', fontWeight: 900, margin: '0 0 3px' }}>{theme.title}</h1>
+          <p style={{ fontSize: 12.5, opacity: 0.92, margin: '0 0 12px' }}>{theme.tagline}</p>
 
           {/* SEARCH BAR */}
           <div className="sv-search" style={{ maxWidth: 680 }}>
-            <Search size={18} color="#6b7280" />
+            <Search size={17} color="#6b7280" />
             <input type="text" placeholder={theme.ph} value={q} onChange={e => setQ(e.target.value)} />
             {q && (
               <button type="button" onClick={() => setQ('')} style={{ border: 'none', background: 'transparent', color: '#64748b', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
@@ -246,7 +241,7 @@ function ProductsListPage() {
             )}
           </div>
 
-          {/* QUICK SEARCH CHIPS FOR SINGAMPUNARI USERS */}
+          {/* QUICK SEARCH CHIPS */}
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginTop: 10, paddingBottom: 2 }}>
             {theme.quickTags.map(tag => (
               <button
@@ -268,77 +263,74 @@ function ProductsListPage() {
         </div>
       </div>
 
-      <div className="sv-body" style={{ maxWidth: 1120, margin: '0 auto', padding: '14px' }}>
-        {/* STORE FEATURE & TRUST STRIP */}
+      <div className="sv-body" style={{ maxWidth: 1120, margin: '0 auto', padding: '12px 14px' }}>
+        {/* COMPACT SINGLE-ROW SCROLLABLE TRUST STRIP */}
         <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+          display: 'flex',
           gap: 8,
-          marginBottom: 14,
+          overflowX: 'auto',
+          paddingBottom: 4,
+          marginBottom: 12,
         }}>
           {theme.perks.map((perk) => {
             const PerkIcon = perk.icon
             return (
               <div key={perk.label} style={{
+                flexShrink: 0,
                 background: '#ffffff',
-                borderRadius: 12,
-                padding: '9px 12px',
-                display: 'flex',
+                borderRadius: 999,
+                padding: '6px 12px',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: 8,
+                gap: 6,
                 border: '1px solid #e2e8f0',
-                boxShadow: '0 2px 6px rgba(15,23,42,0.03)',
+                boxShadow: '0 2px 5px rgba(15,23,42,0.03)',
               }}>
-                <div style={{
-                  width: 28, height: 28, borderRadius: 8,
-                  background: `${theme.accent}15`, color: theme.accent,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                }}>
-                  <PerkIcon size={15} />
-                </div>
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#1e293b', lineHeight: 1.2 }}>{perk.label}</span>
+                <PerkIcon size={13} color={theme.accent} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#1e293b', whiteSpace: 'nowrap' }}>{perk.label}</span>
               </div>
             )
           })}
         </div>
 
-        {/* PROMO HIGHLIGHT BANNER */}
+        {/* SLEEK PROMO HIGHLIGHT CARD */}
         <div style={{
           background: theme.bg,
-          borderRadius: 16,
-          padding: '16px 18px',
+          borderRadius: 14,
+          padding: '13px 16px',
           color: '#fff',
-          marginBottom: 16,
+          marginBottom: 14,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 12,
-          boxShadow: '0 10px 24px rgba(15,23,42,0.14)',
+          gap: 10,
+          boxShadow: '0 8px 20px rgba(15,23,42,0.12)',
         }}>
-          <div>
+          <div style={{ flex: '1 1 220px' }}>
             <span style={{
-              display: 'inline-block', fontSize: 10, fontWeight: 800,
-              background: 'rgba(255,255,255,0.18)', padding: '3px 9px', borderRadius: 999,
-              marginBottom: 6, letterSpacing: '0.05em',
+              display: 'inline-block', fontSize: 9.5, fontWeight: 800,
+              background: 'rgba(255,255,255,0.2)', padding: '2px 8px', borderRadius: 999,
+              marginBottom: 4, letterSpacing: '0.05em',
             }}>
               {theme.bannerTag}
             </span>
-            <h2 style={{ fontSize: 18, fontWeight: 800, margin: '0 0 3px' }}>{theme.bannerTitle}</h2>
-            <p style={{ fontSize: 12, opacity: 0.9, margin: 0 }}>{theme.bannerSub}</p>
+            <h2 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 2px' }}>{theme.bannerTitle}</h2>
+            <p style={{ fontSize: 11.5, opacity: 0.9, margin: 0 }}>{theme.bannerSub}</p>
           </div>
           <div style={{
-            background: 'rgba(255,255,255,0.16)', backdropFilter: 'blur(6px)',
-            padding: '8px 14px', borderRadius: 12, fontSize: 12, fontWeight: 800,
+            background: 'rgba(255,255,255,0.18)', backdropFilter: 'blur(6px)',
+            padding: '6px 12px', borderRadius: 10, fontSize: 11.5, fontWeight: 800,
+            whiteSpace: 'nowrap',
           }}>
             {liveStatus.config.deliveryEta}
           </div>
         </div>
 
         {/* HORIZONTAL SCROLLABLE CATEGORIES */}
-        <div className="sv-cats" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, marginBottom: 10 }}>
+        <div className="sv-cats" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 6, marginBottom: 10 }}>
           <button type="button" onClick={() => setCatSlug('')} className="sv-cat" style={{ flexShrink: 0, ...(catSlug === '' ? { background: theme.pillBg, color: '#fff', borderColor: theme.pillBg } : {}) }}>
-            <Sparkles size={13} style={{ marginRight: 4 }} /> All Items
+            <Sparkles size={12} style={{ marginRight: 4 }} /> All Items
           </button>
           {categories.map(c => (
             <button key={c.id} type="button" onClick={() => setCatSlug(c.slug)} className="sv-cat" style={{ flexShrink: 0, ...(catSlug === c.slug ? { background: theme.pillBg, color: '#fff', borderColor: theme.pillBg } : {}) }}>
@@ -350,16 +342,16 @@ function ProductsListPage() {
         {/* BUDGET & STOCK FILTER BAR */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
-          gap: 8, background: '#ffffff', padding: '10px 12px', borderRadius: 12,
+          gap: 8, background: '#ffffff', padding: '9px 11px', borderRadius: 12,
           border: '1px solid #e2e8f0', marginBottom: 14,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 800, color: '#1e293b', marginRight: 4 }}>
-              <SlidersHorizontal size={13} color={theme.accent} /> {list.length} Items
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, color: '#1e293b', marginRight: 3 }}>
+              <SlidersHorizontal size={12} color={theme.accent} /> {list.length} Items
             </span>
 
             {[
-              { id: 'all', label: 'All Prices' },
+              { id: 'all', label: 'All' },
               { id: 'under_199', label: 'Under ₹199' },
               { id: 'under_499', label: 'Under ₹499' },
               { id: 'under_999', label: 'Under ₹999' },
@@ -369,7 +361,7 @@ function ProductsListPage() {
                 type="button"
                 onClick={() => setPriceCap(pf.id)}
                 style={{
-                  fontSize: 11, fontWeight: 700, padding: '4px 9px', borderRadius: 999, cursor: 'pointer',
+                  fontSize: 10.5, fontWeight: 700, padding: '3px 8px', borderRadius: 999, cursor: 'pointer',
                   border: priceCap === pf.id ? `1px solid ${theme.accent}` : '1px solid #cbd5e1',
                   background: priceCap === pf.id ? `${theme.accent}15` : '#f8fafc',
                   color: priceCap === pf.id ? theme.accent : '#475569',
@@ -380,12 +372,12 @@ function ProductsListPage() {
             ))}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               type="button"
               onClick={() => setOnlyInStock(!onlyInStock)}
               style={{
-                fontSize: 11, fontWeight: 700, padding: '5px 10px', borderRadius: 8, cursor: 'pointer',
+                fontSize: 10.5, fontWeight: 700, padding: '4px 8px', borderRadius: 8, cursor: 'pointer',
                 border: onlyInStock ? `1px solid ${theme.accent}` : '1px solid #cbd5e1',
                 background: onlyInStock ? `${theme.accent}15` : '#fff',
                 color: onlyInStock ? theme.accent : '#475569',
@@ -398,13 +390,13 @@ function ProductsListPage() {
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
               style={{
-                fontSize: 11, fontWeight: 700, padding: '5px 8px', borderRadius: 8,
+                fontSize: 10.5, fontWeight: 700, padding: '4px 6px', borderRadius: 8,
                 border: '1px solid #cbd5e1', background: '#fff', color: '#334155',
               }}
             >
               <option value="featured">Featured</option>
-              <option value="price_asc">Price: Low → High</option>
-              <option value="price_desc">Price: High → Low</option>
+              <option value="price_asc">Low → High</option>
+              <option value="price_desc">High → Low</option>
             </select>
           </div>
         </div>
