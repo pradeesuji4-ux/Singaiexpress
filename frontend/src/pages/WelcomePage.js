@@ -7,8 +7,11 @@ const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'p
 
 const FEATURED_CARDS = [
   {
-    storeTag: 'ShopVerse Marketplace',
-    bg: '#f8fafc',
+    storeName: 'ShopVerse',
+    badgeBg: 'rgba(99, 102, 241, 0.28)',
+    badgeColor: '#c7d2fe',
+    bg: '#1e1b4b',
+    delayMs: 0,
     items: [
       { img: buildPhoto('437037'), title: 'Smart Watches', subtitle: '2-Day Delivery', price: '₹2,499' },
       { img: buildPhoto('788946'), title: 'Smartphones', subtitle: 'Top Brands', price: '₹14,999' },
@@ -20,8 +23,11 @@ const FEATURED_CARDS = [
     ],
   },
   {
-    storeTag: 'SingaiExpress Daily Needs',
-    bg: '#ecfdf5',
+    storeName: 'Daily Needs',
+    badgeBg: 'rgba(16, 185, 129, 0.25)',
+    badgeColor: '#a7f3d0',
+    bg: '#064e3b',
+    delayMs: 350,
     items: [
       { img: buildPhoto('248412'), title: 'Fresh Farm Milk', subtitle: '1-Hr Delivery', price: '₹65' },
       { img: buildPhoto('1435904'), title: 'Fresh Vegetables', subtitle: 'Morning Harvest', price: '₹45' },
@@ -33,8 +39,11 @@ const FEATURED_CARDS = [
     ],
   },
   {
-    storeTag: 'NightBite Cravings',
-    bg: '#fff7ed',
+    storeName: 'NightBite',
+    badgeBg: 'rgba(249, 115, 22, 0.28)',
+    badgeColor: '#fed7aa',
+    bg: '#7c2d12',
+    delayMs: 700,
     items: [
       { img: buildPhoto('1639557'), title: 'Grilled Burger', subtitle: 'Hot & Loaded', price: '₹149' },
       { img: buildPhoto('1187766'), title: 'Chilled Mint Mojito', subtitle: 'Refreshing Cooler', price: '₹89' },
@@ -46,19 +55,95 @@ const FEATURED_CARDS = [
     ],
   },
   {
-    storeTag: 'All-in-One Essentials',
-    bg: '#fefce8',
+    storeName: '3-in-1 Deals',
+    badgeBg: 'rgba(168, 85, 247, 0.28)',
+    badgeColor: '#e9d5ff',
+    bg: '#3b0764',
+    delayMs: 1050,
     items: [
-      { img: buildPhoto('3394650'), title: 'Wireless Headphones', subtitle: 'Noise Cancelling', price: '₹1,899' },
-      { img: buildPhoto('264636'), title: 'Home Essentials', subtitle: 'Fast Local Delivery', price: '₹299' },
-      { img: buildPhoto('825661'), title: 'Evening Combos', subtitle: 'NightBite Special', price: '₹299' },
-      { img: buildPhoto('5632402'), title: 'Festival Offers', subtitle: 'Singampunari Deals', price: '₹499' },
-      { img: buildPhoto('1132047'), title: 'Healthy Basket', subtitle: 'Daily Fresh', price: '₹180' },
-      { img: buildPhoto('1600711'), title: 'Quick Snacks', subtitle: 'Hot in 45 Mins', price: '₹110' },
-      { img: buildPhoto('437037'), title: 'Smart Gadgets', subtitle: '2-Day Delivery', price: '₹1,499' },
+      { img: buildPhoto('3394650'), title: 'Wireless Headphones', subtitle: 'ShopVerse · 2 Days', price: '₹1,899' },
+      { img: buildPhoto('264636'), title: 'Home Essentials', subtitle: 'Daily Needs · 1 Hr', price: '₹299' },
+      { img: buildPhoto('825661'), title: 'Evening Combos', subtitle: 'NightBite · Hot 1 Hr', price: '₹299' },
+      { img: buildPhoto('5632402'), title: 'Festival Offers', subtitle: 'ShopVerse · 2 Days', price: '₹499' },
+      { img: buildPhoto('1132047'), title: 'Healthy Basket', subtitle: 'Daily Needs · 1 Hr', price: '₹180' },
+      { img: buildPhoto('1600711'), title: 'Quick Snacks', subtitle: 'NightBite · Hot 1 Hr', price: '₹110' },
+      { img: buildPhoto('437037'), title: 'Smart Gadgets', subtitle: 'ShopVerse · 2 Days', price: '₹1,499' },
     ],
   },
 ]
+
+function SmoothShowcaseCard({ card, slideIdx }) {
+  const [localIdx, setLocalIdx] = useState(0)
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setLocalIdx(slideIdx % card.items.length)
+    }, card.delayMs)
+    return () => clearTimeout(t)
+  }, [slideIdx, card.delayMs, card.items.length])
+
+  const current = card.items[localIdx]
+
+  return (
+    <div
+      style={{
+        background: 'rgba(15, 23, 42, 0.85)',
+        backdropFilter: 'blur(12px)',
+        borderRadius: 15,
+        overflow: 'hidden',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        boxShadow: '0 12px 28px rgba(0, 0, 0, 0.45)',
+        cursor: 'default',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      <div style={{ height: 88, background: card.bg, overflow: 'hidden', position: 'relative' }}>
+        {card.items.map((item, idx) => (
+          <img
+            key={item.title}
+            src={item.img}
+            alt={item.title}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              opacity: idx === localIdx ? 1 : 0,
+              transform: idx === localIdx ? 'scale(1.06)' : 'scale(1)',
+              transition: 'opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1), transform 4.2s ease-out',
+              pointerEvents: 'none',
+            }}
+          />
+        ))}
+      </div>
+
+      <div style={{ padding: '9px 10px 10px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div style={{ transition: 'opacity 0.6s ease' }}>
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f8fafc', marginBottom: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {current.title}
+          </div>
+          <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 7 }}>
+            {current.subtitle}
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: 12.5, fontWeight: 800, color: '#ffffff' }}>{current.price}</span>
+          <span style={{
+            fontSize: 8.5, fontWeight: 800, color: card.badgeColor,
+            background: card.badgeBg,
+            padding: '2.5px 7px', borderRadius: 6,
+            letterSpacing: '0.02em',
+          }}>
+            {card.storeName}
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 function WelcomePage() {
   const history = useHistory()
@@ -71,7 +156,7 @@ function WelcomePage() {
   useEffect(() => {
     const timer = setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % 7)
-    }, 2400)
+    }, 4200)
     return () => clearInterval(timer)
   }, [])
 
@@ -84,6 +169,8 @@ function WelcomePage() {
     buildPhoto('1187766'),
     buildPhoto('437037'),
   ]
+
+  const activeStoreHighlight = slideIdx % 3
 
   return (
     <div style={{
@@ -195,9 +282,36 @@ function WelcomePage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 5 }}>
-                  <img src={desktopPhotos[slideIdx % 7]} alt="Store 1" style={{ width: '100%', height: 42, objectFit: 'cover', borderRadius: 7 }} />
-                  <img src={desktopPhotos[(slideIdx + 1) % 7]} alt="Store 2" style={{ width: '100%', height: 42, objectFit: 'cover', borderRadius: 7 }} />
-                  <img src={desktopPhotos[(slideIdx + 2) % 7]} alt="Store 3" style={{ width: '100%', height: 42, objectFit: 'cover', borderRadius: 7, gridColumn: 'span 2' }} />
+                  {[0, 1, 2].map((offset) => (
+                    <div
+                      key={offset}
+                      style={{
+                        position: 'relative',
+                        height: 42,
+                        borderRadius: 7,
+                        overflow: 'hidden',
+                        gridColumn: offset === 2 ? 'span 2' : 'auto',
+                        background: '#1e293b',
+                      }}
+                    >
+                      {desktopPhotos.map((url, pIdx) => (
+                        <img
+                          key={url + offset}
+                          src={url}
+                          alt="Showcase"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            opacity: pIdx === (slideIdx + offset) % 7 ? 1 : 0,
+                            transition: 'opacity 1.2s ease-in-out',
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -223,73 +337,44 @@ function WelcomePage() {
                 Discover<br />Exceptional<br />Products
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,255,255,0.08)', padding: '3.5px 6px', borderRadius: 6 }}>
-                  <ShoppingBag size={10} color="#818cf8" />
-                  <span style={{ fontSize: 8, fontWeight: 700 }}>ShopVerse</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,255,255,0.08)', padding: '3.5px 6px', borderRadius: 6 }}>
-                  <ShoppingBasket size={10} color="#34d399" />
-                  <span style={{ fontSize: 8, fontWeight: 700 }}>Daily Needs</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'rgba(255,255,255,0.08)', padding: '3.5px 6px', borderRadius: 6 }}>
-                  <Utensils size={10} color="#fb923c" />
-                  <span style={{ fontSize: 8, fontWeight: 700 }}>NightBite</span>
-                </div>
+                {[
+                  { label: 'ShopVerse', icon: ShoppingBag, color: '#818cf8' },
+                  { label: 'Daily Needs', icon: ShoppingBasket, color: '#34d399' },
+                  { label: 'NightBite', icon: Utensils, color: '#fb923c' },
+                ].map((s, idx) => {
+                  const SIcon = s.icon
+                  const isLit = activeStoreHighlight === idx
+                  return (
+                    <div
+                      key={s.label}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 5,
+                        background: isLit ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
+                        border: isLit ? `1px solid ${s.color}` : '1px solid transparent',
+                        padding: '3.5px 6px', borderRadius: 6,
+                        transition: 'all 0.8s ease',
+                      }}
+                    >
+                      <SIcon size={10} color={s.color} />
+                      <span style={{ fontSize: 8, fontWeight: 700 }}>{s.label}</span>
+                    </div>
+                  )
+                })}
               </div>
             </div>
           </div>
         </div>
 
-        {/* BOTTOM ROW: 4 AUTO-ROTATING 7-ITEM SHOWCASE CARDS + SHOP NOW BUTTON */}
+        {/* BOTTOM ROW: 4 ULTRA-SMOOTH WAVE-TRANSITION SHOWCASE CARDS + SHOP NOW BUTTON */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
           gap: 10,
           alignItems: 'stretch',
         }}>
-          {FEATURED_CARDS.map((card) => {
-            const current = card.items[slideIdx % card.items.length]
-            return (
-              <div
-                key={card.storeTag}
-                style={{
-                  background: 'rgba(15, 23, 42, 0.85)',
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  border: '1px solid rgba(255, 255, 255, 0.14)',
-                  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.45)',
-                  cursor: 'default',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <div style={{ height: 84, background: card.bg, overflow: 'hidden', position: 'relative' }}>
-                  <img
-                    src={current.img}
-                    alt={current.title}
-                    onError={(e) => { e.currentTarget.src = card.items[0].img }}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'opacity 0.4s ease' }}
-                  />
-                </div>
-                <div style={{ padding: '8px 10px 9px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <div>
-                    <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f8fafc', marginBottom: 1 }}>{current.title}</div>
-                    <div style={{ fontSize: 9.5, color: '#94a3b8', marginBottom: 6 }}>{current.subtitle}</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 800, color: '#ffffff' }}>{current.price}</span>
-                    <span style={{
-                      fontSize: 8.5, fontWeight: 700, color: '#e0e7ff',
-                      background: 'rgba(99, 102, 241, 0.35)',
-                      padding: '2.5px 7px', borderRadius: 6,
-                    }}>
-                      3-in-1
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+          {FEATURED_CARDS.map((card) => (
+            <SmoothShowcaseCard key={card.storeName} card={card} slideIdx={slideIdx} />
+          ))}
 
           {/* ONLY CLICKABLE ACTION: SHOP NOW BUTTON */}
           <div style={{
