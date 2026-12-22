@@ -18,7 +18,7 @@ const STORE_VISUALS = {
     badgeColor: '#4338ca',
     eta: '2 DAYS DELIVERY',
     placeholder: 'Search electronics, fashion, appliances, rentals...',
-    fallbackImg: pxPhoto('5632402'),
+    fallbackImg: '',
     Icon: Clock,
   },
   daily_needs: {
@@ -30,7 +30,7 @@ const STORE_VISUALS = {
     badgeColor: '#047857',
     eta: '1 HR EXPRESS',
     placeholder: 'Search milk, eggs, bread, rice, vegetables...',
-    fallbackImg: pxPhoto('5632402'),
+    fallbackImg: '',
     Icon: Zap,
   },
   nightbite: {
@@ -42,7 +42,7 @@ const STORE_VISUALS = {
     badgeColor: '#be123c',
     eta: 'HOT IN 1 HR',
     placeholder: 'Craving burgers, sandwiches, shakes, desserts...',
-    fallbackImg: pxPhoto('5632402'),
+    fallbackImg: '',
     Icon: Flame,
   },
 }
