@@ -5,12 +5,13 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import { getAllAddress } from '../actions/userActions'
 import {
   ShoppingBag, Zap, Trash2, MapPin, ShieldCheck,
-  CheckCircle2, Bookmark, Flame, Clock, ArrowLeft, Layers
+  CheckCircle2, Bookmark, Flame, Clock, ArrowLeft, Layers, ShoppingBasket, Utensils
 } from 'lucide-react'
 import { STORE_CONFIGS, getStoreStatus } from '../utils/storeTiming'
-import { getDeliveryAreas } from '../utils/deliveryAreas'
+import { checkSingampunariServiceability } from '../utils/singampunariRadius'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
+import AddressPickerSheet from '../components/AddressPickerSheet'
 
 function CartPage() {
   const dispatch = useDispatch()
@@ -24,19 +25,32 @@ function CartPage() {
     return saved === 'standard' ? 'standard' : 'express'
   })()
 
-  // Two clean cart modes:
-  // 1) 'standard' -> ShopVerse (24/7, 2 Days) ALWAYS separate
-  // 2) 'express'  -> Daily Needs + NightBite (1 Hr Express, combined for SAME address)
+  const initialSubFilter = (() => {
+    const saved = localStorage.getItem('sv_active_store') || 'daily_needs'
+    if (saved === 'nightbite') return 'nightbite'
+    if (saved === 'daily_needs') return 'daily_needs'
+    return 'same_address'
+  })()
+
   const [cartTab, setCartTab] = useState(initialTab)
-  const [expressSubFilter, setExpressSubFilter] = useState('same_address') // 'same_address' | 'daily_needs' | 'nightbite'
+  const [expressSubFilter, setExpressSubFilter] = useState(initialSubFilter)
   const [savedLaterIds, setSavedLaterIds] = useState([])
+  const [addrSheetOpen, setAddrSheetOpen] = useState(false)
   const [alert, setAlert] = useState(null)
 
-  const availableAreas = getDeliveryAreas()
-  const selectedArea = (() => {
-    const saved = localStorage.getItem('sv_delivery_area')
-    return (saved && availableAreas.includes(saved)) ? saved : availableAreas[0]
-  })()
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sv_selected_loc_v1') || 'null')
+      if (saved && saved.title) return saved
+    } catch {}
+    return {
+      id: 'default-singampunari',
+      tag: 'HOME',
+      title: 'Singampunari Royal Mobiles, Singampunari',
+      subtitle: 'Within 5 km radius · Singampunari 630502',
+      deliverable: true,
+    }
+  })
 
   useEffect(() => {
     if (userInfo?.token) {
@@ -49,7 +63,9 @@ function CartPage() {
     : null
 
   const shopVerseItems = allCartItems.filter(i => (i.business_type || 'standard') === 'standard')
-  const allExpressItems = allCartItems.filter(i => i.business_type === 'daily_needs' || i.business_type === 'nightbite')
+  const dailyNeedsItems = allCartItems.filter(i => i.business_type === 'daily_needs')
+  const nightBiteItems = allCartItems.filter(i => i.business_type === 'nightbite')
+  const allExpressItems = [...dailyNeedsItems, ...nightBiteItems]
 
   const activePool = cartTab === 'standard'
     ? shopVerseItems
@@ -71,7 +87,13 @@ function CartPage() {
   const totalQty = visibleItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
 
   const shopVerseCount = shopVerseItems.reduce((s, i) => s + Number(i.qty || 0), 0)
-  const expressCount = allExpressItems.reduce((s, i) => s + Number(i.qty || 0), 0)
+  const dnCount = dailyNeedsItems.reduce((s, i) => s + Number(i.qty || 0), 0)
+  const nbCount = nightBiteItems.reduce((s, i) => s + Number(i.qty || 0), 0)
+  const expressCount = dnCount + nbCount
+
+  const expressAccent = expressSubFilter === 'nightbite' ? '#e11d48' : '#059669'
+  const expressSoftBg = expressSubFilter === 'nightbite' ? '#fff1f2' : '#ecfdf5'
+  const expressBorder = expressSubFilter === 'nightbite' ? '#fecdd3' : '#a7f3d0'
 
   const toggleSaveForLater = (prodId) => {
     const key = String(prodId)
@@ -82,14 +104,34 @@ function CartPage() {
     }
   }
 
+  const handleLocationPicked = (locObj) => {
+    setSelectedLocation(locObj)
+    localStorage.setItem('sv_selected_loc_v1', JSON.stringify(locObj))
+    localStorage.setItem('sv_delivery_area', locObj.title)
+    if (locObj.deliverable) {
+      setAlert({ type: 'success', title: 'Delivery Address Updated', message: locObj.title, id: Date.now() })
+    } else {
+      setAlert({ type: 'error', title: 'Not Deliverable', message: locObj.warning, id: Date.now() })
+    }
+  }
+
   const handlePlaceOrder = () => {
+    if (selectedLocation && selectedLocation.deliverable === false) {
+      setAlert({
+        type: 'error',
+        title: 'Outside 5 KM Zone',
+        message: selectedLocation.warning || 'Delivery available only within 5 km of Singampunari Royal Mobiles.',
+        id: Date.now(),
+      })
+      return
+    }
+
     if (cartTab === 'standard') {
       localStorage.setItem('sv_active_store', 'standard')
       history.push('/checkout/cart/?business=standard')
       return
     }
 
-    // Express 1-Hr Cart validation
     const hasDn = visibleItems.some(i => i.business_type === 'daily_needs')
     const hasNb = visibleItems.some(i => i.business_type === 'nightbite')
 
@@ -103,11 +145,15 @@ function CartPage() {
     }
 
     const mode = (hasDn && hasNb) ? 'express_combo' : (hasDn ? 'daily_needs' : 'nightbite')
-    localStorage.setItem('sv_active_store', hasDn ? 'daily_needs' : 'nightbite')
+    localStorage.setItem('sv_active_store', hasNb && !hasDn ? 'nightbite' : 'daily_needs')
     history.push(`/checkout/cart/?business=${mode}`)
   }
 
   const handleBuySingleNow = (item) => {
+    if (selectedLocation && selectedLocation.deliverable === false) {
+      setAlert({ type: 'error', title: 'Outside 5 KM Zone', message: selectedLocation.warning, id: Date.now() })
+      return
+    }
     const bt = item.business_type || 'standard'
     const st = getStoreStatus(bt)
     if (!st.isOpen) {
@@ -117,16 +163,41 @@ function CartPage() {
     history.push(`/checkout/${item.product}/?quantity=${item.qty || 1}`)
   }
 
+  const backTarget = cartTab === 'standard'
+    ? '/home?business=standard'
+    : expressSubFilter === 'nightbite'
+    ? '/home?business=nightbite'
+    : '/home?business=daily_needs'
+
+  const headerSubtitle = cartTab === 'standard'
+    ? 'ShopVerse Marketplace (24/7 · Separate Cart)'
+    : expressSubFilter === 'nightbite'
+    ? 'NightBite Cravings · Hot 45m Delivery'
+    : expressSubFilter === 'daily_needs'
+    ? 'SingaiExpress Daily Needs · 60m Express'
+    : '1-Hr Express Combo (Daily Needs + NightBite)'
+
+  const deliveryName = defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'}, 630502`
+  const deliverySub = selectedLocation?.id !== 'default-singampunari'
+    ? selectedLocation.title
+    : (defaultAddr ? `${defaultAddr.house_no}, ${defaultAddr.city}` : selectedLocation.title)
+
   return (
-    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 92, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 96, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
+      <AddressPickerSheet
+        open={addrSheetOpen}
+        onClose={() => setAddrSheetOpen(false)}
+        selectedLocation={selectedLocation}
+        onSelectLocation={handleLocationPicked}
+      />
 
       {/* 1. CLEAN TOP HEADER */}
       <header style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 20 }}>
         <div style={{ maxWidth: 760, margin: '0 auto', padding: '13px 76px 13px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
-            onClick={() => history.push(cartTab === 'standard' ? '/home?business=standard' : expressSubFilter === 'nightbite' ? '/home?business=nightbite' : '/home?business=daily_needs')}
+            onClick={() => history.push(backTarget)}
             style={{
               width: 34, height: 34, borderRadius: 10, border: '1px solid #e2e8f0', background: '#f8fafc',
               display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#0f172a', flexShrink: 0,
@@ -139,19 +210,22 @@ function CartPage() {
             <h1 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: '#0f172a', lineHeight: 1.2 }}>
               My Cart {totalQty > 0 ? `(${totalQty})` : ''}
             </h1>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
-              {cartTab === 'standard' ? 'ShopVerse Marketplace (Separate Cart)' : '1-Hr Express (Daily Needs + NightBite)'}
+            <div style={{ fontSize: 11, color: cartTab === 'standard' ? '#2874f0' : expressAccent, fontWeight: 700 }}>
+              {headerSubtitle}
             </div>
           </div>
         </div>
       </header>
 
       <main style={{ maxWidth: 760, margin: '0 auto', padding: '12px' }}>
-        {/* 2. TWO SEPARATE CART TABS: [ShopVerse 24/7] vs [1-Hr Express (Daily Needs + NightBite)] */}
+        {/* 2. TWO SEPARATE CART TABS */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
           <button
             type="button"
-            onClick={() => setCartTab('standard')}
+            onClick={() => {
+              setCartTab('standard')
+              localStorage.setItem('sv_active_store', 'standard')
+            }}
             style={{
               background: cartTab === 'standard' ? '#ffffff' : '#e2e8f0',
               border: cartTab === 'standard' ? '2px solid #2874f0' : '1px solid #cbd5e1',
@@ -173,10 +247,13 @@ function CartPage() {
 
           <button
             type="button"
-            onClick={() => setCartTab('express')}
+            onClick={() => {
+              setCartTab('express')
+              localStorage.setItem('sv_active_store', expressSubFilter === 'nightbite' ? 'nightbite' : 'daily_needs')
+            }}
             style={{
               background: cartTab === 'express' ? '#ffffff' : '#e2e8f0',
-              border: cartTab === 'express' ? '2px solid #059669' : '1px solid #cbd5e1',
+              border: cartTab === 'express' ? `2px solid ${expressAccent}` : '1px solid #cbd5e1',
               borderRadius: 12,
               padding: '10px 12px',
               textAlign: 'left',
@@ -184,8 +261,8 @@ function CartPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-              <Zap size={17} color="#059669" />
-              <span style={{ background: expressCount > 0 ? '#059669' : '#94a3b8', color: '#fff', fontSize: 10.5, fontWeight: 800, padding: '1px 8px', borderRadius: 999 }}>
+              <Zap size={17} color={expressAccent} />
+              <span style={{ background: expressCount > 0 ? expressAccent : '#94a3b8', color: '#fff', fontSize: 10.5, fontWeight: 800, padding: '1px 8px', borderRadius: 999 }}>
                 {expressCount}
               </span>
             </div>
@@ -194,10 +271,10 @@ function CartPage() {
           </button>
         </div>
 
-        {/* 3. DELIVERY LOCATION CARD */}
+        {/* 3. DELIVERY LOCATION CARD (Opens Flipkart AddressPickerSheet directly on Change) */}
         <div style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
+          border: selectedLocation?.deliverable === false ? '1.5px solid #f87171' : '1px solid #e2e8f0',
           borderRadius: 12,
           padding: '12px 14px',
           marginBottom: 12,
@@ -209,7 +286,9 @@ function CartPage() {
         }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
             <div style={{
-              width: 34, height: 34, borderRadius: 10, background: '#eff6ff', color: '#2874f0',
+              width: 34, height: 34, borderRadius: 10,
+              background: selectedLocation?.deliverable === false ? '#fef2f2' : '#eff6ff',
+              color: selectedLocation?.deliverable === false ? '#dc2626' : '#2874f0',
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1,
             }}>
               <MapPin size={17} />
@@ -217,32 +296,36 @@ function CartPage() {
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 2 }}>
                 <span style={{ fontSize: 13, color: '#0f172a', fontWeight: 600 }}>
-                  Deliver to: <strong>{defaultAddr ? `${defaultAddr.name}, ${defaultAddr.pin_code}` : `${userInfo?.username || 'Customer'}, 630502`}</strong>
+                  Deliver to: <strong>{deliveryName}</strong>
                 </span>
-                <span style={{ fontSize: 9.5, fontWeight: 800, background: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: 4 }}>
-                  HOME
+                <span style={{
+                  fontSize: 9.5, fontWeight: 800,
+                  background: selectedLocation?.deliverable === false ? '#fee2e2' : '#f1f5f9',
+                  color: selectedLocation?.deliverable === false ? '#dc2626' : '#475569',
+                  padding: '2px 6px', borderRadius: 4,
+                }}>
+                  {selectedLocation?.deliverable === false ? 'OUTSIDE 5 KM' : (selectedLocation?.tag || 'HOME')}
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {defaultAddr
-                  ? `${defaultAddr.house_no}${defaultAddr.landmark ? `, ${defaultAddr.landmark}` : ''}, ${defaultAddr.city || selectedArea}`
-                  : `${selectedArea}, Singampunari`}
+                {deliverySub}
               </div>
             </div>
           </div>
 
-          <Link
-            to="/all-addresses/"
+          <button
+            type="button"
+            onClick={() => setAddrSheetOpen(true)}
             style={{
               flexShrink: 0, border: '1px solid #cbd5e1', background: '#ffffff', color: '#2874f0',
-              fontWeight: 800, fontSize: 12, padding: '6px 14px', borderRadius: 8, textDecoration: 'none',
+              fontWeight: 800, fontSize: 12, padding: '6px 14px', borderRadius: 8, cursor: 'pointer',
             }}
           >
             Change
-          </Link>
+          </button>
         </div>
 
-        {/* 4. STORE STRIP OR SAME-ADDRESS / DIFFERENT-ADDRESS EXPRESS SELECTOR */}
+        {/* 4. STORE STRIP OR 1-HR EXPRESS FILTER PILLS */}
         {cartTab === 'standard' ? (
           <div style={{
             background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 14px',
@@ -263,134 +346,124 @@ function CartPage() {
           </div>
         ) : (
           <div style={{
-            background: '#ecfdf5',
-            border: '1px solid #a7f3d0',
+            background: expressSoftBg,
+            border: `1px solid ${expressBorder}`,
             borderRadius: 12,
             padding: '10px 12px',
             marginBottom: 12,
           }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: '#065f46', marginBottom: 7, display: 'flex', alignItems: 'center', gap: 5 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: expressAccent, marginBottom: 7, display: 'flex', alignItems: 'center', gap: 5 }}>
               <Layers size={14} />
               <span>1-Hour Express Delivery Mode (Daily Needs & NightBite)</span>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[
-                { id: 'same_address', label: 'Same Address (Combine Both)' },
-                { id: 'daily_needs', label: 'Daily Needs Only' },
-                { id: 'nightbite', label: 'NightBite Only' },
-              ].map(opt => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setExpressSubFilter(opt.id)}
-                  style={{
-                    border: expressSubFilter === opt.id ? '1.5px solid #059669' : '1px solid #cbd5e1',
-                    background: expressSubFilter === opt.id ? '#059669' : '#ffffff',
-                    color: expressSubFilter === opt.id ? '#ffffff' : '#0f172a',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
+                { id: 'same_address', label: `Same Address (Both · ${expressCount})`, activeBg: '#059669' },
+                { id: 'daily_needs', label: `Daily Needs Only (${dnCount})`, activeBg: '#059669' },
+                { id: 'nightbite', label: `NightBite Only (${nbCount})`, activeBg: '#e11d48' },
+              ].map(opt => {
+                const isSel = expressSubFilter === opt.id
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setExpressSubFilter(opt.id)
+                      if (opt.id === 'nightbite') localStorage.setItem('sv_active_store', 'nightbite')
+                      if (opt.id === 'daily_needs') localStorage.setItem('sv_active_store', 'daily_needs')
+                    }}
+                    style={{
+                      border: isSel ? `1.5px solid ${opt.activeBg}` : '1px solid #cbd5e1',
+                      background: isSel ? opt.activeBg : '#ffffff',
+                      color: isSel ? '#ffffff' : '#0f172a',
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
 
-        {/* 5. CART ITEM CARDS */}
+        {/* 5. CART ITEM CARDS OR CONTEXT-AWARE EMPTY STATE */}
         {visibleItems.length === 0 ? (
-          <div style={{ background: '#ffffff', borderRadius: 14, border: '1px solid #e2e8f0', padding: '40px 20px', textAlign: 'center' }}>
+          <div style={{ background: '#ffffff', borderRadius: 14, border: '1px solid #e2e8f0', padding: '36px 20px', textAlign: 'center' }}>
             <h5 style={{ fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
-              {cartTab === 'standard' ? 'Your ShopVerse cart is empty' : 'Your 1-Hr Express cart is empty'}
+              {cartTab === 'standard'
+                ? 'Your ShopVerse cart is empty'
+                : expressSubFilter === 'nightbite'
+                ? 'Your NightBite cart is empty'
+                : expressSubFilter === 'daily_needs'
+                ? 'Your Daily Needs cart is empty'
+                : 'Your 1-Hr Express cart is empty'}
             </h5>
             <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>
               {cartTab === 'standard'
                 ? 'Add items from ShopVerse 24/7 Marketplace.'
+                : expressSubFilter === 'nightbite'
+                ? 'Order hot burgers, mint mojitos & sandwiches delivered in 45 mins.'
+                : expressSubFilter === 'daily_needs'
+                ? 'Order fresh milk, eggs, bread & groceries delivered in 60 mins.'
                 : 'Add items from Daily Needs or NightBite for 1-hour delivery.'}
             </p>
+
             {cartTab === 'standard' ? (
               <Link
                 to="/home?business=standard"
                 style={{
-                  display: 'inline-block',
-                  background: '#2874f0',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: '10px 24px',
-                  borderRadius: 999,
-                  textDecoration: 'none',
+                  display: 'inline-block', background: '#2874f0', color: '#ffffff',
+                  fontWeight: 800, fontSize: 13, padding: '10px 24px', borderRadius: 999, textDecoration: 'none',
                 }}
               >
-                Shop ShopVerse
+                Shop ShopVerse →
               </Link>
             ) : expressSubFilter === 'nightbite' ? (
               <Link
                 to="/home?business=nightbite"
                 style={{
-                  display: 'inline-block',
-                  background: '#e11d48',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: '10px 24px',
-                  borderRadius: 999,
-                  textDecoration: 'none',
+                  display: 'inline-flex', alignItems: 'center', gap: 6, background: '#e11d48', color: '#ffffff',
+                  fontWeight: 800, fontSize: 13, padding: '10px 24px', borderRadius: 999, textDecoration: 'none',
                 }}
               >
-                Browse NightBite Menu →
+                <Utensils size={15} />
+                <span>Browse NightBite Menu →</span>
               </Link>
             ) : expressSubFilter === 'daily_needs' ? (
               <Link
                 to="/home?business=daily_needs"
                 style={{
-                  display: 'inline-block',
-                  background: '#059669',
-                  color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: '10px 24px',
-                  borderRadius: 999,
-                  textDecoration: 'none',
+                  display: 'inline-flex', alignItems: 'center', gap: 6, background: '#059669', color: '#ffffff',
+                  fontWeight: 800, fontSize: 13, padding: '10px 24px', borderRadius: 999, textDecoration: 'none',
                 }}
               >
-                Browse Daily Needs →
+                <ShoppingBasket size={15} />
+                <span>Browse Daily Needs →</span>
               </Link>
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <Link
                   to="/home?business=daily_needs"
                   style={{
-                    display: 'inline-block',
-                    background: '#059669',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: 12.5,
-                    padding: '9px 18px',
-                    borderRadius: 999,
-                    textDecoration: 'none',
+                    display: 'inline-flex', alignItems: 'center', gap: 5, background: '#059669', color: '#ffffff',
+                    fontWeight: 800, fontSize: 12.5, padding: '9px 18px', borderRadius: 999, textDecoration: 'none',
                   }}
                 >
-                  + Daily Needs
+                  <ShoppingBasket size={14} /> + Daily Needs
                 </Link>
                 <Link
                   to="/home?business=nightbite"
                   style={{
-                    display: 'inline-block',
-                    background: '#e11d48',
-                    color: '#ffffff',
-                    fontWeight: 800,
-                    fontSize: 12.5,
-                    padding: '9px 18px',
-                    borderRadius: 999,
-                    textDecoration: 'none',
+                    display: 'inline-flex', alignItems: 'center', gap: 5, background: '#e11d48', color: '#ffffff',
+                    fontWeight: 800, fontSize: 12.5, padding: '9px 18px', borderRadius: 999, textDecoration: 'none',
                   }}
                 >
-                  + NightBite
+                  <Utensils size={14} /> + NightBite
                 </Link>
               </div>
             )}
@@ -467,7 +540,7 @@ function CartPage() {
 
                       <div style={{ fontSize: 12, color: '#059669', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
                         <Clock size={13} />
-                        <span>{itemStore.deliveryEta} · {defaultAddr?.city || selectedArea}</span>
+                        <span>{itemStore.deliveryEta} · {defaultAddr?.city || 'Singampunari'}</span>
                       </div>
                     </div>
                   </div>
@@ -557,7 +630,7 @@ function CartPage() {
               <div style={{ fontSize: 19, fontWeight: 900, color: '#0f172a', lineHeight: 1.15 }}>
                 ₹{subtotal.toLocaleString('en-IN')}
               </div>
-              <div style={{ fontSize: 11, color: cartTab === 'standard' ? '#2874f0' : '#059669', fontWeight: 700 }}>
+              <div style={{ fontSize: 11, color: cartTab === 'standard' ? '#2874f0' : expressAccent, fontWeight: 700 }}>
                 {totalQty} {totalQty === 1 ? 'item' : 'items'} · {cartTab === 'standard' ? 'ShopVerse (2 Days)' : '1-Hr Express Delivery'}
               </div>
             </div>
