@@ -157,6 +157,7 @@ function ProductsListPage() {
   const [sortBy, setSortBy] = useState('featured')
   const [budgetCap, setBudgetCap] = useState('all')
   const [onlyInStock, setOnlyInStock] = useState(false)
+  const [showFilterMenu, setShowFilterMenu] = useState(false)
   const [alert, setAlert] = useState(null)
 
   const liveStatus = getStoreStatus(bType)
@@ -645,108 +646,203 @@ function ProductsListPage() {
 
           {/* CATALOG & STORE-SPECIFIC PRODUCT CARDS */}
           <main style={{ maxWidth: 1080, margin: '0 auto', padding: '10px 12px' }}>
-            {/* Category Chips */}
-            <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, marginBottom: 6 }}>
-              <button
-                type="button"
-                onClick={() => setCatSlug('')}
-                style={{
-                  flexShrink: 0, borderRadius: 999, padding: '5px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer',
-                  border: catSlug === '' ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
-                  background: catSlug === '' ? theme.accentDark : '#ffffff',
-                  color: catSlug === '' ? '#ffffff' : '#334155',
-                }}
-              >
-                <Sparkles size={11} style={{ marginRight: 3 }} /> All
-              </button>
-              {categories.map(c => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCatSlug(c.slug)}
-                  style={{
-                    flexShrink: 0, borderRadius: 999, padding: '5px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer',
-                    border: catSlug === c.slug ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
-                    background: catSlug === c.slug ? theme.accentDark : '#ffffff',
-                    color: catSlug === c.slug ? '#ffffff' : '#334155',
-                  }}
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
+            {/* UNIFIED SINGLE-ROW: [Filter Button] -> [All] -> [Categories] */}
+            {(() => {
+              const activeFilterCount = (budgetCap !== 'all' ? 1 : 0) + (onlyInStock ? 1 : 0) + (sortBy !== 'featured' ? 1 : 0)
+              return (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, overflowX: 'auto', paddingBottom: 4 }}>
+                    {/* 1. LEFTMOST FILTER ICON BUTTON */}
+                    <button
+                      type="button"
+                      onClick={() => setShowFilterMenu(!showFilterMenu)}
+                      style={{
+                        flexShrink: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        borderRadius: 999,
+                        padding: '6px 12px',
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        border: (showFilterMenu || activeFilterCount > 0) ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
+                        background: (showFilterMenu || activeFilterCount > 0) ? theme.softBg : '#ffffff',
+                        color: (showFilterMenu || activeFilterCount > 0) ? theme.accentDark : '#0f172a',
+                      }}
+                    >
+                      <SlidersHorizontal size={13} />
+                      <span>Filter</span>
+                      {activeFilterCount > 0 && (
+                        <span style={{
+                          background: theme.accentDark,
+                          color: '#ffffff',
+                          fontSize: 9.5,
+                          fontWeight: 900,
+                          padding: '1px 6px',
+                          borderRadius: 999,
+                        }}>
+                          {activeFilterCount}
+                        </span>
+                      )}
+                    </button>
 
-            {/* Single-Line Filter & Budget Bar */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              overflowX: 'auto',
-              background: '#ffffff',
-              padding: '7px 10px',
-              borderRadius: 11,
-              border: '1px solid #e2e8f0',
-              marginBottom: 12,
-            }}>
-              <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, color: '#0f172a', paddingRight: 4, borderRight: '1px solid #e2e8f0' }}>
-                <SlidersHorizontal size={12} color={theme.accentDark} /> {list.length}
-              </span>
+                    {/* 2. ALL CHIP */}
+                    <button
+                      type="button"
+                      onClick={() => setCatSlug('')}
+                      style={{
+                        flexShrink: 0,
+                        borderRadius: 999,
+                        padding: '6px 13px',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: catSlug === '' ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
+                        background: catSlug === '' ? theme.accentDark : '#ffffff',
+                        color: catSlug === '' ? '#ffffff' : '#334155',
+                      }}
+                    >
+                      <Sparkles size={11} style={{ marginRight: 3 }} /> All
+                    </button>
 
-              {theme.budgets.map(b => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setBudgetCap(b.id)}
-                  style={{
-                    flexShrink: 0, fontSize: 10.5, fontWeight: 700, padding: '3.5px 9px', borderRadius: 999, cursor: 'pointer',
-                    border: budgetCap === b.id ? `1px solid ${theme.accentDark}` : '1px solid #e2e8f0',
-                    background: budgetCap === b.id ? theme.softBg : '#f8fafc',
-                    color: budgetCap === b.id ? theme.accentDark : '#475569',
-                  }}
-                >
-                  {b.label}
-                </button>
-              ))}
+                    {/* 3. CATEGORY CHIPS (Men, Women, etc.) */}
+                    {categories.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setCatSlug(c.slug)}
+                        style={{
+                          flexShrink: 0,
+                          borderRadius: 999,
+                          padding: '6px 13px',
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          border: catSlug === c.slug ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
+                          background: catSlug === c.slug ? theme.accentDark : '#ffffff',
+                          color: catSlug === c.slug ? '#ffffff' : '#334155',
+                        }}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                  </div>
 
-              <button
-                type="button"
-                onClick={() => setOnlyInStock(!onlyInStock)}
-                style={{
-                  flexShrink: 0, fontSize: 10.5, fontWeight: 700, padding: '3.5px 9px', borderRadius: 8, cursor: 'pointer',
-                  border: onlyInStock ? `1px solid ${theme.accentDark}` : '1px solid #cbd5e1',
-                  background: onlyInStock ? theme.softBg : '#f8fafc',
-                  color: onlyInStock ? theme.accentDark : '#475569',
-                }}
-              >
-                {onlyInStock ? '✓ In Stock' : 'In Stock'}
-              </button>
+                  {/* COLLAPSIBLE FILTER SUBTOPICS MENU */}
+                  {showFilterMenu && (
+                    <div style={{
+                      marginTop: 8,
+                      background: '#ffffff',
+                      border: `1.5px solid ${theme.cardBorder}`,
+                      borderRadius: 16,
+                      padding: '12px 14px',
+                      boxShadow: '0 10px 26px rgba(15, 23, 42, 0.1)',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                        <strong style={{ fontSize: 12.5, color: '#0f172a' }}>
+                          Filter & Sort ({list.length} {list.length === 1 ? 'item' : 'items'})
+                        </strong>
+                        {hasActiveFilters && (
+                          <button
+                            type="button"
+                            onClick={resetAllFilters}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 800,
+                              padding: '3px 9px', borderRadius: 7, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', cursor: 'pointer',
+                            }}
+                          >
+                            <RotateCcw size={11} /> Clear All
+                          </button>
+                        )}
+                      </div>
 
-              <select
-                value={sortBy}
-                onChange={e => setSortBy(e.target.value)}
-                style={{
-                  flexShrink: 0, fontSize: 10.5, fontWeight: 700, padding: '3.5px 7px', borderRadius: 8,
-                  border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155',
-                }}
-              >
-                <option value="featured">Featured</option>
-                <option value="price_asc">Low → High</option>
-                <option value="price_desc">High → Low</option>
-              </select>
+                      {/* Subtopic 1: Price Range */}
+                      <div style={{ marginBottom: 10 }}>
+                        <div style={{ fontSize: 10.5, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 5 }}>
+                          Price Budget
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {theme.budgets.map(b => (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => setBudgetCap(b.id)}
+                              style={{
+                                fontSize: 11, fontWeight: 700, padding: '4px 11px', borderRadius: 999, cursor: 'pointer',
+                                border: budgetCap === b.id ? `1.5px solid ${theme.accentDark}` : '1px solid #e2e8f0',
+                                background: budgetCap === b.id ? theme.softBg : '#f8fafc',
+                                color: budgetCap === b.id ? theme.accentDark : '#475569',
+                              }}
+                            >
+                              {b.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
 
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  style={{
-                    flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10.5, fontWeight: 700,
-                    padding: '3.5px 8px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', cursor: 'pointer',
-                  }}
-                >
-                  <RotateCcw size={10} /> Reset
-                </button>
-              )}
-            </div>
+                      {/* Subtopic 2: Sort By */}
+                      <div style={{ marginBottom: 10 }}>
+                        <div style={{ fontSize: 10.5, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: 5 }}>
+                          Sort By
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {[
+                            { id: 'featured', label: 'Featured' },
+                            { id: 'price_asc', label: 'Price: Low → High' },
+                            { id: 'price_desc', label: 'Price: High → Low' },
+                          ].map(sOpt => (
+                            <button
+                              key={sOpt.id}
+                              type="button"
+                              onClick={() => setSortBy(sOpt.id)}
+                              style={{
+                                fontSize: 11, fontWeight: 700, padding: '4px 11px', borderRadius: 999, cursor: 'pointer',
+                                border: sortBy === sOpt.id ? `1.5px solid ${theme.accentDark}` : '1px solid #e2e8f0',
+                                background: sortBy === sOpt.id ? theme.softBg : '#f8fafc',
+                                color: sortBy === sOpt.id ? theme.accentDark : '#475569',
+                              }}
+                            >
+                              {sOpt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Subtopic 3: Availability + Apply Button */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid #f1f5f9' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#0f172a', cursor: 'pointer', margin: 0 }}>
+                          <input
+                            type="checkbox"
+                            checked={onlyInStock}
+                            onChange={(e) => setOnlyInStock(e.target.checked)}
+                            style={{ width: 15, height: 15, accentColor: theme.accentDark }}
+                          />
+                          <span>In Stock Only</span>
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowFilterMenu(false)}
+                          style={{
+                            border: 'none',
+                            borderRadius: 9,
+                            padding: '6px 16px',
+                            fontSize: 12,
+                            fontWeight: 800,
+                            background: theme.accentDark,
+                            color: '#ffffff',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
 
             {/* STORE-SPECIFIC PRODUCT LAYOUTS */}
             {loading ? (
