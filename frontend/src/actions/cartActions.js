@@ -1,49 +1,37 @@
-import {
-    CART_ADD_ITEM,
-    CART_UPDATE_QUANTITY,
-    CART_REMOVE_ITEM,
-    CART_CLEAR_ITEMS
-} from "../constants"
+import { CART_ADD_ITEM, CART_REMOVE_ITEM, CART_CLEAR_ITEMS } from '../constants/index'
 
-export const addToCart = (product, qty = 1) => (dispatch) => {
-    if (!product || !product.id) return
+export const addToCart = (product, qty) => async (dispatch, getState) => {
+  const prodId = product.id || product.product
+  const bType = product.business_type || 'standard'
+  const cleanQty = Math.max(1, Number(qty || 1))
 
-    dispatch({
-        type: CART_ADD_ITEM,
-        payload: {
-            product: product.id,
-            business_type: product.business_type || "standard",
-            name: product.name,
-            image: product.image,
-            price: Number(product.price),
-            countInStock: Number(product.stock ?? product.countInStock ?? 0),
-            qty: Math.max(1, Number(qty))
-        }
-    })
+  dispatch({
+    type: CART_ADD_ITEM,
+    payload: {
+      product: prodId,
+      name: product.name,
+      image: product.image_data || product.image || '',
+      image_data: product.image_data || '',
+      price: Number(product.price || 0),
+      stock: Number(product.stock || 10),
+      business_type: bType,
+      qty: cleanQty,
+    },
+  })
+
+  localStorage.setItem('cartItems', JSON.stringify(getState().cartReducer.cartItems))
 }
 
-export const updateCartQuantity = (productId, qty, businessType = "standard") => (dispatch) => {
-    if (Number(qty) < 1) return
+export const removeFromCart = (id, businessType = null) => (dispatch, getState) => {
+  dispatch({
+    type: CART_REMOVE_ITEM,
+    payload: { id, business_type: businessType },
+  })
 
-    dispatch({
-        type: CART_UPDATE_QUANTITY,
-        payload: {
-            product: productId,
-            qty: Number(qty),
-            business_type: businessType
-        }
-    })
+  localStorage.setItem('cartItems', JSON.stringify(getState().cartReducer.cartItems))
 }
 
-export const removeFromCart = (item) => (dispatch) => {
-    dispatch({
-        type: CART_REMOVE_ITEM,
-        payload: typeof item === "object"
-            ? item
-            : { product: item, business_type: "standard" }
-    })
-}
-
-export const clearCart = (businessType) => (dispatch) => {
-    dispatch({ type: CART_CLEAR_ITEMS, payload: businessType })
+export const clearCart = () => (dispatch) => {
+  dispatch({ type: CART_CLEAR_ITEMS })
+  localStorage.removeItem('cartItems')
 }

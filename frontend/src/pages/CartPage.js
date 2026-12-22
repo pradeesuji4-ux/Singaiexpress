@@ -229,7 +229,7 @@ function CartPage() {
               type="button"
               onClick={() => {
                 if (window.confirm('Remove all old items from this cart?')) {
-                  visibleItems.forEach(it => dispatch(removeFromCart(it.product)))
+                  visibleItems.forEach(it => dispatch(removeFromCart(it.product, it.business_type || 'standard')))
                 }
               }}
               style={{
@@ -593,7 +593,7 @@ function CartPage() {
 
                     <button
                       type="button"
-                      onClick={() => dispatch(removeFromCart(item.product))}
+                      onClick={() => dispatch(removeFromCart(item.product, bt))}
                       style={{
                         border: 'none', borderRight: '1px solid #e2e8f0', background: 'transparent', padding: '11px 4px',
                         fontSize: 12, fontWeight: 700, color: '#475569', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, cursor: 'pointer',

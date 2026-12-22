@@ -266,7 +266,7 @@ function ProductsListPage() {
   const handleDecrement = (e, p, currentQty) => {
     e.preventDefault(); e.stopPropagation()
     if (currentQty <= 1) {
-      dispatch(removeFromCart(p.id))
+      dispatch(removeFromCart(p.id, bType))
     } else {
       dispatch(addToCart({
         id: p.id,
