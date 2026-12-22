@@ -34,8 +34,6 @@ function SuperAdminDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [activeMod, setActiveMod] = useState('users')
   const [alert, setAlert] = useState(null)
- => getStoreConfigs())
- => getStoreOffers())
 
   const [newUsername, setNewUsername] = useState('')
   const [newEmail, setNewEmail] = useState('')
