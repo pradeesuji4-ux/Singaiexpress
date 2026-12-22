@@ -161,3 +161,103 @@ class UpdateOrderStatusView(APIView):
                 )
 
         return Response(MyOrderSerializer(order).data)
+
+
+class DirectOrderCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        import uuid
+        from decimal import Decimal
+        from django.db import transaction
+        from account.models import OrderModel, BillingAddress
+        from product.models import Product
+
+        user = request.user
+        data = request.data or {}
+        raw_items = data.get("items") or []
+        address_id = data.get("address_id")
+        payment_method = str(data.get("payment_method") or "COD").strip().upper()
+        utr_number = str(data.get("utr_number") or "").strip()
+        delivery_area = str(data.get("delivery_area") or "").strip()
+
+        if not raw_items:
+            return Response({"detail": "No items selected for order."}, status=status.HTTP_400_BAD_REQUEST)
+        if not address_id:
+            return Response({"detail": "Please select a delivery address."}, status=status.HTTP_400_BAD_REQUEST)
+        if payment_method == "UPI" and len(utr_number) < 6:
+            return Response({"detail": "Please enter a valid UPI Reference / UTR number."}, status=status.HTTP_400_BAD_REQUEST)
+
+        addr_obj = BillingAddress.objects.filter(id=address_id, user=user).first()
+        if not addr_obj:
+            return Response({"detail": "Selected delivery address not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        full_addr = ", ".join(filter(None, [
+            getattr(addr_obj, "name", ""),
+            getattr(addr_obj, "house_no", ""),
+            getattr(addr_obj, "landmark", ""),
+            delivery_area,
+            getattr(addr_obj, "city", ""),
+            getattr(addr_obj, "state", ""),
+            str(getattr(addr_obj, "pin_code", "") or ""),
+            f"Phone: {getattr(addr_obj, 'phone_number', '')}" if getattr(addr_obj, "phone_number", "") else "",
+        ]))
+
+        with transaction.atomic():
+            total_amount = Decimal("0.00")
+            item_lines = []
+            detected_btype = str(data.get("business_type") or "standard")
+
+            for entry in raw_items:
+                pid = entry.get("product") or entry.get("id")
+                qty = int(entry.get("qty") or entry.get("quantity") or 1)
+                if qty < 1:
+                    continue
+                prod = Product.objects.select_for_update().filter(id=pid).first()
+                if not prod:
+                    return Response({"detail": f"Product #{pid} not found."}, status=status.HTTP_404_NOT_FOUND)
+                if prod.stock < qty:
+                    return Response({"detail": f"Only {prod.stock} left for {prod.name}."}, status=status.HTTP_400_BAD_REQUEST)
+
+                detected_btype = prod.business_type or detected_btype
+                line_sum = prod.price * qty
+                total_amount += line_sum
+                item_lines.append(f"{prod.name} x {qty} (₹{line_sum:.0f})")
+
+                prod.stock -= qty
+                prod.save(update_fields=["stock"])
+
+            if not item_lines:
+                return Response({"detail": "Invalid order items."}, status=status.HTTP_400_BAD_REQUEST)
+
+            shop_labels = {
+                "standard": "ShopVerse Marketplace",
+                "daily_needs": "SingaiExpress Daily Needs",
+                "nightbite": "NightBite Cravings",
+            }
+            shop_title = shop_labels.get(detected_btype, "SingaiExpress")
+            method_tag = f"UPI QR (UTR: {utr_number})" if payment_method == "UPI" else "Cash on Delivery (COD)"
+            summary_text = f"[{shop_title}] " + ", ".join(item_lines) + f" | Payment: {method_tag}"
+            ref_code = f"{payment_method}-{utr_number or uuid.uuid4().hex[:10].upper()}-{uuid.uuid4().hex[:4].upper()}"
+
+            order = OrderModel.objects.create(
+                user=user,
+                business_type=detected_btype,
+                name=getattr(addr_obj, "name", "") or user.username,
+                ordered_item=summary_text,
+                payment_reference=ref_code,
+                address=full_addr,
+                paid_status=False,
+                total_price=total_amount,
+                status="pending",
+            )
+
+        return Response({
+            "success": True,
+            "order_id": order.id,
+            "shop_name": shop_title,
+            "items_summary": ", ".join(item_lines),
+            "amount": float(total_amount),
+            "payment_method": method_tag,
+            "status": order.status,
+        }, status=status.HTTP_201_CREATED)

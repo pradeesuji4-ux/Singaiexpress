@@ -8,6 +8,7 @@ import { compressImageFile } from '../utils/imageCompress'
 import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
 import { getStoreOffers, saveStoreOffer } from '../utils/storeOffers'
 import { getDeliveryAreas, saveDeliveryAreas } from '../utils/deliveryAreas'
+import { getPaymentSettings, savePaymentSettings } from '../utils/paymentSettings'
 
 const getApiBase = () => {
   if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
@@ -138,6 +139,7 @@ function SuperAdminDashboardPage() {
   const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
   const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
   const [deliveryAreas, setDeliveryAreas] = useState(() => getDeliveryAreas())
+  const [paySettings, setPaySettings] = useState(() => getPaymentSettings())
   const [newAreaInput, setNewAreaInput] = useState('')
 
   const handleTimingChange = (bKey, field, val) => {
@@ -172,6 +174,10 @@ function SuperAdminDashboardPage() {
     const updated = saveDeliveryAreas(deliveryAreas.filter(a => a !== areaName))
     setDeliveryAreas(updated)
     setAlert({ type: 'info', title: 'Area Removed', message: `"${areaName}" removed from delivery list.`, id: Date.now() })
+  }
+
+  const handlePaySettingChange = (field, val) => {
+    setPaySettings(savePaymentSettings({ [field]: val }))
   }
 
   if (loading) return <div className="container py-5 text-center"><h4>Loading SUPER ADMIN – Full Control...</h4></div>
@@ -384,10 +390,14 @@ function SuperAdminDashboardPage() {
               {orders.length === 0 ? <p className="text-muted text-center">No orders yet.</p> : orders.map(o => (
                 <div key={o.id} className="p-3 rounded-3 border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
                   <div style={{ maxWidth: '72%' }}>
-                    <strong>#{o.id} · {o.customer_name}</strong> <span className="badge bg-info text-dark">{o.business_type}</span> <span className="badge bg-warning text-dark">{o.eta || 'Delivery'}</span>
+                    <strong>#{o.id} · {o.customer_name}</strong> <span className="badge bg-info text-dark">{o.business_type}</span>{' '}
+                    <span className={`badge ${o.paid_status ? 'bg-success' : 'bg-warning text-dark'}`}>
+                      {o.paid_status ? 'PAID VERIFIED ✓' : (String(o.payment_reference || '').startsWith('UPI') ? '⏳ VERIFY UPI PAYMENT' : 'COD / PENDING')}
+                    </span>
                     <div className="small text-primary fw-bold">📞 {o.customer_phone || 'Check Address'} · ₹{o.total_price.toFixed(2)}</div>
+                    {o.payment_reference && <div className="small fw-bold text-indigo">🧾 Ref: {o.payment_reference}</div>}
                     <div className="small text-muted">📍 {o.address}</div>
-                    <div className="small text-dark">🛍️ {o.items}</div>
+                    <div className="small text-dark fw-semibold">🛍️ {o.items}</div>
                   </div>
                   <select className="form-select form-select-sm fw-bold" style={{ width: 'auto' }} value={o.status} onChange={e => handleOrderStatusChange(o.id, e.target.value)}>
                     <option value="pending">Pending</option>
@@ -589,6 +599,30 @@ function SuperAdminDashboardPage() {
                   </div>
                 )
               })}
+            </div>
+            <hr className="my-4" />
+            <div className="mb-3">
+              <h5 className="fw-bold mb-0">💳 UPI QR Code & Cash on Delivery Settings (0% Fee)</h5>
+              <small className="text-muted">Set your own UPI ID for QR Scan & Pay and your WhatsApp number for instant order alerts.</small>
+            </div>
+            <div className="p-3 border rounded-3 bg-light mb-4">
+              <div className="row g-2">
+                <div className="col-md-4">
+                  <label className="form-label small fw-bold text-muted mb-1">Your UPI ID (GPay / PhonePe)</label>
+                  <input type="text" className="form-control form-control-sm" value={paySettings.upiId || ''} onChange={e => handlePaySettingChange('upiId', e.target.value)} placeholder="yourname@okaxis" />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-bold text-muted mb-1">Shop / Receiver Name</label>
+                  <input type="text" className="form-control form-control-sm" value={paySettings.merchantName || ''} onChange={e => handlePaySettingChange('merchantName', e.target.value)} />
+                </div>
+                <div className="col-md-4">
+                  <label className="form-label small fw-bold text-muted mb-1">Admin WhatsApp (with 91)</label>
+                  <input type="text" className="form-control form-control-sm" value={paySettings.adminWhatsapp || ''} onChange={e => handlePaySettingChange('adminWhatsapp', e.target.value)} placeholder="919876543210" />
+                </div>
+              </div>
+              <button type="button" onClick={() => setAlert({ type: 'success', title: 'UPI & WhatsApp Saved!', message: 'Checkout QR Code & WhatsApp alerts updated!', id: Date.now() })} className="btn btn-sm btn-success fw-bold mt-2">
+                Save UPI & Alert Settings
+              </button>
             </div>
             <hr className="my-4" />
             <div className="mb-3">

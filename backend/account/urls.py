@@ -37,6 +37,7 @@ urlpatterns = [
     # Stripe cards
     path('stripe-cards/', views.CardsListView.as_view(), name='stripe-cards-list-page'),
     # Order status flow
+    path('create-direct-order/', order_views.DirectOrderCreateView.as_view(), name='create-direct-order'),
     path('my-orders/', order_views.MyOrdersView.as_view(), name='my-orders'),
     path('my-orders/<int:pk>/', order_views.MyOrderDetailView.as_view(), name='my-order-detail'),
     path('my-orders/<int:pk>/cancel/', order_views.MyOrderCancelView.as_view(), name='my-order-cancel'),
