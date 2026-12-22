@@ -228,19 +228,7 @@ const CreateAddressComponent = ({ toggleCreateAddress }) => {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    className="address-location-button"
-                    onClick={useCurrentLocation}
-                    disabled={locationLoading}
-                >
-                    {locationLoading
-                        ? <Spinner animation="border" size="sm" />
-                        : <Navigation size={18} />}
-                    {locationLoading
-                        ? 'Detecting location...'
-                        : 'Use My Current Location'}
-                </button>
+                
 
                 {locationError && (
                     <div className="address-location-error">

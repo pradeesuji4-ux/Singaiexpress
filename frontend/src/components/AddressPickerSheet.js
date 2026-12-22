@@ -5,20 +5,32 @@ import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle, 
 import { getAllAddress } from '../actions/userActions'
 import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
-// Local Places Directory around Singampunari Royal Mobiles (with exact coordinates for 5 km check)
 const KNOWN_PLACES = [
-  { name: 'Singampunari Royal Mobiles', sub: 'Main Road, Singampunari, Tamil Nadu 630502', lat: 10.2016, lng: 78.4319 },
-  { name: 'Singampunari Town', sub: 'Singampunari, Sivaganga District, Tamil Nadu 630502', lat: 10.2022, lng: 78.4328 },
-  { name: 'Amman Kovil Theru, Singampunari', sub: 'Singampunari, Tamil Nadu 630502', lat: 10.2008, lng: 78.4305 },
-  { name: 'Kannamangalapatti', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.2195, lng: 78.4182 },
-  { name: 'A. Kalappur', sub: 'Singampunari Taluk, Tamil Nadu 630501', lat: 10.1765, lng: 78.4510 },
-  { name: 'S.S. Kottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.2320, lng: 78.4490 },
-  { name: 'Mallakottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', lat: 10.1810, lng: 78.4040 },
-  { name: 'Piranmalai', sub: 'Singampunari Taluk, Tamil Nadu 630501', lat: 10.2440, lng: 78.4380 },
-  { name: 'Tirupattur', sub: 'Sivaganga District, Tamil Nadu 630211', lat: 10.1050, lng: 78.5980 },
-  { name: 'Melur', sub: 'Madurai District, Tamil Nadu 625106', lat: 10.0315, lng: 78.3385 },
-  { name: 'Karaikudi', sub: 'Sivaganga District, Tamil Nadu 630001', lat: 10.0735, lng: 78.7732 },
+  { name: 'Singampunari Royal Mobiles', sub: 'Main Road, Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2016, lng: 78.4319 },
+  { name: 'Singampunari Town', sub: 'Singampunari, Sivaganga District, Tamil Nadu 630502', pin: '630502', lat: 10.2022, lng: 78.4328 },
+  { name: 'Amman Kovil Theru, Singampunari', sub: 'Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2008, lng: 78.4305 },
+  { name: 'Kannamangalapatti', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.2195, lng: 78.4182 },
+  { name: 'A. Kalappur', sub: 'Singampunari Taluk, Tamil Nadu 630501', pin: '630501', lat: 10.1765, lng: 78.4510 },
+  { name: 'S.S. Kottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.2320, lng: 78.4490 },
+  { name: 'Mallakottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.1810, lng: 78.4040 },
+  { name: 'Piranmalai', sub: 'Singampunari Taluk, Tamil Nadu 630501', pin: '630501', lat: 10.2440, lng: 78.4380 },
+  { name: 'Tirupattur', sub: 'Sivaganga District, Tamil Nadu 630211', pin: '630211', lat: 10.1050, lng: 78.5980 },
+  { name: 'Melur', sub: 'Madurai District, Tamil Nadu 625106', pin: '625106', lat: 10.0315, lng: 78.3385 },
+  { name: 'Karaikudi', sub: 'Sivaganga District, Tamil Nadu 630001', pin: '630001', lat: 10.0735, lng: 78.7732 },
 ]
+
+function detectNearestLocalVillage(lat, lng) {
+  let closest = null
+  let minKm = Infinity
+  for (const place of KNOWN_PLACES) {
+    const d = calculateDistanceKm(lat, lng, place.lat, place.lng)
+    if (d < minKm) {
+      minKm = d
+      closest = place
+    }
+  }
+  return minKm <= 3.0 ? closest : null
+}
 
 function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation }) {
   const dispatch = useDispatch()
@@ -39,7 +51,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
   }, [open, dispatch, userInfo])
 
-  // Flipkart-style live search suggestions as user types (e.g., "Singam", "630", "Kalappur", "Royal Mobiles")
   useEffect(() => {
     const q = searchQuery.trim()
     if (!q) {
@@ -107,23 +118,37 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
   const processCoordinates = async (latitude, longitude) => {
     const serviceCheck = checkSingampunariServiceability({ lat: latitude, lng: longitude })
-    let roadOrVillage = ''
+    const nearestLocal = detectNearestLocalVillage(latitude, longitude)
+
+    let roadOrVillage = nearestLocal ? nearestLocal.name : ''
     let cityVal = 'Singampunari'
     let stateVal = 'Tamil Nadu'
-    let pinVal = '630502'
+    let pinVal = nearestLocal?.pin || '630502'
 
     try {
       const res = await fetch(`https://openstreetmap.org{latitude}&lon=${longitude}&zoom=18&addressdetails=1`)
       const geo = await res.json()
       const a = geo.address || {}
-      roadOrVillage = [a.road, a.hamlet || a.village || a.suburb || a.neighbourhood].filter(Boolean).join(', ')
-      cityVal = a.town || a.city || a.village || 'Singampunari'
+      const displayFirst = (geo.display_name || '').split(',')[0]?.trim()
+      const detectedGranular = [a.road, a.hamlet, a.village, a.suburb, a.neighbourhood].filter(Boolean).join(', ')
+
+      if (detectedGranular) {
+        roadOrVillage = detectedGranular
+      } else if (displayFirst && displayFirst.toLowerCase() !== 'singampunari') {
+        roadOrVillage = displayFirst
+      } else if (nearestLocal) {
+        roadOrVillage = nearestLocal.name
+      }
+
+      cityVal = a.town || a.city || (nearestLocal ? nearestLocal.name : 'Singampunari')
       stateVal = a.state || 'Tamil Nadu'
-      pinVal = a.postcode || '630502'
+      if (a.postcode && !(nearestLocal?.pin === '630501' && a.postcode === '630502')) {
+        pinVal = a.postcode
+      }
     } catch {}
 
     const draftAddress = {
-      landmark: roadOrVillage || 'Near Singampunari',
+      landmark: roadOrVillage || (nearestLocal ? nearestLocal.name : 'Singampunari'),
       city: cityVal,
       state: stateVal,
       pinCode: pinVal,
@@ -148,16 +173,14 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
     setGpsLoading(true)
     setStatusError('')
-    setGpsInfoBanner('Detecting your location (works indoors & outdoors)...')
+    setGpsInfoBanner('Detecting your exact village & street...')
 
-    // Fast network/Wi-Fi/GPS fallback so it NEVER fails indoors!
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         await processCoordinates(pos.coords.latitude, pos.coords.longitude)
         setGpsLoading(false)
       },
       () => {
-        // Second attempt with relaxed accuracy & cached tower location
         navigator.geolocation.getCurrentPosition(
           async (pos2) => {
             await processCoordinates(pos2.coords.latitude, pos2.coords.longitude)
@@ -169,13 +192,13 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             if (err.code === 1) {
               setStatusError('Location permission blocked! Please turn ON Phone Location (GPS) and tap Allow.')
             } else {
-              setStatusError('Could not auto-detect GPS. Please search your village/street below (e.g. A. Kalappur, Singampunari).')
+              setStatusError('Could not detect GPS signal. Please search A. Kalappur or Singampunari below.')
             }
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
     )
   }
 
@@ -271,7 +294,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           </button>
         </div>
 
-        {/* Search by area, street name, pin code */}
+        {/* Search input */}
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -287,7 +310,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by area, street name, pin code (e.g. Singam, 630502)"
+            placeholder="Search by area, street name, pin code (e.g. Kalappur, 630501)"
             style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5 }}
           />
           {searchQuery && (
@@ -297,7 +320,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           )}
         </div>
 
-        {/* FLIPKART-STYLE AUTOCOMPLETE SEARCH SUGGESTIONS */}
+        {/* Autocomplete Suggestions */}
         {searchQuery.trim().length > 0 && (
           <div className="mb-3">
             {searchLoading && <div className="small text-muted mb-2">Searching locations...</div>}
@@ -352,7 +375,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           </div>
         )}
 
-        {/* Use my current location (GPS) */}
+        {/* Use my current location */}
         {!searchQuery.trim() && (
           <button
             type="button"
@@ -414,7 +437,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
             {filteredAddresses.length === 0 ? (
               <div className="p-3 rounded-3 border bg-light text-center small text-muted">
-                No saved addresses yet. Search your area above, tap <strong>Use my current location</strong>, or <strong>+ Add New</strong>.
+                No saved addresses yet. Tap <strong>Use my current location</strong> or <strong>+ Add New</strong>.
               </div>
             ) : (
               <div className="d-flex flex-column gap-2">
