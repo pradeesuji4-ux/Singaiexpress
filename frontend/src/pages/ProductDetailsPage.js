@@ -1,3 +1,4 @@
+import axios from 'axios'
 import { STORE_CONFIGS } from '../utils/storeTiming'
 import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -57,7 +58,15 @@ function ProductDetailsPage({ history, match }) {
 
 
     useEffect(() => {
-        dispatch(getProductDetails(productId))
+        (async () => {
+            try {
+                const tok = userInfo?.token || JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '';
+                const { data } = await axios.get(`/api/product/${productId}/`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {});
+                dispatch({ type: 'PRODUCT_DETAILS_SUCCESS', payload: data });
+            } catch (err) {
+                dispatch({ type: 'PRODUCT_DETAILS_FAIL', payload: err.response?.data?.detail || err.message });
+            }
+        })()
         dispatch({ type: UPDATE_PRODUCT_RESET })
         dispatch({ type: CREATE_PRODUCT_RESET })
         dispatch({ type: CARD_CREATE_RESET })
