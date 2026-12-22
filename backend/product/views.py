@@ -113,64 +113,65 @@ def _save_uploaded_image_to_db(request, updated_product):
 
 
 class ProductCreateView(APIView):
-    permission_classes = [CanManageProducts]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-
-        serializer = ProductSerializer(
-            data=request.data,
-            context={"request": request}
+        user = request.user
+        is_admin = bool(
+            getattr(user, "is_superuser", False)
+            or getattr(user, "is_staff", False)
+            or str(getattr(user, "email", "")).lower() in ["pradeepsivakumar004@gmail.com", "pradeesuji4@gmail.com"]
         )
+        if not is_admin:
+            return Response({"detail": "Only admin can create products."}, status=status.HTTP_403_FORBIDDEN)
 
-        if serializer.is_valid():
-            business_type = serializer.validated_data.get(
-                "business_type", "standard"
+        data = request.data
+        name = str(data.get("name") or "").strip()
+        description = str(data.get("description") or "").strip()
+        price_raw = data.get("price")
+        stock_raw = data.get("stock", 10)
+        btype = str(data.get("business_type") or "standard").strip()
+        cat_id = data.get("category")
+        image_file = request.FILES.get("image")
+        image_data = str(data.get("image_data") or "").strip()
+
+        if not name:
+            return Response({"detail": "Product name is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if not price_raw:
+            return Response({"detail": "Product price is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            from decimal import Decimal
+            price_val = Decimal(str(price_raw))
+            stock_val = int(stock_raw or 10)
+        except Exception:
+            return Response({"detail": "Please enter valid numeric price and stock."}, status=status.HTTP_400_BAD_REQUEST)
+
+        cat_obj = None
+        if cat_id not in (None, "", "null", "undefined"):
+            cat_obj = Category.objects.filter(id=cat_id).first()
+
+        try:
+            prod = Product(
+                name=name,
+                description=description or name,
+                price=price_val,
+                stock=stock_val,
+                business_type=btype if btype in ["standard", "daily_needs", "nightbite"] else "standard",
+                category=cat_obj,
+                in_stock=stock_val > 0,
             )
-
-            if not can_manage_store(request.user, business_type):
-                return Response(
-                    {"success": False, "detail": "You do not manage this store."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-
-            try:
-                product = serializer.save()
-                _save_uploaded_image_to_db(request, updated_product)
-            except Exception:
-                import logging
-                logging.getLogger(__name__).exception(
-                    "Product creation failed."
-                )
-                return Response(
-                    {"success": False, "detail": "Could not create product."},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
-
-            return Response(
-                {
-                    "success": True,
-                    "message": "Product created successfully.",
-                    "product": ProductSerializer(
-                        product,
-                        context={"request": request}
-                    ).data
-                },
-                status=status.HTTP_201_CREATED
-            )
-
-        return Response(
-            {
-                "success": False,
-                "errors": serializer.errors
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
+            if image_file:
+                prod.image = image_file
+            if image_data and image_data.startswith("data:image"):
+                prod.image_data = image_data
+            prod.save()
+            serializer = ProductSerializer(prod, context={"request": request})
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        except Exception as exc:
+            return Response({"detail": f"Save error: {str(exc)}"}, status=status.HTTP_400_BAD_REQUEST)
 
 
-# ==================================================
-# UPDATE PRODUCT
-# ==================================================
 
 class ProductEditView(APIView):
     permission_classes = [permissions.IsAuthenticated]
