@@ -303,7 +303,11 @@ function ProductDetailsPage() {
               )}
 
               {/* ACTION BUTTONS */}
-              {stock > 0 ? (
+              {!liveStatus.isOpen ? (
+                <div style={{ padding: '13px 16px', borderRadius: 12, background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontWeight: 800, fontSize: 13.5, textAlign: 'center', marginBottom: 16 }}>
+                  🔒 Store Currently Closed · Opens during {liveStatus.config.hoursText}
+                </div>
+              ) : stock > 0 ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 16 }}>
                   <button
                     type="button"

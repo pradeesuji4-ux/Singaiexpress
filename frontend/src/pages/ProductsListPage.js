@@ -647,6 +647,8 @@ function ProductsListPage() {
                         <span>{qty}</span>
                         <span onClick={e => handleIncrement(e, p, qty)} style={{ padding: '0 4px', fontWeight: 900 }}>+</span>
                       </div>
+                    ) : !liveStatus.isOpen ? (
+                      <div className="zm-add-btn" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#dc2626', fontSize: 10 }}>🔒 CLOSED</div>
                     ) : (
                       <button type="button" onClick={e => handleIncrement(e, p, 0)} className="zm-add-btn">
                         ADD +
@@ -757,6 +759,10 @@ function ProductsListPage() {
                           <Plus size={13} />
                         </button>
                       </div>
+                    ) : !liveStatus.isOpen ? (
+                      <span style={{ fontSize: 10, fontWeight: 800, color: '#dc2626', background: '#fef2f2', padding: '4px 8px', borderRadius: 8, border: '1px solid #fecaca' }}>
+                        🔒 Closed
+                      </span>
                     ) : (
                       <button
                         type="button"
