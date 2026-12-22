@@ -6,9 +6,9 @@ import { addToCart } from '../actions/cartActions'
 import { getWishlist } from '../actions/wishlistActions'
 import {
   Search, Clock, Zap, Flame, Sparkles, Heart, ShieldCheck, Truck,
-  RotateCcw, CreditCard, SlidersHorizontal, Settings, CheckCircle2, ArrowLeft
+  RotateCcw, CreditCard, SlidersHorizontal, CheckCircle2, ArrowLeft
 } from 'lucide-react'
-import { getStoreStatus, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
+import { getStoreStatus } from '../utils/storeTiming'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
@@ -92,13 +92,7 @@ function ProductsListPage() {
   const [addedId, setAddedId] = useState(null)
   const [alert, setAlert] = useState(null)
 
-  // Live Timing Control State
-  const [, setTimingTick] = useState(0)
-  const [showTimingModal, setShowTimingModal] = useState(false)
   const liveStatus = getStoreStatus(bType, userInfo)
-  const [editMode, setEditMode] = useState(liveStatus.config.mode)
-  const [editStart, setEditStart] = useState(liveStatus.config.startHour)
-  const [editEnd, setEditEnd] = useState(liveStatus.config.endHour)
 
   const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
@@ -110,10 +104,6 @@ function ProductsListPage() {
     setCatSlug('')
     setQ('')
     setSortBy('featured')
-    const st = getStoreStatus(bType, userInfo)
-    setEditMode(st.config.mode)
-    setEditStart(st.config.startHour)
-    setEditEnd(st.config.endHour)
   }, [bType])
 
   useEffect(() => {
@@ -129,18 +119,6 @@ function ProductsListPage() {
     axios.get(`${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}${cq}`, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
       .then(r => setProducts(Array.isArray(r.data) ? r.data : (r.data?.results || []))).catch(() => setProducts([])).finally(() => setLoading(false))
   }, [bType, catSlug, userInfo?.token])
-
-  const handleSaveTiming = (e) => {
-    e.preventDefault()
-    saveStoreConfig(bType, {
-      mode: editMode,
-      startHour: Number(editStart),
-      endHour: Number(editEnd),
-    })
-    setTimingTick(t => t + 1)
-    setShowTimingModal(false)
-    setAlert({ type: 'success', title: 'Store Timing Updated', message: `${theme.title} schedule updated!`, id: Date.now() })
-  }
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
@@ -200,21 +178,7 @@ function ProductsListPage() {
               </div>
             </div>
 
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setShowTimingModal(!showTimingModal)}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  background: 'rgba(15,23,42,0.75)', color: '#fde047',
-                  border: '1px solid rgba(253,224,71,0.4)', borderRadius: 999,
-                  fontSize: 11, fontWeight: 700, padding: '5px 12px', cursor: 'pointer',
-                }}
-              >
-                <Settings size={13} /> Change Timing
-              </button>
-            )}
-          </div>
+            </div>
 
           <h1 style={{ fontSize: 'clamp(22px, 5vw, 32px)', fontWeight: 900, margin: '0 0 4px' }}>{theme.title}</h1>
           <p style={{ fontSize: 13, opacity: 0.9, margin: '0 0 14px' }}>{theme.tagline} · {liveStatus.config.hoursText}</p>
@@ -226,72 +190,6 @@ function ProductsListPage() {
           </div>
         </div>
       </div>
-
-      {/* ADMIN DYNAMIC TIMING PANEL */}
-      {isAdmin && showTimingModal && (
-        <div style={{ maxWidth: 1120, margin: '12px auto 0', padding: '0 14px' }}>
-          <form onSubmit={handleSaveTiming} style={{
-            background: '#0f172a', color: '#f8fafc', borderRadius: 16, padding: 16,
-            border: '1px solid rgba(99,102,241,0.4)', boxShadow: '0 12px 28px rgba(0,0,0,0.2)',
-          }}>
-            <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10, color: '#a5b4fc' }}>
-              ⏰ Customize {theme.title} Timing
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
-              <div>
-                <label style={{ fontSize: 11, color: '#94a3b8' }}>Schedule Mode</label>
-                <select
-                  value={editMode}
-                  onChange={e => setEditMode(e.target.value)}
-                  style={{ width: '100%', padding: '8px', borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginTop: 4 }}
-                >
-                  <option value="24_7">Open 24/7 Always</option>
-                  <option value="scheduled">Custom Opening Hours</option>
-                  <option value="force_open">Force Open Now</option>
-                  <option value="force_closed">Force Close Temporarily</option>
-                </select>
-              </div>
-
-              {editMode === 'scheduled' && (
-                <>
-                  <div>
-                    <label style={{ fontSize: 11, color: '#94a3b8' }}>Opening Time (IST)</label>
-                    <select
-                      value={editStart}
-                      onChange={e => setEditStart(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginTop: 4 }}
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>{formatHour12(i)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, color: '#94a3b8' }}>Closing Time (IST)</label>
-                    <select
-                      value={editEnd}
-                      onChange={e => setEditEnd(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginTop: 4 }}
-                    >
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i}>{formatHour12(i)}</option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="submit" style={{ background: theme.accent, color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                Save Timing
-              </button>
-              <button type="button" onClick={() => setShowTimingModal(false)} style={{ background: 'transparent', color: '#94a3b8', border: '1px solid #334155', padding: '8px 14px', borderRadius: 8, fontSize: 12, cursor: 'pointer' }}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
 
       <div className="sv-body" style={{ maxWidth: 1120, margin: '0 auto', padding: '14px' }}>
         {/* STORE FEATURE & TRUST STRIP */}

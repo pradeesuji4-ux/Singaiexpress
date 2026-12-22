@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux'
 import { Link, useHistory } from 'react-router-dom'
 import { Crown, Users, ShieldCheck, Package, ShoppingCart, CreditCard, Settings, BarChart3, Server, ChevronDown, ChevronRight } from 'lucide-react'
 import { AuthAlertPopup } from '../utils/authAlert'
+import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
 
 const getApiBase = () => {
   if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
@@ -30,6 +31,7 @@ function SuperAdminDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [activeMod, setActiveMod] = useState('users')
   const [alert, setAlert] = useState(null)
+  const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
 
   const [newUsername, setNewUsername] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -106,6 +108,13 @@ function SuperAdminDashboardPage() {
     } catch (err) {
       setAlert({ type: 'error', title: 'Update Failed', message: err.response?.data?.detail || 'Could not update order.', id: Date.now() })
     }
+  }
+
+  const handleStoreTimingUpdate = (bType, field, value) => {
+    const updated = { ...timingConfigs[bType], [field]: field === 'mode' ? value : Number(value) }
+    saveStoreConfig(bType, updated)
+    setTimingConfigs(getStoreConfigs())
+    setAlert({ type: 'success', title: 'Store Timing Updated', message: `${updated.name} schedule saved!`, id: Date.now() })
   }
 
   if (loading) return <div className="container py-5 text-center"><h4>Loading SUPER ADMIN – Full Control...</h4></div>
@@ -346,17 +355,78 @@ function SuperAdminDashboardPage() {
         {/* 6. WEBSITE SETTINGS */}
         {activeMod === 'settings' && (
           <div>
-            <h5 className="fw-bold mb-3">⚙️ Website & Store Timing Configuration</h5>
+            <div className="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 className="fw-bold mb-0">⚙️ 3-Store Live Timing & Access Control</h5>
+                <small className="text-muted">Control opening hours, 24/7 mode, or instant open/close for all 3 stores.</small>
+              </div>
+            </div>
             <div className="row g-3">
-              {stores.map(st => (
-                <div className="col-md-4" key={st.business_type}>
-                  <div className="p-3 border rounded-3 bg-light">
-                    <h6 className="fw-bold">{st.name}</h6>
-                    <p className="small text-muted mb-2">Live IST Store Hours enforced automatically.</p>
-                    <Link to={`/home?business=${st.business_type}`} className="btn btn-sm btn-success">Open Live Store</Link>
+              {['standard', 'daily_needs', 'nightbite'].map(bKey => {
+                const cfg = timingConfigs[bKey] || {}
+                return (
+                  <div className="col-md-4" key={bKey}>
+                    <div className="p-3 border rounded-3 bg-light h-100 d-flex flex-column justify-content-between">
+                      <div>
+                        <div className="d-flex justify-content-between align-items-start mb-2">
+                          <h6 className="fw-bold mb-0">{cfg.name}</h6>
+                          <span className={`badge ${cfg.mode === 'force_closed' ? 'bg-danger' : 'bg-success'}`}>
+                            {cfg.mode === 'force_closed' ? 'CLOSED' : 'ACTIVE'}
+                          </span>
+                        </div>
+                        <p className="small text-primary fw-bold mb-3">Current: {cfg.hoursText}</p>
+
+                        <div className="mb-2">
+                          <label className="form-label small fw-bold text-muted mb-1">Schedule Mode</label>
+                          <select
+                            className="form-select form-select-sm"
+                            value={cfg.mode || 'scheduled'}
+                            onChange={e => handleStoreTimingUpdate(bKey, 'mode', e.target.value)}
+                          >
+                            <option value="24_7">Open 24/7 Always</option>
+                            <option value="scheduled">Custom Opening Hours</option>
+                            <option value="force_open">Force Open Now</option>
+                            <option value="force_closed">Force Close Temporarily</option>
+                          </select>
+                        </div>
+
+                        {cfg.mode === 'scheduled' && (
+                          <div className="row g-2 mb-3">
+                            <div className="col-6">
+                              <label className="form-label small fw-bold text-muted mb-1">Open Time</label>
+                              <select
+                                className="form-select form-select-sm"
+                                value={cfg.startHour}
+                                onChange={e => handleStoreTimingUpdate(bKey, 'startHour', e.target.value)}
+                              >
+                                {Array.from({ length: 24 }, (_, i) => (
+                                  <option key={i} value={i}>{formatHour12(i)}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="col-6">
+                              <label className="form-label small fw-bold text-muted mb-1">Close Time</label>
+                              <select
+                                className="form-select form-select-sm"
+                                value={cfg.endHour}
+                                onChange={e => handleStoreTimingUpdate(bKey, 'endHour', e.target.value)}
+                              >
+                                {Array.from({ length: 24 }, (_, i) => (
+                                  <option key={i} value={i}>{formatHour12(i)}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <Link to={`/home?business=${bKey}`} className="btn btn-sm btn-outline-primary fw-bold w-100 mt-2">
+                        Preview Live Store →
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}
