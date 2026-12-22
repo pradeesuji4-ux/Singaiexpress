@@ -338,22 +338,7 @@ function ProductDetailsPage() {
                 </button>
               )}
 
-              {/* ADMIN EDIT / DELETE CONTROLS */}
-              {(canManageProducts(userInfo) || canDeleteProducts(userInfo)) && (
-                <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px dashed #cbd5e1' }}>
-                  {canManageProducts(userInfo) && (
-                    <Link to={`/product-update/${product.id}/`} className="btn btn-sm btn-outline-primary fw-bold d-inline-flex align-items-center gap-1">
-                      <Edit3 size={14} /> Edit Product
-                    </Link>
-                  )}
-                  {canDeleteProducts(userInfo) && (
-                    <button type="button" onClick={handleDelete} className="btn btn-sm btn-outline-danger fw-bold d-inline-flex align-items-center gap-1">
-                      <Trash2 size={14} /> Delete
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+                          </div>
 
             {/* STORE-SPECIFIC PROMISES */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16, paddingTop: 14, borderTop: '1px solid #e2e8f0' }}>
