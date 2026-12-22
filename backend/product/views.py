@@ -159,7 +159,6 @@ class ProductCreateView(APIView):
                 stock=stock_val,
                 business_type=btype if btype in ["standard", "daily_needs", "nightbite"] else "standard",
                 category=cat_obj,
-                in_stock=stock_val > 0,
             )
             if image_file:
                 prod.image = image_file
