@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, Link, useHistory } from 'react-router-dom'
 import { addToCart, removeFromCart } from '../actions/cartActions'
 import {
-  Search, Clock, Zap, Flame, Sparkles, MapPin,
+  Search, Clock, Zap, Flame, Sparkles, MapPin, ChevronRight, Home as HomeIcon, AlertTriangle,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
   ArrowRight, Plus, Minus, Gift, RotateCcw, CalendarClock, Newspaper,
   Truck, ShieldCheck, CheckCircle2
@@ -12,6 +12,8 @@ import {
 import { getStoreStatus } from '../utils/storeTiming'
 import { getStoreOffers } from '../utils/storeOffers'
 import { getDeliveryAreas } from '../utils/deliveryAreas'
+import AddressPickerSheet from '../components/AddressPickerSheet'
+import { getAllAddress } from '../actions/userActions'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 
@@ -104,11 +106,48 @@ function ProductsListPage() {
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
 
-  const availableAreas = getDeliveryAreas()
-  const [selectedArea, setSelectedArea] = useState(() => {
-    const saved = localStorage.getItem('sv_delivery_area')
-    return (saved && availableAreas.includes(saved)) ? saved : availableAreas[0]
+  const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
+  const [addrSheetOpen, setAddrSheetOpen] = useState(false)
+  const [selectedLocation, setSelectedLocation] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('sv_selected_loc_v1') || 'null')
+      if (saved && saved.title) return saved
+    } catch {}
+    return {
+      id: 'default-singampunari',
+      tag: 'HOME',
+      title: 'Singampunari Royal Mobiles, Singampunari',
+      subtitle: 'Within 5 km radius · Singampunari 630502',
+      deliverable: true,
+      distanceKm: 0,
+      warning: '',
+    }
   })
+  const selectedArea = selectedLocation?.title || 'Singampunari'
+
+  useEffect(() => {
+    if (userInfo?.token) {
+      dispatch(getAllAddress())
+    }
+  }, [dispatch, userInfo])
+
+  useEffect(() => {
+    if (Array.isArray(addresses) && addresses.length > 0 && selectedLocation?.id === 'default-singampunari') {
+      const def = addresses.find(a => a.is_default) || addresses[0]
+      const fullStr = [def.house_no, def.landmark, def.city, def.state].filter(Boolean).join(', ')
+      const is5km = `${fullStr} ${def.pin_code}`.toLowerCase().match(/singampunari|kannamangalapatti|kalappur|kottai|mallakottai|630502|630501/)
+      const nextLoc = {
+        id: def.id,
+        tag: 'HOME',
+        title: `${def.house_no}, ${def.city}`,
+        subtitle: `${fullStr} - ${def.pin_code}`,
+        deliverable: Boolean(is5km),
+        warning: is5km ? '' : 'Not deliverable for this address (Outside 5 km of Singampunari Royal Mobiles).',
+      }
+      setSelectedLocation(nextLoc)
+      localStorage.setItem('sv_selected_loc_v1', JSON.stringify(nextLoc))
+    }
+  }, [addresses, selectedLocation?.id])
 
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
@@ -152,10 +191,15 @@ function ProductsListPage() {
       .finally(() => setLoading(false))
   }, [bType, catSlug, userInfo?.token])
 
-  const handleAreaChange = (area) => {
-    setSelectedArea(area)
-    localStorage.setItem('sv_delivery_area', area)
-    setAlert({ type: 'success', title: 'Delivery Area Set', message: `Delivering to ${area}`, id: Date.now() })
+  const handleLocationPicked = (locObj) => {
+    setSelectedLocation(locObj)
+    localStorage.setItem('sv_selected_loc_v1', JSON.stringify(locObj))
+    localStorage.setItem('sv_delivery_area', locObj.title)
+    if (locObj.deliverable) {
+      setAlert({ type: 'success', title: 'Delivery Address Set', message: locObj.title, id: Date.now() })
+    } else {
+      setAlert({ type: 'error', title: 'Not Deliverable', message: locObj.warning, id: Date.now() })
+    }
   }
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
@@ -178,6 +222,10 @@ function ProductsListPage() {
 
   const handleIncrement = (e, p, currentQty) => {
     e.preventDefault(); e.stopPropagation()
+    if (selectedLocation && selectedLocation.deliverable === false) {
+      setAlert({ type: 'error', title: 'Not Deliverable', message: selectedLocation.warning || 'Outside 5 km of Singampunari Royal Mobiles.', id: Date.now() })
+      return
+    }
     if (!liveStatus.isOpen) {
       setAlert({ type: 'error', title: 'Store Closed', message: `Open during ${liveStatus.config.hoursText}.`, id: Date.now() })
       return
@@ -229,6 +277,12 @@ function ProductsListPage() {
   return (
     <div style={{ background: theme.pageBg, minHeight: '100vh', paddingBottom: 118, fontFamily: 'system-ui, -apple-system, sans-serif', transition: 'background 0.3s ease' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
+      <AddressPickerSheet
+        open={addrSheetOpen}
+        onClose={() => setAddrSheetOpen(false)}
+        selectedLocation={selectedLocation}
+        onSelectLocation={handleLocationPicked}
+      />
 
       {/* 1. STICKY DELIVERY AREA + 3-STORE SWITCHER BAR */}
       <header style={{
@@ -240,38 +294,49 @@ function ProductsListPage() {
         zIndex: 25,
         boxShadow: '0 2px 12px rgba(15, 23, 42, 0.04)',
       }}>
-        <div style={{
-          background: '#090d16',
-          color: '#f8fafc',
-          padding: '5px 76px 5px 12px',
-          fontSize: 11,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-        }}>
-          <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
-          <span style={{ color: '#94a3b8', fontWeight: 600, flexShrink: 0 }}>Deliver to:</span>
-          <select
-            value={selectedArea}
-            onChange={(e) => handleAreaChange(e.target.value)}
-            aria-label="Select delivery area"
-            style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              color: '#ffffff',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              borderRadius: 6,
-              padding: '1.5px 6px',
-              fontSize: 11,
-              fontWeight: 800,
-              outline: 'none',
-              cursor: 'pointer',
-            }}
-          >
-            {availableAreas.map(v => (
-              <option key={v} value={v} style={{ background: '#0f172a', color: '#fff' }}>{v}</option>
-            ))}
-          </select>
-        </div>
+        <button
+          type="button"
+          onClick={() => setAddrSheetOpen(true)}
+          style={{
+            width: '100%',
+            background: selectedLocation?.deliverable === false ? '#7f1d1d' : '#090d16',
+            color: '#f8fafc',
+            border: 'none',
+            padding: '7px 76px 7px 12px',
+            fontSize: 11.5,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            textAlign: 'left',
+            cursor: 'pointer',
+          }}
+        >
+          <HomeIcon size={13} color="#38bdf8" style={{ flexShrink: 0 }} />
+          <span style={{ fontWeight: 900, color: '#38bdf8', fontSize: 10.5, letterSpacing: '0.03em', flexShrink: 0 }}>
+            {selectedLocation?.tag || 'HOME'}
+          </span>
+          <span style={{ fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {selectedLocation?.title || 'Singampunari Royal Mobiles, Singampunari'}
+          </span>
+          <ChevronRight size={14} color="#94a3b8" style={{ flexShrink: 0 }} />
+        </button>
+
+        {selectedLocation?.deliverable === false && (
+          <div style={{
+            background: '#fef2f2',
+            borderBottom: '1px solid #fecaca',
+            color: '#b91c1c',
+            padding: '6px 76px 6px 12px',
+            fontSize: 11,
+            fontWeight: 800,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+          }}>
+            <AlertTriangle size={13} style={{ flexShrink: 0 }} />
+            <span>Not deliverable for this address (Outside 5 km of Singampunari Royal Mobiles)</span>
+          </div>
+        )}
 
         <div style={{ padding: '6px 76px 7px 12px' }}>
           <div style={{
