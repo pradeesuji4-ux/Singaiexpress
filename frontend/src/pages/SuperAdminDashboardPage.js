@@ -7,6 +7,7 @@ import { AuthAlertPopup } from '../utils/authAlert'
 import { compressImageFile } from '../utils/imageCompress'
 import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTiming'
 import { getStoreOffers, saveStoreOffer } from '../utils/storeOffers'
+import { getDeliveryAreas, saveDeliveryAreas } from '../utils/deliveryAreas'
 
 const getApiBase = () => {
   if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
@@ -143,6 +144,26 @@ function SuperAdminDashboardPage() {
 
   const handleSaveOfferToast = (storeName) => {
     setAlert({ type: 'success', title: 'Offer Updated!', message: `Live offer settings saved for ${storeName}.`, id: Date.now() })
+  }
+
+  const handleAddDeliveryArea = (e) => {
+    e.preventDefault()
+    const trimmed = newAreaInput.trim()
+    if (!trimmed) return
+    const updated = saveDeliveryAreas([...deliveryAreas, trimmed])
+    setDeliveryAreas(updated)
+    setNewAreaInput('')
+    setAlert({ type: 'success', title: 'Delivery Area Added', message: `"${trimmed}" is now live in the store header!`, id: Date.now() })
+  }
+
+  const handleRemoveDeliveryArea = (areaName) => {
+    if (deliveryAreas.length <= 1) {
+      setAlert({ type: 'error', title: 'Cannot Remove', message: 'At least 1 delivery area is required.', id: Date.now() })
+      return
+    }
+    const updated = saveDeliveryAreas(deliveryAreas.filter(a => a !== areaName))
+    setDeliveryAreas(updated)
+    setAlert({ type: 'info', title: 'Area Removed', message: `"${areaName}" removed from delivery list.`, id: Date.now() })
   }
 
   if (loading) return <div className="container py-5 text-center"><h4>Loading SUPER ADMIN – Full Control...</h4></div>
@@ -560,6 +581,43 @@ function SuperAdminDashboardPage() {
                   </div>
                 )
               })}
+            </div>
+            <hr className="my-4" />
+            <div className="mb-3">
+              <h5 className="fw-bold mb-0">📍 Delivery Areas & Villages Manager</h5>
+              <small className="text-muted">Add or remove villages/areas shown in the "Deliver to:" selector across all 3 stores.</small>
+            </div>
+            <div className="p-3 border rounded-3 bg-light">
+              <form onSubmit={handleAddDeliveryArea} className="d-flex gap-2 mb-3" style={{ maxWidth: 460 }}>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="Enter new village or area name (e.g. Eriyur)"
+                  value={newAreaInput}
+                  onChange={e => setNewAreaInput(e.target.value)}
+                />
+                <button type="submit" className="btn btn-sm btn-primary fw-bold px-3 text-nowrap">
+                  + Add Area
+                </button>
+              </form>
+              <div className="d-flex flex-wrap gap-2">
+                {deliveryAreas.map(area => (
+                  <span
+                    key={area}
+                    className="badge bg-white text-dark border d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill shadow-sm"
+                    style={{ fontSize: 12 }}
+                  >
+                    <span>📍 {area}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveDeliveryArea(area)}
+                      className="btn-close"
+                      style={{ fontSize: 9 }}
+                      aria-label={`Remove ${area}`}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         )}

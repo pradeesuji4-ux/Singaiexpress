@@ -10,17 +10,12 @@ import {
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { getStoreOffers } from '../utils/storeOffers'
+import { getDeliveryAreas } from '../utils/deliveryAreas'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
 
-const LOCAL_VILLAGES = [
-  'Singampunari Town',
-  'Kannamangalapatti',
-  'A. Kalappur',
-  'S.S. Kottai',
-  'Piranmalai',
-]
+
 
 const STORE_THEMES = {
   standard: {
@@ -93,7 +88,11 @@ function ProductsListPage() {
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
 
-  const [selectedArea, setSelectedArea] = useState(() => localStorage.getItem('sv_delivery_area') || 'Singampunari Town')
+  const availableAreas = getDeliveryAreas()
+  const [selectedArea, setSelectedArea] = useState(() => {
+    const saved = localStorage.getItem('sv_delivery_area')
+    return (saved && availableAreas.includes(saved)) ? saved : availableAreas[0]
+  })
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -253,7 +252,7 @@ function ProductsListPage() {
               maxWidth: '100%',
             }}
           >
-            {LOCAL_VILLAGES.map(v => (
+            {availableAreas.map(v => (
               <option key={v} value={v} style={{ background: '#0f172a', color: '#fff' }}>{v}</option>
             ))}
           </select>
