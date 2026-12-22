@@ -1,21 +1,22 @@
 .floating-menu-wrapper {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  z-index: 9990;
+  position: fixed !important;
+  top: 14px !important;
+  right: 14px !important;
+  left: auto !important;
+  z-index: 99999 !important;
 }
 
 .floating-menu-button {
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
   color: #ffffff;
   display: grid;
   place-items: center;
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.35);
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .floating-menu-button:active {
@@ -23,35 +24,34 @@
 }
 
 .floating-menu-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  z-index: 9988;
-  animation: svMenuFade 0.2s ease both;
-}
-
-@keyframes svMenuFade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes svDrawerSlide {
-  from { opacity: 0; transform: translateY(-14px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  position: fixed !important;
+  inset: 0 !important;
+  background: rgba(15, 23, 42, 0.58) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  z-index: 99990 !important;
 }
 
 .floating-menu-panel {
-  position: fixed;
-  top: 68px;
-  right: 14px;
-  width: calc(100vw - 28px);
-  max-width: 325px;
-  max-height: calc(100dvh - 84px);
-  overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 22px;
-  box-shadow: 0 25px 55px -12px rgba(15, 23, 42, 0.28);
-  z-index: 9991;
-  animation: svDrawerSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  position: fixed !important;
+  top: 68px !important;
+  right: 14px !important;
+  left: auto !important;
+  width: calc(100vw - 28px) !important;
+  max-width: 330px !important;
+  max-height: calc(100dvh - 84px) !important;
+  overflow-y: auto !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 28px 60px -12px rgba(15, 23, 42, 0.38) !important;
+  z-index: 99995 !important;
+  animation: svMenuPop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes svMenuPop {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .sv-fm-banner {
@@ -64,7 +64,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   padding: 3px 10px;
   border-radius: 999px;
 }
@@ -74,7 +74,7 @@
   height: 28px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -85,7 +85,7 @@
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
   font-weight: 800;
   font-size: 18px;
@@ -99,6 +99,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  background: #ffffff;
 }
 
 .floating-menu-links a {
@@ -108,14 +109,15 @@
   padding: 10px 11px;
   border-radius: 13px;
   text-decoration: none !important;
-  color: #1e293b !important;
+  color: #0f172a !important;
   font-size: 14px;
   font-weight: 600;
-  transition: all 0.18s ease;
+  background: #ffffff;
+  transition: background 0.18s ease, transform 0.18s ease;
 }
 
 .floating-menu-links a:hover, .floating-menu-links a.sv-fm-active {
-  background: #f8fafc;
+  background: #f1f5f9;
   transform: translateX(3px);
 }
 
