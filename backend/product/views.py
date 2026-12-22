@@ -38,6 +38,7 @@ class ProductPagination(PageNumberPagination):
 # ==================================================
 
 class ProductView(APIView):
+    permission_classes = [permissions.AllowAny]
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -231,6 +232,7 @@ class ProductView(APIView):
 # ==================================================
 
 class ProductDetailView(APIView):
+    permission_classes = [permissions.AllowAny]
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -457,6 +459,7 @@ class ProductDeleteView(APIView):
 # CATEGORY LIST API
 # ==================================================
 class CategoryListView(APIView):
+    permission_classes = [permissions.AllowAny]
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
