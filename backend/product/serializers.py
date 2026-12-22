@@ -6,6 +6,7 @@ from .models import Product, Category
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    image_data = serializers.CharField(required=False, allow_blank=True, default="")
     category_name = serializers.CharField(
         source="category.name",
         read_only=True,
