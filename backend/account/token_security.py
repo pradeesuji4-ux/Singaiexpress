@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import F
 
@@ -55,6 +56,9 @@ class VersionedTokenRefreshSerializer(TokenRefreshSerializer):
 
         if not user_id:
             raise InvalidToken("Invalid refresh token.")
+
+        if not User.objects.filter(pk=user_id, is_active=True).exists():
+            raise InvalidToken("User account is inactive or unavailable.")
 
         current_version = (
             AuthTokenVersion.objects.filter(user_id=user_id)

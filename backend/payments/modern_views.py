@@ -104,11 +104,10 @@ class CreatePaymentIntentView(APIView):
                 },
             )
         except stripe.StripeError as exc:
-            print(
-                "STRIPE PAYMENT INTENT ERROR:",
+            import logging
+            logging.getLogger(__name__).error(
+                "Stripe PaymentIntent creation failed (%s)",
                 type(exc).__name__,
-                str(exc),
-                flush=True
             )
             return Response(
                 {"detail": "Unable to initialize payment."},

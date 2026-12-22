@@ -18,7 +18,8 @@ class OrderError(Exception):
 
 
 NEXT_STATUS = {
-    "pending": ["paid", "cancelled"],
+    # Payment verification, not staff, must move pending -> paid.
+    "pending": ["cancelled"],
     "paid": ["shipped", "cancelled"],
     "shipped": ["delivered"],
     "delivered": [],
@@ -106,44 +107,57 @@ class MyOrderCancelView(APIView):
 
 
 class UpdateOrderStatusView(APIView):
-    """Staff/Manager/StoreAdmin: move order through the status flow."""
+    """Staff/Manager/StoreAdmin: move orders through allowed status transitions."""
     permission_classes = [CanUpdateOrderStatus]
 
     def put(self, request, pk):
         new_status = request.data.get("status")
 
-        stores = allowed_store_types(request.user)
+        if not isinstance(new_status, str) or new_status not in NEXT_STATUS:
+            return Response(
+                {"detail": "Invalid status.", "allowed": list(NEXT_STATUS)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
+        stores = allowed_store_types(request.user)
         order_queryset = OrderModel.objects.all()
         if stores is not None:
-            order_queryset = order_queryset.filter(
-                business_type__in=stores
+            order_queryset = order_queryset.filter(business_type__in=stores)
+
+        with transaction.atomic():
+            order = get_object_or_404(
+                order_queryset.select_for_update(),
+                pk=pk,
             )
 
-        order = get_object_or_404(
-            order_queryset,
-            pk=pk
-        )
+            if new_status not in NEXT_STATUS[order.status]:
+                return Response(
+                    {
+                        "detail": f"Cannot move from '{order.status}' to '{new_status}'.",
+                        "allowed_next": NEXT_STATUS[order.status],
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        if new_status not in NEXT_STATUS:
-            return Response({"detail": "Invalid status.", "allowed": list(NEXT_STATUS)}, status=400)
-        if new_status not in NEXT_STATUS[order.status]:
-            return Response(
-                {"detail": f"Cannot move from '{order.status}' to '{new_status}'.",
-                 "allowed_next": NEXT_STATUS[order.status]},
-                status=400,
-            )
-
-        if new_status == "cancelled":
-            try:
-                order = cancel_order(order.pk)
-            except OrderError as e:
-                return Response({"detail": str(e)}, status=400)
-        else:
-            order.status = new_status
-            if new_status == "delivered":
-                order.is_delivered = True
-                order.delivered_at = timezone.now()
-            order.save()
+            if new_status == "cancelled":
+                try:
+                    order = cancel_order(order.pk)
+                except OrderError as exc:
+                    return Response(
+                        {"detail": str(exc)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+            else:
+                order.status = new_status
+                if new_status == "delivered":
+                    order.is_delivered = True
+                    order.delivered_at = timezone.now()
+                order.save(
+                    update_fields=[
+                        "status",
+                        "is_delivered",
+                        "delivered_at",
+                    ]
+                )
 
         return Response(MyOrderSerializer(order).data)

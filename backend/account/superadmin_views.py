@@ -169,6 +169,11 @@ class SuperAdminOverviewView(APIView):
         })
 
 
+
+from django.core.validators import validate_email
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from .token_security import bump_auth_version
 @method_decorator(csrf_exempt, name='dispatch')
 class SuperAdminActionView(APIView):
     permission_classes = [IsSuperOrStaff]
@@ -180,63 +185,111 @@ class SuperAdminActionView(APIView):
             username = (request.data.get("username") or "").strip()
             email = (request.data.get("email") or "").strip().lower()
             password = request.data.get("password") or ""
-            is_staff = bool(request.data.get("is_staff", False))
-            if not username or not email or len(password) < 6:
-                return Response({"detail": "Provide username, valid email, and password (6+ chars)."}, status=400)
+            is_staff = request.data.get("is_staff", False)
+
+            if not isinstance(is_staff, bool):
+                return Response({"detail": "is_staff must be true or false."}, status=400)
+
+            try:
+                User._meta.get_field("username").clean(username, None)
+                validate_email(email)
+                validate_password(password)
+            except DjangoValidationError as exc:
+                return Response({"detail": exc.messages}, status=400)
+
             if User.objects.filter(email__iexact=email).exists():
                 return Response({"detail": "A user with this email already exists."}, status=400)
             if User.objects.filter(username__iexact=username).exists():
                 return Response({"detail": "Username already taken."}, status=400)
-            u = User.objects.create_user(username=username, email=email, password=password, is_staff=is_staff)
-            return Response({"detail": f"Created user {u.username} ({u.email}) successfully."})
+
+            user = User.objects.create_user(
+                username=username, email=email,
+                password=password, is_staff=is_staff
+            )
+            return Response({"detail": f"Created user {user.username} successfully."}, status=201)
 
         if action == "edit_user":
             target = User.objects.filter(pk=request.data.get("user_id")).first()
-            if not target:
-                return Response({"detail": "User not found."}, status=404)
-            new_name = (request.data.get("username") or "").strip()
-            new_email = (request.data.get("email") or "").strip().lower()
-            if new_name:
-                target.username = new_name
-            if new_email:
-                target.email = new_email
+            if not target or target.is_superuser:
+                return Response({"detail": "User not found or cannot edit SuperAdmin."}, status=404)
+
+            username = (request.data.get("username") or "").strip()
+            email = (request.data.get("email") or "").strip().lower()
+
+            try:
+                if username:
+                    User._meta.get_field("username").clean(username, target)
+                    if User.objects.filter(username__iexact=username).exclude(pk=target.pk).exists():
+                        return Response({"detail": "Username already taken."}, status=400)
+                    target.username = username
+
+                if email:
+                    validate_email(email)
+                    if User.objects.filter(email__iexact=email).exclude(pk=target.pk).exists():
+                        return Response({"detail": "Email already in use."}, status=400)
+                    target.email = email
+            except DjangoValidationError as exc:
+                return Response({"detail": exc.messages}, status=400)
+
+            if not username and not email:
+                return Response({"detail": "Provide a username or email to update."}, status=400)
+
             target.save(update_fields=["username", "email"])
-            return Response({"detail": f"Updated user #{target.id} details."})
+            return Response({"detail": f"Updated user #{target.pk}."})
 
         if action == "toggle_user_block":
             target = User.objects.filter(pk=request.data.get("user_id")).first()
             if not target or target.is_superuser:
                 return Response({"detail": "Cannot block SuperAdmin or invalid user."}, status=400)
-            target.is_active = not target.is_active
-            target.save(update_fields=["is_active"])
-            return Response({"detail": f"User {target.username} is now {'Active' if target.is_active else 'Blocked'}."})
+
+            from django.db import transaction
+            with transaction.atomic():
+                target.is_active = not target.is_active
+                target.save(update_fields=["is_active"])
+                bump_auth_version(target)
+
+            state = "Active" if target.is_active else "Blocked"
+            return Response({"detail": f"User {target.username} is now {state}."})
 
         if action == "delete_user":
             target = User.objects.filter(pk=request.data.get("user_id")).first()
             if not target or target.is_superuser:
-                return Response({"detail": "Cannot delete SuperAdmin."}, status=400)
+                return Response({"detail": "Cannot delete SuperAdmin or invalid user."}, status=400)
             name = target.username
             target.delete()
             return Response({"detail": f"User {name} deleted permanently."})
 
         if action == "assign_role":
             email = (request.data.get("email") or "").strip().lower()
-            b_type = request.data.get("business_type", "standard")
+            business_type = request.data.get("business_type", "standard")
             role = request.data.get("role", "staff")
+
+            valid_stores = {value for value, _ in StoreMembership.STORE_CHOICES}
+            valid_roles = {value for value, _ in StoreMembership.ROLE_CHOICES}
+
+            if business_type not in valid_stores or role not in valid_roles:
+                return Response({"detail": "Invalid store type or role."}, status=400)
+
             target = User.objects.filter(email__iexact=email).first()
             if not target:
                 return Response({"detail": "No user found with this email."}, status=404)
-            target.is_staff = True
-            target.save(update_fields=["is_staff"])
+            if target.is_superuser:
+                return Response({"detail": "SuperAdmin cannot be assigned a store role."}, status=400)
+
             StoreMembership.objects.update_or_create(
                 user=target,
-                business_type=b_type,
-                defaults={"role": role, "is_active": True}
+                business_type=business_type,
+                defaults={"role": role, "is_active": True},
             )
-            return Response({"detail": f"Assigned {role} in {b_type} to {target.username}."})
+            return Response({"detail": f"Assigned {role} in {business_type} to {target.username}."})
 
         if action == "remove_role":
-            StoreMembership.objects.filter(pk=request.data.get("membership_id")).delete()
+            membership = StoreMembership.objects.filter(
+                pk=request.data.get("membership_id")
+            ).first()
+            if not membership:
+                return Response({"detail": "Membership not found."}, status=404)
+            membership.delete()
             return Response({"detail": "Role removed."})
 
         return Response({"detail": "Unknown action."}, status=400)

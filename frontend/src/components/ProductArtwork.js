@@ -4,7 +4,7 @@ const API_ORIGIN = process.env.REACT_APP_API_URL || ['https:/', ['singaiexpress'
 
 export function ProductArtwork({ product, style = {} }) {
   const [failed, setFailed] = useState(false)
-  const raw = (product?.image || '').trim()
+  const raw = (product?.image_data || product?.image || '').trim()
   const src = !raw ? '' : (raw.startsWith('http') || raw.startsWith('data:')) ? raw : `${API_ORIGIN}${raw.startsWith('/') ? '' : '/'}${raw}`
 
   useEffect(() => { setFailed(false) }, [src])

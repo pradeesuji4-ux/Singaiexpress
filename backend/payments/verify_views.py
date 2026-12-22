@@ -98,13 +98,40 @@ class VerifyPaymentView(APIView):
             return Response({"detail": "Invalid payment metadata. Your payment has been refunded."}, status=status.HTTP_400_BAD_REQUEST)
 
 
+        # Merge duplicate product IDs before checking stock.
+        merged = {}
+        for pid, qty, metadata_price, metadata_name in normalized:
+            if pid in merged:
+                old_qty, old_price, old_name = merged[pid]
+                if old_price != metadata_price or old_name != metadata_name:
+                    _auto_refund(intent)
+                    return Response(
+                        {"detail": "Inconsistent payment metadata. Refund initiated."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                merged[pid] = (old_qty + qty, old_price, old_name)
+            else:
+                merged[pid] = (qty, metadata_price, metadata_name)
+
+        if any(qty > 20 for qty, _, _ in merged.values()):
+            _auto_refund(intent)
+            return Response(
+                {"detail": "Payment quantity limit exceeded. Refund initiated."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        normalized = [
+            (pid, qty, price, name)
+            for pid, (qty, price, name) in merged.items()
+        ]
+
         try:
             with transaction.atomic():
                 product_ids = [row[0] for row in normalized]
                 locked_products = list(Product.objects.select_for_update().filter(id__in=product_ids))
                 products = {p.id: p for p in locked_products}
                 if len(products) != len(set(product_ids)):
-                    _auto_refund(intent)
+                    transaction.on_commit(lambda: _auto_refund(intent))
                     return Response({"detail": "One or more products no longer exist. Your payment has been refunded."}, status=status.HTTP_404_NOT_FOUND)
 
                 total = Decimal("0.00")
@@ -112,21 +139,35 @@ class VerifyPaymentView(APIView):
                 for pid, qty, metadata_price, metadata_name in normalized:
                     product = products[pid]
                     if not product.is_active:
-                        _auto_refund(intent)
+                        transaction.on_commit(lambda: _auto_refund(intent))
                         return Response({"detail": f"{product.name} is no longer available. Your payment has been refunded."}, status=status.HTTP_409_CONFLICT)
                     if product.stock < qty:
-                        _auto_refund(intent)
+                        transaction.on_commit(lambda: _auto_refund(intent))
                         return Response({"detail": f"Insufficient stock for {product.name}. Your payment has been refunded."}, status=status.HTTP_409_CONFLICT)
-                    price = Decimal(str(metadata_price if metadata_price is not None else product.price)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-                    if price <= 0:
-                        return Response({"detail": "Invalid item price."}, status=status.HTTP_400_BAD_REQUEST)
+                    try:
+                        price = Decimal(
+                            str(metadata_price if metadata_price is not None else product.price)
+                        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                    except (InvalidOperation, TypeError, ValueError):
+                        transaction.on_commit(lambda: _auto_refund(intent))
+                        return Response(
+                            {"detail": "Invalid item price. Refund initiated."},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+                    if not price.is_finite() or price <= 0:
+                        transaction.on_commit(lambda: _auto_refund(intent))
+                        return Response(
+                            {"detail": "Invalid item price. Refund initiated."},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
                     line_total = (price * qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
                     total += line_total
                     order_item_data.append({"product": product, "name": metadata_name or product.name, "qty": qty, "price": price, "line_total": line_total})
 
                 expected_paise = int((total * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
                 if intent.amount_received != expected_paise:
-                    _auto_refund(intent)
+                    transaction.on_commit(lambda: _auto_refund(intent))
                     return Response({"detail": "Payment amount mismatch. Your payment has been refunded."}, status=status.HTTP_400_BAD_REQUEST)
 
                 address_text = (f"{address.name}, {address.house_no}, {address.landmark}, "
@@ -139,6 +180,7 @@ class VerifyPaymentView(APIView):
                     payment_reference=intent.id,
                     address=address_text,
                     paid_status=True,
+                    status="paid",
                     paid_at=timezone.now(),
                     total_price=total,
                 )

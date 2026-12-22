@@ -99,9 +99,9 @@ function Product({ product }) {
                     aria-label={`View ${product.name}`}
                 >
                     <div className="premium-product-image-container">
-                        {!imageError && product.image ? (
+                        {!imageError && (product.image_data || product.image) ? (
                             <img
-                                src={product.image}
+                                src={(product.image_data || product.image)}
                                 alt={product.name || 'Product'}
                                 className="premium-product-image"
                                 loading="lazy"
