@@ -6,7 +6,7 @@ import { addToCart, removeFromCart } from '../actions/cartActions'
 import {
   Search, Clock, Zap, Flame, Sparkles, MapPin,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
-  CheckCircle2, Truck, ShieldCheck, ArrowRight, Plus, Minus, Gift
+  ArrowRight, Plus, Minus, Gift, RotateCcw
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { getStoreOffers } from '../utils/storeOffers'
@@ -14,12 +14,20 @@ import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
 
-const STORE_CLOUD_THEMES = {
+const LOCAL_VILLAGES = [
+  'Singampunari Town',
+  'Kannamangalapatti',
+  'A. Kalappur',
+  'S.S. Kottai',
+  'Piranmalai',
+]
+
+const STORE_THEMES = {
   standard: {
     title: 'ShopVerse Marketplace',
     subtitle: 'Electronics, Fashion, Home Appliances & Rentals',
-    cloudGrad: 'linear-gradient(145deg, #0b1120 0%, #1e1b4b 48%, #312e81 100%)',
-    cardGlow: '0 10px 28px rgba(79, 70, 229, 0.14)',
+    heroGrad: 'linear-gradient(135deg, #090d16 0%, #1e1b4b 45%, #3730a3 85%, #4f46e5 100%)',
+    cardShadow: '0 8px 24px rgba(79, 70, 229, 0.12)',
     accent: '#6366f1',
     accentDark: '#4f46e5',
     softBg: '#eef2ff',
@@ -27,13 +35,8 @@ const STORE_CLOUD_THEMES = {
     ph: 'Search mobiles, fashion, watches, home...',
     Icon: Clock,
     etaBadge: '2-Day Delivery',
-    steps: [
-      { step: '1', label: 'Pick Item' },
-      { step: '2', label: 'UPI / COD' },
-      { step: '3', label: '2-Day Delivery' },
-    ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_499', label: 'Under ₹499' },
       { id: 'under_999', label: 'Under ₹999' },
       { id: 'under_2499', label: 'Under ₹2,499' },
@@ -42,8 +45,8 @@ const STORE_CLOUD_THEMES = {
   daily_needs: {
     title: 'SingaiExpress Daily Needs',
     subtitle: 'Farm Fresh Milk, Eggs, Fruits, Vegetables & Groceries',
-    cloudGrad: 'linear-gradient(145deg, #042f2e 0%, #064e3b 50%, #047857 100%)',
-    cardGlow: '0 10px 28px rgba(16, 185, 129, 0.14)',
+    heroGrad: 'linear-gradient(135deg, #022c22 0%, #064e3b 48%, #047857 85%, #10b981 100%)',
+    cardShadow: '0 8px 24px rgba(16, 185, 129, 0.12)',
     accent: '#10b981',
     accentDark: '#059669',
     softBg: '#ecfdf5',
@@ -51,13 +54,8 @@ const STORE_CLOUD_THEMES = {
     ph: 'Search milk, eggs, bread, fruits, rice...',
     Icon: Zap,
     etaBadge: '60-Min Express',
-    steps: [
-      { step: '1', label: 'Fresh Pick' },
-      { step: '2', label: '1-Tap Cart' },
-      { step: '3', label: '60-Min Doorstep' },
-    ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_99', label: 'Under ₹99' },
       { id: 'under_299', label: 'Under ₹299' },
       { id: 'under_599', label: 'Under ₹599' },
@@ -66,8 +64,8 @@ const STORE_CLOUD_THEMES = {
   nightbite: {
     title: 'NightBite Cravings',
     subtitle: 'Hot Grilled Burgers, Mint Mojitos, Sandwiches & Shakes',
-    cloudGrad: 'linear-gradient(145deg, #2a0813 0%, #881337 50%, #be123c 100%)',
-    cardGlow: '0 10px 28px rgba(244, 63, 94, 0.14)',
+    heroGrad: 'linear-gradient(135deg, #1f0610 0%, #881337 48%, #be123c 85%, #f97316 100%)',
+    cardShadow: '0 8px 24px rgba(244, 63, 94, 0.12)',
     accent: '#f43f5e',
     accentDark: '#e11d48',
     softBg: '#fff1f2',
@@ -75,13 +73,8 @@ const STORE_CLOUD_THEMES = {
     ph: 'Search burgers, mojitos, sandwiches, pizza...',
     Icon: Flame,
     etaBadge: 'Hot in 45 Mins',
-    steps: [
-      { step: '1', label: 'Choose Dish' },
-      { step: '2', label: 'Freshly Cooked' },
-      { step: '3', label: 'Hot Delivery' },
-    ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_99', label: 'Under ₹99' },
       { id: 'under_199', label: 'Under ₹199' },
       { id: 'under_349', label: 'Under ₹349' },
@@ -94,12 +87,13 @@ function ProductsListPage() {
   const location = useLocation()
   const history = useHistory()
   const bType = new URLSearchParams(location.search).get('business') || localStorage.getItem('sv_active_store') || 'standard'
-  const theme = STORE_CLOUD_THEMES[bType] || STORE_CLOUD_THEMES.standard
+  const theme = STORE_THEMES[bType] || STORE_THEMES.standard
   const StatusIcon = theme.Icon
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
 
+  const [selectedArea, setSelectedArea] = useState(() => localStorage.getItem('sv_delivery_area') || 'Singampunari Town')
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -111,6 +105,7 @@ function ProductsListPage() {
   const [alert, setAlert] = useState(null)
 
   const liveStatus = getStoreStatus(bType, userInfo)
+  const currentOffer = getStoreOffers()[bType] || {}
   const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
 
@@ -140,6 +135,12 @@ function ProductsListPage() {
       .catch(() => axios.get(url).then(r2 => setProducts(Array.isArray(r2.data) ? r2.data : (r2.data?.results || []))).catch(() => setProducts([])))
       .finally(() => setLoading(false))
   }, [bType, catSlug, userInfo?.token])
+
+  const handleAreaChange = (area) => {
+    setSelectedArea(area)
+    localStorage.setItem('sv_delivery_area', area)
+    setAlert({ type: 'success', title: 'Delivery Area Set', message: `Delivering to ${area}`, id: Date.now() })
+  }
 
   let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
@@ -179,7 +180,7 @@ function ProductsListPage() {
       business_type: bType,
     }, currentQty + 1))
     if (currentQty === 0) {
-      setAlert({ type: 'success', title: 'Added to Cart', message: `${p.name} added to your cart!`, id: Date.now() })
+      setAlert({ type: 'success', title: 'Added to Cart', message: `${p.name} added!`, id: Date.now() })
     }
   }
 
@@ -199,13 +200,23 @@ function ProductsListPage() {
     }
   }
 
+  const resetAllFilters = () => {
+    setQ('')
+    setCatSlug('')
+    setBudgetCap('all')
+    setOnlyInStock(false)
+    setSortBy('featured')
+  }
+
+  const hasActiveFilters = Boolean(q.trim() || catSlug || budgetCap !== 'all' || onlyInStock || sortBy !== 'featured')
+
   return (
     <div style={{ background: '#f1f5f9', minHeight: '100vh', paddingBottom: 100, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
-      {/* STICKY CLOUD TOP BAR */}
+      {/* STICKY CLOUD HEADER (Interactive Location Selector + 3-Store Switcher) */}
       <header style={{
-        background: 'rgba(255, 255, 255, 0.94)',
+        background: 'rgba(255, 255, 255, 0.95)',
         backdropFilter: 'blur(16px)',
         borderBottom: '1px solid #e2e8f0',
         position: 'sticky',
@@ -213,6 +224,7 @@ function ProductsListPage() {
         zIndex: 25,
         boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)',
       }}>
+        {/* Functional Delivery Area Selector Bar */}
         <div style={{
           background: '#090d16',
           color: '#f8fafc',
@@ -220,15 +232,34 @@ function ProductsListPage() {
           fontSize: 11,
           display: 'flex',
           alignItems: 'center',
-          gap: 5,
+          gap: 6,
         }}>
-          <MapPin size={12} color="#38bdf8" style={{ flexShrink: 0 }} />
-          <span style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            Singampunari <span style={{ color: '#94a3b8', fontWeight: 500 }}>· Kannamangalapatti · A. Kalappur · S.S. Kottai</span>
-          </span>
+          <MapPin size={12.5} color="#38bdf8" style={{ flexShrink: 0 }} />
+          <span style={{ color: '#94a3b8', fontWeight: 600, flexShrink: 0 }}>Deliver to:</span>
+          <select
+            value={selectedArea}
+            onChange={(e) => handleAreaChange(e.target.value)}
+            aria-label="Select delivery area"
+            style={{
+              background: 'rgba(255, 255, 255, 0.1)',
+              color: '#ffffff',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              borderRadius: 6,
+              padding: '2px 6px',
+              fontSize: 11,
+              fontWeight: 800,
+              outline: 'none',
+              cursor: 'pointer',
+              maxWidth: '100%',
+            }}
+          >
+            {LOCAL_VILLAGES.map(v => (
+              <option key={v} value={v} style={{ background: '#0f172a', color: '#fff' }}>{v}</option>
+            ))}
+          </select>
         </div>
 
-        {/* 3-Store Segmented Switcher */}
+        {/* 3-Store Switcher Tabs */}
         <div style={{ padding: '8px 76px 9px 12px' }}>
           <div style={{
             maxWidth: 1080,
@@ -282,20 +313,20 @@ function ProductsListPage() {
         </div>
       </header>
 
-      {/* CLOUD GLASS HERO SECTION */}
+      {/* STORE CLOUD HERO SECTION */}
       <section style={{
-        background: theme.cloudGrad,
+        background: theme.heroGrad,
         color: '#ffffff',
-        padding: '18px 14px 22px',
+        padding: '18px 14px 20px',
         position: 'relative',
         overflow: 'hidden',
       }}>
         <div style={{
           position: 'absolute',
-          top: -50,
-          right: -40,
-          width: 240,
-          height: 240,
+          top: -45,
+          right: -35,
+          width: 220,
+          height: 220,
           borderRadius: '50%',
           background: `radial-gradient(circle, ${theme.glow}, transparent 70%)`,
           filter: 'blur(26px)',
@@ -308,18 +339,18 @@ function ProductsListPage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
-              background: 'rgba(255, 255, 255, 0.12)',
+              background: 'rgba(255, 255, 255, 0.14)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255, 255, 255, 0.18)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
               padding: '4px 11px',
               borderRadius: 999,
               fontSize: 10.5,
-              fontWeight: 700,
+              fontWeight: 800,
             }}>
               <StatusIcon size={12} /> {liveStatus.statusLabel}
             </span>
 
-            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,0.88)' }}>
               {liveStatus.config.hoursText}
             </span>
           </div>
@@ -329,7 +360,7 @@ function ProductsListPage() {
           </h1>
           <p style={{ fontSize: 12.5, opacity: 0.9, margin: '0 0 14px' }}>{theme.subtitle}</p>
 
-          {/* Search Box */}
+          {/* Working Search Bar */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -339,7 +370,6 @@ function ProductsListPage() {
             padding: '10px 13px',
             maxWidth: 640,
             boxShadow: '0 10px 26px rgba(0, 0, 0, 0.22)',
-            marginBottom: 14,
           }}>
             <Search size={17} color="#64748b" style={{ flexShrink: 0 }} />
             <input
@@ -355,123 +385,82 @@ function ProductsListPage() {
               </button>
             )}
           </div>
-
-          {/* 3-Step Easy Order Guide */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: 6,
-            maxWidth: 640,
-            background: 'rgba(255, 255, 255, 0.08)',
-            backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            borderRadius: 12,
-            padding: '7px 8px',
-          }}>
-            {theme.steps.map((s) => (
-              <div key={s.step} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                <span style={{
-                  width: 17,
-                  height: 17,
-                  borderRadius: '50%',
-                  background: '#ffffff',
-                  color: theme.accentDark,
-                  fontSize: 10,
-                  fontWeight: 900,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  {s.step}
-                </span>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {s.label}
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* 3-STORE EXCLUSIVE OFFERS SPACE (Managed from SuperAdmin Dashboard) */}
-      {(() => {
-        const currentOffer = getStoreOffers()[bType] || {}
-        return (
-          <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 14px' }}>
+      {/* DYNAMIC 3-STORE OFFERS SPACE (Controlled from SuperAdmin Dashboard) */}
+      <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 14px' }}>
+        <div style={{
+          background: currentOffer.active
+            ? theme.heroGrad
+            : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+          color: currentOffer.active ? '#ffffff' : '#0f172a',
+          borderRadius: 16,
+          padding: '12px 15px',
+          border: currentOffer.active ? '1px solid rgba(255,255,255,0.2)' : `1.5px dashed ${theme.accent}`,
+          boxShadow: currentOffer.active ? theme.cardShadow : '0 4px 14px rgba(15,23,42,0.04)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
             <div style={{
-              background: currentOffer.active
-                ? theme.cloudGrad
-                : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-              color: currentOffer.active ? '#ffffff' : '#0f172a',
-              borderRadius: 16,
-              padding: '12px 15px',
-              border: currentOffer.active ? '1px solid rgba(255,255,255,0.2)' : `1.5px dashed ${theme.accent}`,
-              boxShadow: currentOffer.active ? theme.cardGlow : '0 4px 14px rgba(15,23,42,0.04)',
+              width: 38,
+              height: 38,
+              borderRadius: 12,
+              background: currentOffer.active ? 'rgba(255,255,255,0.16)' : theme.softBg,
+              color: currentOffer.active ? '#fde047' : theme.accentDark,
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
+              justifyContent: 'center',
+              flexShrink: 0,
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
-                <div style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  background: currentOffer.active ? 'rgba(255,255,255,0.16)' : theme.softBg,
-                  color: currentOffer.active ? '#fde047' : theme.accentDark,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  <Gift size={19} />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-                    <span style={{
-                      fontSize: 9.5,
-                      fontWeight: 900,
-                      letterSpacing: '0.04em',
-                      padding: '2px 7px',
-                      borderRadius: 999,
-                      background: currentOffer.active ? '#facc15' : theme.softBg,
-                      color: currentOffer.active ? '#0f172a' : theme.accentDark,
-                    }}>
-                      {currentOffer.active ? (currentOffer.badge || 'LIVE OFFER') : 'OFFERS'}
-                    </span>
-                    <strong style={{ fontSize: 13.5, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {currentOffer.title || 'Offers Coming Soon!'}
-                    </strong>
-                  </div>
-                  <div style={{ fontSize: 11.5, opacity: currentOffer.active ? 0.9 : 0.72, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {currentOffer.subtitle}
-                  </div>
-                </div>
-              </div>
-
-              {currentOffer.active && currentOffer.code && (
+              <Gift size={19} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
                 <span style={{
-                  flexShrink: 0,
-                  background: 'rgba(255,255,255,0.16)',
-                  border: '1px dashed rgba(255,255,255,0.45)',
-                  padding: '5px 10px',
-                  borderRadius: 9,
-                  fontSize: 11,
+                  fontSize: 9.5,
                   fontWeight: 900,
-                  letterSpacing: '0.05em',
+                  letterSpacing: '0.04em',
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  background: currentOffer.active ? '#facc15' : theme.softBg,
+                  color: currentOffer.active ? '#0f172a' : theme.accentDark,
                 }}>
-                  {currentOffer.code}
+                  {currentOffer.active ? (currentOffer.badge || 'LIVE OFFER') : 'OFFERS'}
                 </span>
-              )}
+                <strong style={{ fontSize: 13.5, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {currentOffer.title || 'Offers Coming Soon!'}
+                </strong>
+              </div>
+              <div style={{ fontSize: 11.5, opacity: currentOffer.active ? 0.9 : 0.72, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {currentOffer.subtitle}
+              </div>
             </div>
           </div>
-        )
-      })()}
 
-      {/* CATALOG BODY */}
-      <main style={{ maxWidth: 1080, margin: '0 auto', padding: '14px' }}>
-        {/* Category Chips */}
+          {currentOffer.active && currentOffer.code && (
+            <span style={{
+              flexShrink: 0,
+              background: 'rgba(255,255,255,0.16)',
+              border: '1px dashed rgba(255,255,255,0.45)',
+              padding: '5px 10px',
+              borderRadius: 9,
+              fontSize: 11,
+              fontWeight: 900,
+              letterSpacing: '0.05em',
+            }}>
+              {currentOffer.code}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* MAIN FUNCTIONAL CATALOG */}
+      <main style={{ maxWidth: 1080, margin: '0 auto', padding: '12px 14px' }}>
+        {/* Working Category Chips */}
         <div style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 8, marginBottom: 8 }}>
           <button
             type="button"
@@ -514,10 +503,10 @@ function ProductsListPage() {
           ))}
         </div>
 
-        {/* Budget Pills + Sort & Stock Filter */}
+        {/* Working Filter, Budget & Sort Controls */}
         <div style={{
           background: '#ffffff',
-          padding: '9px 12px',
+          padding: '10px 12px',
           borderRadius: 14,
           border: '1px solid #e2e8f0',
           marginBottom: 14,
@@ -532,6 +521,28 @@ function ProductsListPage() {
             </span>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    padding: '4px 8px',
+                    borderRadius: 8,
+                    border: '1px solid #fecaca',
+                    background: '#fef2f2',
+                    color: '#dc2626',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <RotateCcw size={11} /> Reset
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setOnlyInStock(!onlyInStock)}
@@ -569,7 +580,6 @@ function ProductsListPage() {
             </div>
           </div>
 
-          {/* Smart Budget Pills */}
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
             {theme.budgets.map(b => (
               <button
@@ -603,13 +613,15 @@ function ProductsListPage() {
         ) : list.length === 0 ? (
           <div className="bg-white rounded-4 p-5 text-center border shadow-sm">
             <h5 className="fw-bold text-dark mb-1">No matching products found</h5>
-            <p className="text-muted small mb-2">Try clearing search or price filters.</p>
-            <button type="button" onClick={() => { setQ(''); setCatSlug(''); setBudgetCap('all'); setOnlyInStock(false) }} className="btn btn-sm btn-primary fw-bold">
-              Reset Filters
-            </button>
+            <p className="text-muted small mb-3">Try clearing filters or explore our other stores above.</p>
+            {hasActiveFilters && (
+              <button type="button" onClick={resetAllFilters} className="btn btn-sm btn-primary fw-bold px-4">
+                Reset All Filters
+              </button>
+            )}
           </div>
         ) : bType === 'nightbite' ? (
-          /* NIGHTBITE CLOUD KITCHEN CARDS WITH LIVE QUANTITY COUNTER */
+          /* NIGHTBITE MENU CARDS WITH LIVE QUANTITY STEPPER */
           <div className="zm-list">
             {list.map(p => {
               const stock = Number(p.stock || 0)
@@ -646,7 +658,7 @@ function ProductsListPage() {
             })}
           </div>
         ) : (
-          /* SHOPVERSE & DAILY NEEDS CLOUD GLASS PRODUCT CARDS WITH LIVE QUANTITY COUNTER */
+          /* SHOPVERSE & DAILY NEEDS CLOUD PRODUCT GRID WITH LIVE QUANTITY STEPPER */
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(164px, 1fr))',
@@ -664,7 +676,7 @@ function ProductsListPage() {
                     borderRadius: 18,
                     overflow: 'hidden',
                     border: '1px solid #e2e8f0',
-                    boxShadow: theme.cardGlow,
+                    boxShadow: theme.cardShadow,
                     textDecoration: 'none',
                     color: 'inherit',
                     display: 'flex',
@@ -770,35 +782,6 @@ function ProductsListPage() {
             })}
           </div>
         )}
-
-        {/* TRUST FOOTER STRIP */}
-        <div style={{
-          marginTop: 22,
-          background: '#ffffff',
-          borderRadius: 16,
-          padding: '12px 14px',
-          border: '1px solid #e2e8f0',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: 8,
-          textAlign: 'center',
-        }}>
-          <div>
-            <Truck size={16} color={theme.accentDark} style={{ marginBottom: 3 }} />
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Local Delivery</div>
-            <div style={{ fontSize: 9.5, color: '#64748b' }}>Singampunari & Nearby</div>
-          </div>
-          <div>
-            <CheckCircle2 size={16} color={theme.accentDark} style={{ marginBottom: 3 }} />
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Fresh & Verified</div>
-            <div style={{ fontSize: 9.5, color: '#64748b' }}>100% Quality Check</div>
-          </div>
-          <div>
-            <ShieldCheck size={16} color={theme.accentDark} style={{ marginBottom: 3 }} />
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Easy Payment</div>
-            <div style={{ fontSize: 9.5, color: '#64748b' }}>UPI / Card / COD</div>
-          </div>
-        </div>
       </main>
 
       {/* FLOATING BOTTOM CHECKOUT SUMMARY BAR */}
@@ -818,7 +801,7 @@ function ProductsListPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: theme.cloudGrad,
+              background: theme.heroGrad,
               color: '#ffffff',
               textDecoration: 'none',
               padding: '12px 16px',
@@ -831,7 +814,7 @@ function ProductsListPage() {
               <div style={{ fontSize: 13, fontWeight: 900 }}>
                 {storeCartCount} {storeCartCount === 1 ? 'Item' : 'Items'} · ₹{storeCartTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
               </div>
-              <div style={{ fontSize: 10.5, opacity: 0.85 }}>{theme.title}</div>
+              <div style={{ fontSize: 10.5, opacity: 0.85 }}>{selectedArea} · {theme.title}</div>
             </div>
             <span style={{
               display: 'inline-flex',
