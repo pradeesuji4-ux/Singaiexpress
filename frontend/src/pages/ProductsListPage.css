@@ -1044,3 +1044,21 @@
         font-size: 11px;
     }
 }
+
+
+/* =========================================
+   FINAL 3-STORE POLISH & SMOOTH ANIMATIONS
+   ========================================= */
+.container .rounded-4.border.shadow-sm {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.container .rounded-4.border.shadow-sm:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.16) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.container .rounded-4.border.shadow-sm:active {
+  transform: scale(0.985);
+}
