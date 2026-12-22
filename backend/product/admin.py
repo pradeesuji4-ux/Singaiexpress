@@ -56,15 +56,8 @@ class ProductAdmin(admin.ModelAdmin):
         "description",
     )
 
-    autocomplete_fields = ("category",)
     ordering = ("-created_at",)
-    readonly_fields = (
-        "total_cost",
-        "profit",
-        "profit_margin",
-        "created_at",
-        "updated_at",
-    )
+    readonly_fields = ("created_at", "updated_at")
 
     fieldsets = (
         ("Product Information", {
@@ -90,9 +83,7 @@ class ProductAdmin(admin.ModelAdmin):
                 "cost_price",
                 "packaging_cost",
                 "other_cost",
-                "total_cost",
-                "profit",
-                "profit_margin",
+
             )
         }),
         ("Timestamps", {
