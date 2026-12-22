@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSelector } from 'react-redux'
 import { useHistory } from 'react-router-dom'
-import { ShoppingBag, Sparkles, ArrowRight, ShoppingBasket, Utensils, MapPin, Home } from 'lucide-react'
+import { ShoppingBag, Sparkles, ArrowRight, ShoppingBasket, Utensils, Store, Home } from 'lucide-react'
 
 const buildPhoto = (id) => ['https:/', ['images', 'pexels', 'com'].join('.'), 'photos', id, `pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`].join('/')
 
@@ -149,103 +149,234 @@ function SmoothShowcaseCard({ card, slideIdx }) {
 }
 
 function DeliveryRiderBanner() {
+  const [stage, setStage] = useState(0) // 0: Picking & Packing at Hub, 1: Riding Fast on Road, 2: Handover at Doorstep
+
+  useEffect(() => {
+    let t1, t2, loop
+    const runCycle = () => {
+      setStage(0)
+      t1 = setTimeout(() => setStage(1), 2200)
+      t2 = setTimeout(() => setStage(2), 6200)
+    }
+    runCycle()
+    loop = setInterval(runCycle, 8500)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+      clearInterval(loop)
+    }
+  }, [])
+
+  const stageBadges = [
+    { text: '📦 Picking Product & Packing into Box...', color: '#fde047', bg: 'rgba(250, 204, 21, 0.16)', border: 'rgba(250, 204, 21, 0.4)' },
+    { text: '🛵 Rider On The Way to Singampunari...', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.18)', border: 'rgba(56, 189, 248, 0.45)' },
+    { text: '🏠 Handing Over Parcel at Your Doorstep! ✓', color: '#34d399', bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(52, 211, 153, 0.45)' },
+  ]
+  const currentBadge = stageBadges[stage]
+
   return (
     <div style={{
-      background: 'linear-gradient(135deg, rgba(49, 46, 129, 0.72), rgba(15, 23, 42, 0.9), rgba(6, 78, 59, 0.65))',
-      border: '1px solid rgba(167, 139, 250, 0.35)',
+      background: 'linear-gradient(135deg, rgba(49, 46, 129, 0.78), rgba(15, 23, 42, 0.92), rgba(6, 78, 59, 0.72))',
+      border: '1px solid rgba(167, 139, 250, 0.38)',
       borderRadius: 18,
-      padding: '11px 14px 9px',
-      margin: '18px 0 22px',
+      padding: '12px 14px 10px',
+      margin: '16px 0 22px',
       position: 'relative',
       overflow: 'hidden',
       boxShadow: '0 14px 32px rgba(0, 0, 0, 0.5)',
     }}>
       <style>{`
-        @keyframes riderCruise {
-          0% { transform: translateX(-85px); }
-          100% { transform: translateX(calc(100vw + 40px)); }
+        @keyframes parcelDropIn {
+          0% { transform: translate(-18px, -16px) scale(0.75) rotate(-12deg); opacity: 0.4; }
+          60% { transform: translate(-4px, -10px) scale(1.05) rotate(4deg); opacity: 1; }
+          100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 1; }
         }
-        @keyframes bikeBounce {
+        @keyframes bikeVibrate {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-2.4px); }
+          50% { transform: translateY(-2.5px); }
         }
-        @keyframes wheelSpin {
+        @keyframes spinTire {
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
         }
-        @keyframes roadScroll {
+        @keyframes roadDashMove {
           0% { background-position: 0 0; }
           100% { background-position: -48px 0; }
         }
-        @keyframes windPulse {
-          0%, 100% { opacity: 0.3; transform: translateX(0); }
-          50% { opacity: 0.95; transform: translateX(-6px); }
+        @keyframes handoverWave {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(-18deg); }
         }
       `}</style>
 
-      {/* Top Route Labels */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 10.5, fontWeight: 800, marginBottom: 6 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#c7d2fe' }}>
-          <MapPin size={12} color="#818cf8" /> SingaiExpress Hub
+      {/* Top Live Story Status Pill */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 8 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 800, color: '#c7d2fe' }}>
+          <Store size={13} color="#818cf8" /> Store Hub
         </span>
+
         <span style={{
-          fontSize: 9.5, fontWeight: 800, color: '#6ee7b7',
-          background: 'rgba(16, 185, 129, 0.2)', padding: '2.5px 10px', borderRadius: 999,
-          border: '1px solid rgba(52, 211, 153, 0.4)',
+          fontSize: 10,
+          fontWeight: 800,
+          color: currentBadge.color,
+          background: currentBadge.bg,
+          border: `1px solid ${currentBadge.border}`,
+          padding: '3px 10px',
+          borderRadius: 999,
+          transition: 'all 0.4s ease',
+          whiteSpace: 'nowrap',
         }}>
-          ⚡ Express Delivery On The Way
+          {currentBadge.text}
         </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#fde047' }}>
-          <Home size={12} color="#facc15" /> Your Doorstep
+
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10.5, fontWeight: 800, color: '#fde047' }}>
+          <Home size={13} color="#facc15" /> Doorstep
         </span>
       </div>
 
-      {/* Animated Delivery Bike Track */}
-      <div style={{ position: 'relative', height: 54, width: '100%', overflow: 'hidden' }}>
+      {/* Interactive Story Track */}
+      <div style={{ position: 'relative', height: 64, width: '100%' }}>
+        {/* Left Hub Store Shelf with Floating Product */}
         <div style={{
           position: 'absolute',
-          bottom: 6,
-          left: 0,
-          animation: 'riderCruise 7.5s linear infinite',
-          willChange: 'transform',
+          left: 4,
+          bottom: 8,
+          width: 34,
+          height: 40,
+          borderRadius: 8,
+          background: 'rgba(99, 102, 241, 0.25)',
+          border: '1px solid rgba(129, 140, 248, 0.45)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1,
         }}>
-          <div style={{ animation: 'bikeBounce 0.45s ease-in-out infinite', display: 'flex', alignItems: 'center' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 4, animation: 'windPulse 0.6s ease-in-out infinite' }}>
-              <span style={{ width: 14, height: 2, background: '#a78bfa', borderRadius: 2 }} />
-              <span style={{ width: 20, height: 2, background: '#38bdf8', borderRadius: 2 }} />
-              <span style={{ width: 10, height: 2, background: '#f472b6', borderRadius: 2 }} />
-            </div>
+          <span style={{ fontSize: 15 }}>{stage === 0 ? '🎁' : '🏪'}</span>
+          <span style={{ fontSize: 7.5, fontWeight: 800, color: '#c7d2fe' }}>HUB</span>
+        </div>
 
-            <svg width="74" height="44" viewBox="0 0 74 44" fill="none" xmlns="http://w3.org">
-              <rect x="6" y="13" width="16" height="14" rx="3" fill="#4f46e5" stroke="#c7d2fe" strokeWidth="1.2" />
-              <path d="M9 19H19" stroke="#fde047" strokeWidth="1.5" strokeLinecap="round" />
-              <path d="M26 24L31 14L40 16L43 22" stroke="#38bdf8" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="33" cy="8" r="5" fill="#f8fafc" />
-              <path d="M34 6.5H38.5C38.5 9 36.5 10.5 34 10.5V6.5Z" fill="#0f172a" />
-              <path d="M14 29H48L54 20H46L42 26H24L18 22H12L14 29Z" fill="#f97316" />
-              <polygon points="55,19 72,14 72,25" fill="url(#headlightGlow)" opacity="0.75" />
-              <line x1="50" y1="20" x2="55" y2="33" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
-              <g style={{ transformOrigin: '18px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
-                <circle cx="18" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
-                <line x1="18" y1="28" x2="18" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
-                <line x1="12" y1="34" x2="24" y2="34" stroke="#e2e8f0" strokeWidth="1.2" />
+        {/* Right Customer House */}
+        <div style={{
+          position: 'absolute',
+          right: 4,
+          bottom: 8,
+          width: 36,
+          height: 40,
+          borderRadius: 8,
+          background: stage === 2 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(250, 204, 21, 0.16)',
+          border: stage === 2 ? '1.5px solid #34d399' : '1px solid rgba(250, 204, 21, 0.38)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          transition: 'all 0.4s ease',
+          zIndex: 1,
+        }}>
+          <span style={{ fontSize: 16 }}>{stage === 2 ? '🎉' : '🏠'}</span>
+          <span style={{ fontSize: 7.5, fontWeight: 800, color: '#fde047' }}>HOME</span>
+        </div>
+
+        {/* Moving Delivery Boy + Scooter + Parcel Box */}
+        <div style={{
+          position: 'absolute',
+          bottom: 7,
+          left: stage === 0 ? '36px' : stage === 1 ? '44%' : 'calc(100% - 122px)',
+          transition: stage === 0
+            ? 'left 0.4s ease'
+            : stage === 1
+            ? 'left 3.8s cubic-bezier(0.25, 0.8, 0.25, 1)'
+            : 'left 1.8s ease-out',
+          zIndex: 3,
+        }}>
+          <div style={{ animation: stage === 1 ? 'bikeVibrate 0.35s ease-in-out infinite' : 'none', position: 'relative' }}>
+            {/* Animated Product Parcel Flying Into Delivery Bag during Stage 0 */}
+            {stage === 0 && (
+              <div style={{
+                position: 'absolute',
+                top: -12,
+                left: 2,
+                background: '#facc15',
+                color: '#0f172a',
+                fontSize: 9,
+                fontWeight: 900,
+                padding: '1px 5px',
+                borderRadius: 5,
+                boxShadow: '0 4px 10px rgba(250,204,21,0.5)',
+                animation: 'parcelDropIn 1.4s ease-out forwards',
+              }}>
+                📦 +1
+              </div>
+            )}
+
+            {/* Handover Parcel Badge during Stage 2 */}
+            {stage === 2 && (
+              <div style={{
+                position: 'absolute',
+                top: -14,
+                right: -6,
+                background: '#10b981',
+                color: '#ffffff',
+                fontSize: 9,
+                fontWeight: 900,
+                padding: '2px 6px',
+                borderRadius: 6,
+                boxShadow: '0 4px 10px rgba(16,185,129,0.5)',
+                animation: 'handoverWave 0.8s ease-in-out infinite',
+              }}>
+                📦 Delivered!
+              </div>
+            )}
+
+            {/* Pure Inline Vector Scooter & Delivery Rider (No external xmlns needed) */}
+            <svg width="82" height="48" viewBox="0 0 82 48" fill="none">
+              {/* Speed wind lines when riding */}
+              {stage === 1 && (
+                <g opacity="0.85">
+                  <rect x="0" y="16" width="10" height="2" rx="1" fill="#38bdf8" />
+                  <rect x="2" y="22" width="13" height="2" rx="1" fill="#a78bfa" />
+                  <rect x="0" y="28" width="8" height="2" rx="1" fill="#f472b6" />
+                </g>
+              )}
+
+              {/* Rear Delivery Box on Scooter */}
+              <rect x="14" y="14" width="17" height="15" rx="3" fill="#4f46e5" stroke="#c7d2fe" strokeWidth="1.4" />
+              <line x1="17" y1="20" x2="28" y2="20" stroke="#fde047" strokeWidth="1.8" strokeLinecap="round" />
+
+              {/* Rider Jacket & Arms */}
+              <path d="M34 26L39 15L49 17L52 24" stroke="#38bdf8" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+
+              {/* Rider Helmet & Visor */}
+              <circle cx="41" cy="9" r="5.5" fill="#f8fafc" />
+              <path d="M42 7H47C47 10 45 11.5 42 11.5V7Z" fill="#0f172a" />
+
+              {/* Orange-Red Delivery Scooter Chassis */}
+              <path d="M22 31H56L62 21H54L50 28H32L26 24H20L22 31Z" fill="#f97316" />
+
+              {/* Front Fork */}
+              <line x1="58" y1="21" x2="63" y2="36" stroke="#e2e8f0" strokeWidth="2.8" strokeLinecap="round" />
+
+              {/* Headlight Beam */}
+              <polygon points="63,20 81,14 81,27" fill="#fde047" opacity="0.32" />
+
+              {/* Rear Spinning Wheel */}
+              <g style={{ transformOrigin: '26px 37px', animation: stage === 1 ? 'spinTire 0.45s linear infinite' : 'none' }}>
+                <circle cx="26" cy="37" r="7.5" fill="#0f172a" stroke="#cbd5e1" strokeWidth="2.2" />
+                <line x1="26" y1="30" x2="26" y2="44" stroke="#94a3b8" strokeWidth="1.4" />
+                <line x1="19" y1="37" x2="33" y2="37" stroke="#94a3b8" strokeWidth="1.4" />
               </g>
-              <g style={{ transformOrigin: '55px 34px', animation: 'wheelSpin 0.5s linear infinite' }}>
-                <circle cx="55" cy="34" r="7" fill="#0f172a" stroke="#94a3b8" strokeWidth="2" />
-                <line x1="55" y1="28" x2="55" y2="40" stroke="#e2e8f0" strokeWidth="1.2" />
-                <line x1="49" y1="34" x2="61" y2="34" stroke="#e2e8f0" strokeWidth="1.2" />
+
+              {/* Front Spinning Wheel */}
+              <g style={{ transformOrigin: '63px 37px', animation: stage === 1 ? 'spinTire 0.45s linear infinite' : 'none' }}>
+                <circle cx="63" cy="37" r="7.5" fill="#0f172a" stroke="#cbd5e1" strokeWidth="2.2" />
+                <line x1="63" y1="30" x2="63" y2="44" stroke="#94a3b8" strokeWidth="1.4" />
+                <line x1="56" y1="37" x2="70" y2="37" stroke="#94a3b8" strokeWidth="1.4" />
               </g>
-              <defs>
-                <linearGradient id="headlightGlow" x1="55" y1="19" x2="72" y2="19" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#fde047" />
-                  <stop offset="1" stopColor="#fde047" stopOpacity="0" />
-                </linearGradient>
-              </defs>
             </svg>
           </div>
         </div>
 
-        {/* Colorful Glowing Road Strip */}
+        {/* Scrolling Road Track */}
         <div style={{
           position: 'absolute',
           bottom: 0,
@@ -262,7 +393,7 @@ function DeliveryRiderBanner() {
             marginTop: 2,
             backgroundImage: 'repeating-linear-gradient(90deg, #fde047 0px, #fde047 14px, transparent 14px, transparent 28px)',
             backgroundSize: '48px 2px',
-            animation: 'roadScroll 0.6s linear infinite',
+            animation: stage === 1 ? 'roadDashMove 0.5s linear infinite' : 'none',
           }} />
         </div>
       </div>
@@ -318,8 +449,8 @@ function WelcomePage() {
 
       <div style={{ maxWidth: 1060, width: '100%', margin: '0 auto', position: 'relative', zIndex: 2 }}>
         {/* 1. TOP PROMINENT WELCOME USER HERO SECTION */}
-        <div style={{ textAlign: 'center', marginBottom: 14 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <div style={{ textAlign: 'center', marginBottom: 12 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <div style={{
               width: 34, height: 34, borderRadius: 10,
               background: 'linear-gradient(135deg, #6366f1, #ec4899)',
@@ -333,7 +464,6 @@ function WelcomePage() {
             </span>
           </div>
 
-          {/* BIG COLORFUL WELCOME USERNAME HEADING */}
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -377,7 +507,7 @@ function WelcomePage() {
           </p>
         </div>
 
-        {/* 2. MIDDLE LIVE DELIVERY BOY ROAD ANIMATION */}
+        {/* 2. UNIQUE 3-STEP DELIVERY STORY ANIMATION (Pick & Pack -> Ride -> Doorstep Handover) */}
         <DeliveryRiderBanner />
 
         {/* 3. DESKTOP MONITOR + PHONE MOCKUP */}
