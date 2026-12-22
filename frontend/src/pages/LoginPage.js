@@ -23,7 +23,7 @@ import {
 const slides = [
   'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=2000&q=85',
   'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=2000&q=85',
-  'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2000&q=85',
+  'https://unsplash.com',
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=2000&q=85'
 ]
 
@@ -34,6 +34,7 @@ function LoginPage({ history }) {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [popupAlert, setPopupAlert] = useState(null)
   const [invalidField, setInvalidField] = useState('')
+  const [didSubmitAuth, setDidSubmitAuth] = useState(false)
 
   const dispatch = useDispatch()
   const userLoginReducer = useSelector(state => state.userLoginReducer)
@@ -68,7 +69,7 @@ function LoginPage({ history }) {
 
   const googleSuccessHandler = (response) => {
     if (response.credential) {
-      dispatch(googleLogin(response.credential))
+      setDidSubmitAuth(true); dispatch(googleLogin(response.credential))
     }
   }
 
