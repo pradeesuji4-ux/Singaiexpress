@@ -86,6 +86,8 @@ class Product(models.Model):
         null=True
     )
 
+    image_data = models.TextField(blank=True, default="")
+
     # Product status
     is_active = models.BooleanField(
         default=True,

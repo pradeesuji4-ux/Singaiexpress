@@ -149,7 +149,7 @@ class ProductEditView(APIView):
     def put(self, request, pk):
         from django.db import connection
         with connection.cursor() as cur:
-            cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;")
+            cur.execute("ALTER TABLE product_product DROP COLUMN IF EXISTS image_url;"); cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';")
 
         product = get_object_or_404(Product, pk=pk)
 

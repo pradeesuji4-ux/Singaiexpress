@@ -264,3 +264,36 @@ class ProductCostSerializer(serializers.ModelSerializer):
                 "Other cost cannot be negative."
             )
         return value
+
+    def _encode_image_file(self, img_file):
+        if not img_file:
+            return None
+        try:
+            import base64
+            img_file.seek(0)
+            raw = img_file.read()
+            img_file.seek(0)
+            ctype = getattr(img_file, "content_type", "image/jpeg") or "image/jpeg"
+            return f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
+        except Exception:
+            return None
+
+    def create(self, validated_data):
+        img_file = validated_data.get("image")
+        encoded = self._encode_image_file(img_file)
+        if encoded:
+            validated_data["image_data"] = encoded
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        img_file = validated_data.get("image")
+        encoded = self._encode_image_file(img_file)
+        if encoded:
+            validated_data["image_data"] = encoded
+        return super().update(instance, validated_data)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if getattr(instance, "image_data", ""):
+            data["image"] = instance.image_data
+        return data
