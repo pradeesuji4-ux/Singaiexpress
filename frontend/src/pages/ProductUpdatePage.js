@@ -62,16 +62,22 @@ const ProductUpdatePage = ({ match }) => {
         setError("")
         try {
             const headers = { Authorization: `Bearer ${getTok()}`, 'Content-Type': 'application/json' }
-            await axios.patch(`${apiBase}/api/product-update/${pid}/`, {
+            const payload = {
                 name,
                 description,
                 price,
                 business_type: businessType,
                 stock: Number(stock),
-            }, { headers })
+            }
+            if (newPhotoPicked && preview && preview.startsWith('data:image')) {
+                payload.image_data = preview
+            }
+            await axios.put(`${apiBase}/api/product-update/${pid}/`, payload, { headers })
 
             if (newPhotoPicked && preview && preview.startsWith('data:image')) {
-                await axios.post(`${apiBase}/api/product-photo/${pid}/`, { image_data: preview }, { headers })
+                try {
+                    await axios.post(`${apiBase}/api/product-photo/${pid}/`, { image_data: preview }, { headers })
+                } catch {}
             }
 
             alert("Product & Photo updated successfully!")
