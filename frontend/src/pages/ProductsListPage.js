@@ -99,7 +99,10 @@ function ProductsListPage() {
 
   useEffect(() => {
     setLoading(true)
-    const token = userInfo?.token
+    let token = userInfo?.token
+    if (!token) {
+      try { token = JSON.parse(localStorage.getItem('userInfo') || '{}')?.token } catch (e) {}
+    }
     const cfg = token ? { headers: { Authorization: `Bearer ${token}` } } : {}
     const catQ = selectedCategory ? `&category=${encodeURIComponent(selectedCategory)}` : ''
     const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`;

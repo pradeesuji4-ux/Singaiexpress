@@ -41,6 +41,12 @@ class ProductView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        try:
+            from django.db import connection
+            with connection.cursor() as cur:
+                cur.execute("ALTER TABLE product_product ADD COLUMN IF NOT EXISTS image_data TEXT NOT NULL DEFAULT '';")
+        except Exception:
+            pass
         b_type = (request.query_params.get("business_type") or "").strip()
         cat_slug = (request.query_params.get("category") or "").strip()
         qs = Product.objects.select_related("category").all().order_by("-created_at")
