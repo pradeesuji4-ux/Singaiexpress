@@ -4,13 +4,22 @@ const API_ORIGIN = process.env.REACT_APP_API_URL || ['https:/', ['singaiexpress'
 
 export function ProductArtwork({ product, style = {} }) {
   const [failed, setFailed] = useState(false)
-  const raw = (product?.image_data || product?.image || '').trim()
+  const d1 = (product?.image_data || '').trim()
+  const d2 = (product?.image || '').trim()
+  const raw = d1.startsWith('data:image') ? d1 : (d2 || d1)
   const src = !raw ? '' : (raw.startsWith('http') || raw.startsWith('data:')) ? raw : `${API_ORIGIN}${raw.startsWith('/') ? '' : '/'}${raw}`
 
   useEffect(() => { setFailed(false) }, [src])
 
   if (src && !failed) {
-    return <img src={src} alt={product?.name || 'Product'} onError={() => setFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', ...style }} />
+    return (
+      <img
+        src={src}
+        alt={product?.name || 'Product'}
+        onError={() => setFailed(true)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', ...style }}
+      />
+    )
   }
 
   const bt = product?.business_type || 'standard'
