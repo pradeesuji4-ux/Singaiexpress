@@ -153,7 +153,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     )
   }
 
-  const handleUseCurrentLocation = async () => {
+  const handleUseCurrentLocation = () => { requestNativeGps(); return;
     setGpsError('')
     try {
       if (navigator.permissions && navigator.permissions.query) {
@@ -456,7 +456,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
             <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#b45309' }}>
               <AlertTriangle size={15} />
-              <span>{gpsError === 'PERMISSION_DENIED' ? 'Enable Browser Location' : 'Turn ON Phone GPS'}</span>
+              <span>Location Access Needed</span>
             </strong>
             <button
               type="button"
@@ -466,13 +466,13 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
                 fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
               }}
             >
-              Retry GPS
+              Allow & Retry
             </button>
           </div>
           <div style={{ fontSize: 11.5, lineHeight: 1.45, color: '#78350f' }}>
             {gpsError === 'PERMISSION_DENIED'
-              ? 'Please allow Location permission in your browser (Tap 🔒 icon in top address bar → Permissions → Location → Allow) and tap Retry GPS.'
-              : 'Swipe down your phone status bar → Turn ON Location (GPS) → Tap "Retry GPS", or drag the pin directly to your house.'}
+              ? 'Please allow Location permission in your browser (Tap 🔒 icon in top address bar → Permissions → Location → Allow) and tap Allow & Retry.'
+              : 'Swipe down your phone status bar → Turn ON Location (GPS) → Tap "Allow & Retry", or drag the pin directly to your house.'}
           </div>
         </div>
       )}
