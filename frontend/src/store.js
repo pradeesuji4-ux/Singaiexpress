@@ -25,4 +25,13 @@ let initialState = {
 
 const store = createStore(allReducers, initialState, composeWithDevTools(applyMiddleware(...middleware)))
 
+store.subscribe(() => {
+  try {
+    const items = store.getState()?.cartReducer?.cartItems
+    if (Array.isArray(items)) {
+      localStorage.setItem('cartItems', JSON.stringify(items))
+    }
+  } catch {}
+})
+
 export default store
