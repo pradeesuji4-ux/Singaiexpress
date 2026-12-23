@@ -47,7 +47,7 @@ function CartPage() {
       id: 'default-singampunari',
       tag: 'HOME',
       title: 'Singampunari Royal Mobiles, Singampunari',
-      subtitle: 'Within 5 km radius · Singampunari 630502',
+      subtitle: 'Singampunari & surrounding areasSingampunari 630502',
       deliverable: true,
     }
   })
@@ -125,8 +125,8 @@ function CartPage() {
     if (!locCheck.deliverable || selectedLocation?.deliverable === false) {
       setAlert({
         type: 'error',
-        title: 'Outside 5 KM Zone',
-        message: selectedLocation.warning || 'Delivery available only within 5 km of Singampunari Royal Mobiles.',
+        title: 'Not Deliverable',
+        message: selectedLocation.warning || 'Delivery available only within  of Singampunari Royal Mobiles.',
         id: Date.now(),
       })
       return
@@ -167,7 +167,7 @@ function CartPage() {
 
   const handleBuySingleNow = (item) => {
     if (selectedLocation && selectedLocation.deliverable === false) {
-      setAlert({ type: 'error', title: 'Outside 5 KM Zone', message: selectedLocation.warning, id: Date.now() })
+      setAlert({ type: 'error', title: 'Not Deliverable', message: selectedLocation.warning, id: Date.now() })
       return
     }
     const bt = item.business_type || 'standard'
@@ -343,7 +343,7 @@ function CartPage() {
                   color: selectedLocation?.deliverable === false ? '#dc2626' : '#475569',
                   padding: '2px 6px', borderRadius: 4,
                 }}>
-                  {selectedLocation?.deliverable === false ? 'OUTSIDE 5 KM' : (selectedLocation?.tag || 'HOME')}
+                  {selectedLocation?.deliverable === false ? 'Not Deliverable' : (selectedLocation?.tag || 'HOME')}
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

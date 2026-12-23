@@ -145,7 +145,7 @@ function FloatingMenu() {
                     {userInfo?.username || 'Guest Shopper'}
                   </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {userInfo?.email || 'Singampunari · 5 km Express'}
+                    {userInfo?.email || 'Singampunari · Local Express'}
                   </div>
                 </div>
               </div>
@@ -311,7 +311,7 @@ function FloatingMenu() {
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13.5, fontWeight: 700 }}>Saved Addresses (GPS)</div>
-                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Within 5 km of Royal Mobiles</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Singampunari & surrounding areas</div>
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
                   </Link>

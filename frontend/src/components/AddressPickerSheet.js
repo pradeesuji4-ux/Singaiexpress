@@ -6,7 +6,7 @@ import { getAllAddress } from '../actions/userActions'
 import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
 const KNOWN_PLACES = [
-  { name: 'Singampunari Royal Mobiles', sub: 'Main Road, Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2016, lng: 78.4319 },
+  { name: 'Singampunari Bus Stand', sub: 'Main Road, Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2016, lng: 78.4319 },
   { name: 'Singampunari Town', sub: 'Singampunari, Sivaganga District, Tamil Nadu 630502', pin: '630502', lat: 10.2022, lng: 78.4328 },
   { name: 'Amman Kovil Theru, Singampunari', sub: 'Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2008, lng: 78.4305 },
   { name: 'Kannamangalapatti', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.2195, lng: 78.4182 },
@@ -29,7 +29,7 @@ function detectNearestLocalVillage(lat, lng) {
       closest = place
     }
   }
-  return minKm <= 3.0 ? closest : null
+  return minKm <= 3.5 ? closest : null
 }
 
 function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation }) {
@@ -64,7 +64,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, p.lat, p.lng)
       return {
         ...p,
-        distanceKm: Number(dist.toFixed(1)),
         deliverable: dist <= SINGAMPUNARI_CENTER.maxRadiusKm,
       }
     })
@@ -88,7 +87,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
               sub: r.display_name,
               lat,
               lng,
-              distanceKm: Number(dist.toFixed(1)),
               deliverable: dist <= SINGAMPUNARI_CENTER.maxRadiusKm,
             }
           })
@@ -155,7 +153,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       lat: latitude,
       lng: longitude,
       deliverable: serviceCheck.deliverable,
-      distanceKm: serviceCheck.distanceKm,
       warning: serviceCheck.deliverable ? '' : serviceCheck.message,
     }
 
@@ -173,7 +170,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
     setGpsLoading(true)
     setStatusError('')
-    setGpsInfoBanner('Detecting your exact village & street...')
+    setGpsInfoBanner('Detecting your current location...')
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -192,7 +189,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             if (err.code === 1) {
               setStatusError('Location permission blocked! Please turn ON Phone Location (GPS) and tap Allow.')
             } else {
-              setStatusError('Could not detect GPS signal. Please search A. Kalappur or Singampunari below.')
+              setStatusError('Could not detect GPS signal. Please search your area below.')
             }
           },
           { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
@@ -205,16 +202,13 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
   const handleSelectSearchPlace = (place) => {
     const nextLoc = {
       id: `place-${place.name}`,
-      tag: place.deliverable ? '5 KM ZONE' : 'OUTSIDE 5 KM',
+      tag: place.deliverable ? 'HOME' : 'UNAVAILABLE',
       title: place.name,
-      subtitle: `${place.sub} (${place.distanceKm} km from Singampunari Royal Mobiles)`,
+      subtitle: place.sub,
       lat: place.lat,
       lng: place.lng,
       deliverable: place.deliverable,
-      distanceKm: place.distanceKm,
-      warning: place.deliverable
-        ? ''
-        : `Not deliverable for this address (${place.distanceKm} km away · Delivery only within 5 km of Singampunari Royal Mobiles).`,
+      warning: place.deliverable ? '' : 'Sorry, we do not deliver to this location yet.',
     }
 
     onSelectLocation(nextLoc)
@@ -240,7 +234,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       title: `${addr.house_no}, ${addr.city}`,
       subtitle: `${fullStr} - ${addr.pin_code}`,
       deliverable: check.deliverable,
-      distanceKm: check.distanceKm,
       warning: check.deliverable ? '' : check.message,
     }
 
@@ -283,7 +276,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         <div className="d-flex align-items-center justify-content-between mb-3">
           <div>
             <h5 className="fw-bold mb-0 text-dark">Select delivery address</h5>
-            <small className="text-muted">Delivery within 5 km of Singampunari Royal Mobiles</small>
+            <small className="text-muted">Singampunari & surrounding areas</small>
           </div>
           <button
             type="button"
@@ -310,7 +303,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by area, street name, pin code (e.g. Kalappur, 630501)"
+            placeholder="Search by area, street name, pin code"
             style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5 }}
           />
           {searchQuery && (
@@ -320,7 +313,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
           )}
         </div>
 
-        {/* Autocomplete Suggestions */}
+        {/* Autocomplete Suggestions (No KM text displayed) */}
         {searchQuery.trim().length > 0 && (
           <div className="mb-3">
             {searchLoading && <div className="small text-muted mb-2">Searching locations...</div>}
@@ -352,17 +345,19 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div className="d-flex align-items-center justify-content-between gap-2">
                         <strong style={{ fontSize: 14, color: '#0f172a' }}>{place.name}</strong>
-                        <span style={{
-                          fontSize: 10,
-                          fontWeight: 800,
-                          padding: '2px 7px',
-                          borderRadius: 999,
-                          background: place.deliverable ? '#dcfce7' : '#fee2e2',
-                          color: place.deliverable ? '#15803d' : '#dc2626',
-                          flexShrink: 0,
-                        }}>
-                          {place.deliverable ? `${place.distanceKm} km · Deliverable` : `${place.distanceKm} km · Outside 5 km`}
-                        </span>
+                        {!place.deliverable && (
+                          <span style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            padding: '2px 7px',
+                            borderRadius: 999,
+                            background: '#fee2e2',
+                            color: '#dc2626',
+                            flexShrink: 0,
+                          }}>
+                            Not deliverable
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {place.sub}
@@ -478,7 +473,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                           )}
                           {!check.deliverable && (
                             <span style={{ fontSize: 10, fontWeight: 800, background: '#fee2e2', color: '#dc2626', padding: '1px 7px', borderRadius: 4 }}>
-                              Outside 5 km
+                              Not deliverable
                             </span>
                           )}
                         </div>

@@ -117,7 +117,7 @@ function ProductsListPage() {
       id: 'default-singampunari',
       tag: 'HOME',
       title: 'Singampunari Royal Mobiles, Singampunari',
-      subtitle: 'Within 5 km radius · Singampunari 630502',
+      subtitle: 'Singampunari & surrounding areasSingampunari 630502',
       deliverable: true,
       distanceKm: 0,
       warning: '',
@@ -142,7 +142,7 @@ function ProductsListPage() {
         title: `${def.house_no}, ${def.city}`,
         subtitle: `${fullStr} - ${def.pin_code}`,
         deliverable: Boolean(is5km),
-        warning: is5km ? '' : 'Not deliverable for this address (Outside 5 km of Singampunari Royal Mobiles).',
+        warning: is5km ? '' : 'Not deliverable for this addressNot Deliverable.',
       }
       setSelectedLocation(nextLoc)
       localStorage.setItem('sv_selected_loc_v1', JSON.stringify(nextLoc))
@@ -238,7 +238,7 @@ function ProductsListPage() {
   const handleIncrement = (e, p, currentQty) => {
     e.preventDefault(); e.stopPropagation()
     if (selectedLocation && selectedLocation.deliverable === false) {
-      setAlert({ type: 'error', title: 'Not Deliverable', message: selectedLocation.warning || 'Outside 5 km of Singampunari Royal Mobiles.', id: Date.now() })
+      setAlert({ type: 'error', title: 'Not Deliverable', message: selectedLocation.warning || 'Not Deliverable', id: Date.now() })
       return
     }
     if (!liveStatus.isOpen) {
@@ -349,7 +349,7 @@ function ProductsListPage() {
             gap: 5,
           }}>
             <AlertTriangle size={13} style={{ flexShrink: 0 }} />
-            <span>Not deliverable for this address (Outside 5 km of Singampunari Royal Mobiles)</span>
+            <span>Not deliverable for this addressNot Deliverable</span>
           </div>
         )}
 

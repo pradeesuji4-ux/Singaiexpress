@@ -238,7 +238,7 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
 
       <div className="text-center mt-2 small text-muted">
         <ShieldCheck size={13} className="me-1 text-success" />
-        100% Direct Store Order · Within 5 km of Singampunari Royal Mobiles
+        100% Direct Store Order · Singampunari & surrounding areas
       </div>
     </form>
   )

@@ -1,14 +1,15 @@
-// Center Point: Singampunari Royal Mobiles, Singampunari (Tamil Nadu 630502)
+// Background Center: Singampunari Bus Stand -> Covers A. Kalappur & all sides around Singampunari
 export const SINGAMPUNARI_CENTER = {
-  name: 'Singampunari Royal Mobiles',
+  name: 'Singampunari Bus Stand',
   lat: 10.2016,
   lng: 78.4319,
-  maxRadiusKm: 5.0,
+  maxRadiusKm: 5.5,
 };
 
-// Local areas & pincodes within 5 km of Singampunari Royal Mobiles
-export const WITHIN_5KM_KEYWORDS = [
+export const SERVICEABLE_AREA_KEYWORDS = [
   'singampunari',
+  'bus stand',
+  'royal mobiles',
   'kannamangalapatti',
   'kalappur',
   'a.kalappur',
@@ -18,14 +19,13 @@ export const WITHIN_5KM_KEYWORDS = [
   's s kottai',
   'mallakottai',
   'amman kovil',
-  'royal mobiles',
   '630502',
   '630501',
 ];
 
 export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const toRad = (v) => (v * Math.PI) / 180;
-  const R = 6371; // Earth radius in km
+  const R = 6371;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
   const a =
@@ -37,27 +37,23 @@ export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 export function checkSingampunariServiceability({ lat, lng, addressText = '', pinCode = '' }) {
-  // 1. If exact GPS coordinates are available, strictly check 5 km radius from Singampunari Royal Mobiles
   if (typeof lat === 'number' && typeof lng === 'number' && !Number.isNaN(lat) && !Number.isNaN(lng)) {
     const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, lat, lng);
     const isWithin = dist <= SINGAMPUNARI_CENTER.maxRadiusKm;
     return {
       deliverable: isWithin,
-      distanceKm: Number(dist.toFixed(2)),
       message: isWithin
-        ? `Deliverable (${dist.toFixed(1)} km from Singampunari Royal Mobiles)`
-        : `Not deliverable for this address (${dist.toFixed(1)} km away · We currently deliver only within 5 km of Singampunari Royal Mobiles).`,
+        ? 'Deliverable to this address'
+        : 'Sorry, we do not deliver to this location yet.',
     };
   }
 
-  // 2. Otherwise validate saved address text / pincode against 5 km Singampunari zone
   const combined = `${addressText} ${pinCode}`.toLowerCase();
-  const matched = WITHIN_5KM_KEYWORDS.some((kw) => combined.includes(kw));
+  const matched = SERVICEABLE_AREA_KEYWORDS.some((kw) => combined.includes(kw));
   return {
     deliverable: matched,
-    distanceKm: matched ? 2.0 : null,
     message: matched
-      ? 'Deliverable within 5 km of Singampunari Royal Mobiles'
-      : 'Not deliverable for this address (Outside 5 km of Singampunari Royal Mobiles).',
+      ? 'Deliverable to this address'
+      : 'Sorry, we do not deliver to this location yet.',
   };
 }
