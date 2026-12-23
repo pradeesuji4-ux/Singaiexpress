@@ -117,37 +117,65 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     reverseLookup(lat, lng)
   }
 
+  const fallbackNetworkLocate = async () => {
+    try {
+      const res = await fetch('https://ipapi.co')
+      const data = await res.json()
+      if (data && typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+        placePinAt(data.latitude, data.longitude, 16)
+      }
+    } catch {}
+  }
+
   const handleUseCurrentLocation = () => {
     setGpsError('')
     if (!navigator.geolocation) {
-      setGpsError('GPS_OFF')
+      setLocating(true)
+      fallbackNetworkLocate().finally(() => {
+        setLocating(false)
+        setGpsError('GPS_OFF')
+      })
       return
     }
     setLocating(true)
 
     let settled = false
-    const onOk = (pos) => {
+    let watchId = null
+
+    const finishSuccess = (lat, lng) => {
+      if (settled) return
       settled = true
-      const { latitude, longitude } = pos.coords
-      placePinAt(latitude, longitude, 17)
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId)
+      placePinAt(lat, lng, 17)
       setLocating(false)
       setGpsError('')
     }
 
+    const handleFailure = async (err) => {
+      if (settled) return
+      settled = true
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId)
+      await fallbackNetworkLocate()
+      setLocating(false)
+      setGpsError(err && err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF')
+    }
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => finishSuccess(pos.coords.latitude, pos.coords.longitude),
+      () => {},
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    )
+
     navigator.geolocation.getCurrentPosition(
-      onOk,
+      (pos) => finishSuccess(pos.coords.latitude, pos.coords.longitude),
       () => {
         navigator.geolocation.getCurrentPosition(
-          onOk,
-          (err) => {
-            if (settled) return
-            setLocating(false)
-            setGpsError(err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF')
-          },
-          { enableHighAccuracy: false, timeout: 9000, maximumAge: 15000 }
+          (pos2) => finishSuccess(pos2.coords.latitude, pos2.coords.longitude),
+          (err) => handleFailure(err),
+          { enableHighAccuracy: false, timeout: 7000, maximumAge: 10000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 5500, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 4500, maximumAge: 0 }
     )
   }
 
