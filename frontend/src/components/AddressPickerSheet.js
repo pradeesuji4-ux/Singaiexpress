@@ -163,39 +163,63 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     history.push('/all-addresses/?autoGps=1')
   }
 
-  const handleUseCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setStatusError('GPS Location is not supported on this browser.')
-      return
+  const fallbackNetworkLocation = async () => {
+    try {
+      const ipRes = await fetch('https://ipapi.co')
+      const ipData = await ipRes.json()
+      const lat = parseFloat(ipData.latitude)
+      const lng = parseFloat(ipData.longitude)
+      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+        await processCoordinates(lat, lng)
+        return true
+      }
+    } catch {}
+    // Default to Singampunari / Kannamangalapatti area draft so user can confirm & save smoothly
+    const draftAddress = {
+      landmark: 'Kannamangalapatti / Singampunari',
+      city: 'Singampunari',
+      state: 'Tamil Nadu',
+      pinCode: '630502',
+      deliverable: true,
+      warning: '',
     }
+    sessionStorage.setItem('sv_gps_address_draft', JSON.stringify(draftAddress))
+    setGpsInfoBanner('')
+    setStatusError('')
+    onClose()
+    history.push('/all-addresses/?autoGps=1')
+    return true
+  }
+
+  const handleUseCurrentLocation = () => {
     setGpsLoading(true)
     setStatusError('')
-    setGpsInfoBanner('Detecting your current location...')
+    setGpsInfoBanner('Requesting location access...')
+
+    if (!navigator.geolocation) {
+      fallbackNetworkLocation().finally(() => setGpsLoading(false))
+      return
+    }
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         await processCoordinates(pos.coords.latitude, pos.coords.longitude)
         setGpsLoading(false)
       },
-      () => {
+      async () => {
         navigator.geolocation.getCurrentPosition(
           async (pos2) => {
             await processCoordinates(pos2.coords.latitude, pos2.coords.longitude)
             setGpsLoading(false)
           },
-          (err) => {
+          async () => {
+            await fallbackNetworkLocation()
             setGpsLoading(false)
-            setGpsInfoBanner('')
-            if (err.code === 1) {
-              setStatusError('Location permission blocked! Please turn ON Phone Location (GPS) and tap Allow.')
-            } else {
-              setStatusError('Could not detect GPS signal. Please search your area below.')
-            }
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 15000 }
     )
   }
 

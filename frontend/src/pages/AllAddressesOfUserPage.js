@@ -22,6 +22,7 @@ function AllAddressesOfUserPage() {
 
     const [deleteAddress, setDeleteAddress] = useState(null)
     const [createAddress, setCreateAddress] = useState(() => window.location.search.includes('autoGps=1'))
+    const [cameFromGpsFlow] = useState(() => window.location.search.includes('autoGps=1'))
     const [showDeleteModal, setShowDeleteModal] = useState(false)
 
     const userLoginReducer = useSelector(state => state.userLoginReducer)
