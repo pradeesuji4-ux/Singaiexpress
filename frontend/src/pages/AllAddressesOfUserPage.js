@@ -21,8 +21,8 @@ function AllAddressesOfUserPage() {
     const dispatch = useDispatch()
 
     const [deleteAddress, setDeleteAddress] = useState(null)
-    const [createAddress, setCreateAddress] = useState(() => window.location.search.includes('autoGps=1'))
-    const [cameFromGpsFlow] = useState(() => window.location.search.includes('autoGps=1'))
+    const [createAddress, setCreateAddress] = useState(() => window.window.location.search.includes('autoGps=1'))
+    const [cameFromGpsFlow] = useState(() => window.window.location.search.includes('autoGps=1'))
     const [showDeleteModal, setShowDeleteModal] = useState(false)
 
     const userLoginReducer = useSelector(state => state.userLoginReducer)
@@ -38,10 +38,10 @@ function AllAddressesOfUserPage() {
     const { error: tokenError } = tokenReducer
 
     useEffect(() => {
-        if (location.search.includes('autoGps=1') || sessionStorage.getItem('sv_gps_address_draft')) {
+        if (window.location.search.includes('autoGps=1') || sessionStorage.getItem('sv_gps_address_draft')) {
             setCreateAddress(true)
         }
-    }, [location.search])
+    }, [window.location.search])
 
     useEffect(() => {
         if (!userInfo) {
