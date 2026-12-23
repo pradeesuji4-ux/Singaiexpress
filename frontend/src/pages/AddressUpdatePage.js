@@ -231,16 +231,6 @@ const AddressUpdatePage = ({ match }) => {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    className="address-location-button"
-                    onClick={useCurrentLocation}
-                    disabled={locationLoading}
-                >
-                    {locationLoading ? <Spinner size="sm" animation="border" /> : <Navigation size={18} />}
-                    {locationLoading ? 'Detecting location...' : 'Use my current location'}
-                </button>
-
                 {locationError && <div className="address-location-error">{locationError}</div>}
 
                 <Form onSubmit={addressSubmitHandler} className="address-modern-form">

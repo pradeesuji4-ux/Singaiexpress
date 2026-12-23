@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { createUserAddress } from '../actions/userActions'
+import { createUserAddress, getAllAddress } from '../actions/userActions'
 import { CREATE_USER_ADDRESS_RESET } from '../constants/index'
-import { MapPin, User, Phone, Home, Briefcase, Navigation, CheckCircle2, ArrowLeft } from 'lucide-react'
+import { MapPin, User, Phone, Home, Briefcase, Hash, Building2, CheckCircle2, ArrowLeft } from 'lucide-react'
+
+const PINCODE_DIRECTORY = {
+  '630501': { city: 'Sivaganga', state: 'Tamil Nadu', area: 'A. Kalappur' },
+  '630502': { city: 'Singampunari', state: 'Tamil Nadu', area: 'Singampunari' },
+}
 
 function CreateAddressComponent({ toggleCreateAddress }) {
   const dispatch = useDispatch()
@@ -23,13 +28,14 @@ function CreateAddressComponent({ toggleCreateAddress }) {
   const [name, setName] = useState(userInfo?.username || '')
   const [phoneNumber, setPhoneNumber] = useState('')
   const [pinCode, setPinCode] = useState(initialDraft?.pinCode ? String(initialDraft.pinCode) : '630502')
+  const [pinLookupStatus, setPinLookupStatus] = useState('')
   const [houseNumber, setHouseNumber] = useState('')
   const [landmark, setLandmark] = useState(initialDraft?.landmark || '')
   const [city, setCity] = useState(initialDraft?.city || 'Singampunari')
   const [state, setState] = useState(initialDraft?.state || 'Tamil Nadu')
-  const [addrLabel, setAddrLabel] = useState('Home')
+  const [addrTag, setAddrTag] = useState('Home')
   const [isDefault, setIsDefault] = useState(true)
-  const [pinnedCoords, setPinnedCoords] = useState(
+  const [pinnedCoords] = useState(
     initialDraft?.lat && initialDraft?.lng ? { lat: initialDraft.lat, lng: initialDraft.lng } : null
   )
 
@@ -41,13 +47,47 @@ function CreateAddressComponent({ toggleCreateAddress }) {
   }, [])
 
   useEffect(() => {
+    const cleanPin = pinCode.replace(/\D/g, '')
+    if (cleanPin.length !== 6) {
+      setPinLookupStatus('')
+      return
+    }
+    if (PINCODE_DIRECTORY[cleanPin]) {
+      setCity(PINCODE_DIRECTORY[cleanPin].city)
+      setState(PINCODE_DIRECTORY[cleanPin].state)
+      setPinLookupStatus(`✓ ${PINCODE_DIRECTORY[cleanPin].area}, ${PINCODE_DIRECTORY[cleanPin].state}`)
+      return
+    }
+    setPinLookupStatus('Looking up PIN code...')
+    const timer = setTimeout(async () => {
+      try {
+        const pinHost = ['https://api', 'postalpincode', 'in'].join('.')
+        const res = await fetch(`${pinHost}/pincode/${cleanPin}`)
+        const json = await res.json()
+        const po = json?.[0]?.PostOffice?.[0]
+        if (po) {
+          setCity(po.District || po.Block || city)
+          setState(po.State || 'Tamil Nadu')
+          setPinLookupStatus(`✓ ${po.Name}, ${po.District}`)
+        } else {
+          setPinLookupStatus('')
+        }
+      } catch {
+        setPinLookupStatus('')
+      }
+    }, 300)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinCode])
+
+  useEffect(() => {
     if (success) {
       const fullTitle = `${houseNumber ? `${houseNumber}, ` : ''}${landmark || city}`
       const fullSub = [houseNumber, landmark, city, state, pinCode].filter(Boolean).join(', ')
       localStorage.setItem('sv_delivery_area', fullSub)
       localStorage.setItem('sv_selected_loc_v1', JSON.stringify({
-        id: 'saved-new',
-        tag: addrLabel.toUpperCase(),
+        id: 'saved-latest',
+        tag: addrTag.toUpperCase(),
         title: fullTitle,
         subtitle: fullSub,
         lat: pinnedCoords?.lat,
@@ -62,268 +102,277 @@ function CreateAddressComponent({ toggleCreateAddress }) {
         }))
       }
       dispatch({ type: CREATE_USER_ADDRESS_RESET })
+      dispatch(getAllAddress())
       if (typeof toggleCreateAddress === 'function') {
         toggleCreateAddress()
       }
     }
-  }, [success, dispatch, toggleCreateAddress, houseNumber, landmark, city, state, pinCode, addrLabel, pinnedCoords])
+  }, [success, dispatch, toggleCreateAddress, houseNumber, landmark, city, state, pinCode, addrTag, pinnedCoords])
 
   const handleSubmit = (e) => {
     e.preventDefault()
     const cleanPhone = phoneNumber.replace(/\D/g, '').slice(-10)
-    const landmarkWithTag = `[${addrLabel}] ${landmark || city}`.trim()
-
     dispatch(createUserAddress({
       name: name.trim(),
       phone_number: cleanPhone,
       pin_code: pinCode.trim(),
       house_no: houseNumber.trim(),
-      landmark: landmarkWithTag,
+      landmark: `[${addrTag}] ${landmark || city}`.trim(),
       city: city.trim(),
       state: state.trim(),
       is_default: isDefault,
     }))
   }
 
-  const labelStyle = { fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4, display: 'block' }
-  const inputStyle = {
-    width: '100%',
-    padding: '10px 12px',
-    borderRadius: 10,
-    border: '1.5px solid #cbd5e1',
-    fontSize: 14,
-    color: '#0f172a',
+  const sectionTitleStyle = { fontSize: 13.5, fontWeight: 800, color: '#1e1b4b', marginBottom: 10, marginTop: 4 }
+  const labelStyle = { fontSize: 12.5, fontWeight: 700, color: '#334155', marginBottom: 6, display: 'block' }
+  const fieldBoxStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
     background: '#ffffff',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: 12,
+    padding: '11px 14px',
+  }
+  const rawInputStyle = {
+    border: 'none',
     outline: 'none',
+    width: '100%',
+    fontSize: 14.5,
+    fontWeight: 600,
+    color: '#0f172a',
+    background: 'transparent',
   }
 
   return (
     <div style={{
       background: '#ffffff',
-      borderRadius: 18,
+      borderRadius: 20,
       border: '1px solid #e2e8f0',
-      padding: '18px 16px',
-      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
-      marginBottom: 20,
+      padding: '18px 16px 22px',
+      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
+      marginBottom: 18,
     }}>
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleCreateAddress}
-            style={{ width: 32, height: 32, borderRadius: 9, border: '1px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div>
-            <h5 className="fw-bold mb-0 text-dark" style={{ fontSize: 16.5 }}>Add Delivery Address</h5>
-            <small className="text-muted">Complete your doorstep details below</small>
-          </div>
+      <div className="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <button
+          type="button"
+          onClick={toggleCreateAddress}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            border: 'none',
+            background: '#f3e8ff',
+            color: '#6d28d9',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div>
+          <h4 className="fw-bold mb-0" style={{ fontSize: 19, color: '#0f172a' }}>Add delivery address</h4>
+          <small style={{ color: '#64748b', fontSize: 12.5 }}>Save your doorstep details for fast delivery</small>
         </div>
       </div>
 
-      {/* Auto-Detected Location Banner */}
-      {landmark && (
-        <div style={{
-          background: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          borderRadius: 12,
-          padding: '10px 12px',
-          marginBottom: 14,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-        }}>
-          <Navigation size={18} color="#2874f0" style={{ flexShrink: 0 }} />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1d4ed8' }}>
-              Pinned Location: {landmark} ({pinCode})
-            </div>
-            <div style={{ fontSize: 11, color: '#475569' }}>
-              {city}, {state} · Exact Google Maps delivery pin attached
-            </div>
-          </div>
-        </div>
-      )}
-
       {error && (
         <div className="alert alert-danger py-2 px-3 rounded-3 small fw-bold mb-3">
-          {typeof error === 'string' ? error : 'Please check all fields and enter a valid 10-digit mobile number.'}
+          {typeof error === 'string' ? error : 'Please enter a valid 10-digit mobile number and complete all fields.'}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {/* Contact Details */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div>
-            <label style={labelStyle}><User size={13} className="me-1 text-primary" />Full Name *</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter receiver name"
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label style={labelStyle}><Phone size={13} className="me-1 text-primary" />Mobile Number *</label>
-            <input
-              type="tel"
-              required
-              maxLength={10}
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="10-digit mobile"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        {/* House No + Pincode */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 10 }}>
-          <div>
-            <label style={labelStyle}><Home size={13} className="me-1 text-primary" />House / Door No. *</label>
-            <input
-              type="text"
-              required
-              value={houseNumber}
-              onChange={(e) => setHouseNumber(e.target.value)}
-              placeholder="e.g. No. 12, North Street"
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label style={labelStyle}>PIN Code *</label>
-            <input
-              type="text"
-              required
-              maxLength={6}
-              value={pinCode}
-              onChange={(e) => setPinCode(e.target.value)}
-              placeholder="630502"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        {/* Auto-Filled Street / Village / Landmark */}
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <label style={labelStyle}><MapPin size={13} className="me-1 text-primary" />Village / Street / Landmark *</label>
-          <input
-            type="text"
-            required
-            value={landmark}
-            onChange={(e) => setLandmark(e.target.value)}
-            placeholder="e.g. Kannamangalapatti, A. Kalappur, Bus Stand"
-            style={inputStyle}
-          />
+          <div style={sectionTitleStyle}>Contact details</div>
+
+          <div className="mb-3">
+            <label style={labelStyle}>Full name</label>
+            <div style={fieldBoxStyle}>
+              <User size={18} color="#94a3b8" />
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter full name"
+                style={rawInputStyle}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Mobile number</label>
+            <div style={fieldBoxStyle}>
+              <Phone size={18} color="#94a3b8" />
+              <span style={{ fontSize: 14, fontWeight: 700, color: '#64748b', borderRight: '1px solid #e2e8f0', paddingRight: 10 }}>
+                +91
+              </span>
+              <input
+                type="tel"
+                required
+                maxLength={10}
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="Enter 10-digit mobile number"
+                style={rawInputStyle}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Auto-Filled City & State */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div>
-            <label style={labelStyle}>Town / City *</label>
-            <input
-              type="text"
-              required
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="Singampunari"
-              style={inputStyle}
-            />
-          </div>
-          <div>
-            <label style={labelStyle}>State *</label>
-            <input
-              type="text"
-              required
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              placeholder="Tamil Nadu"
-              style={inputStyle}
-            />
-          </div>
-        </div>
-
-        {/* Address Type Chips (Home / Work / Other) */}
         <div>
-          <label style={labelStyle}>Save Address As</label>
+          <div style={sectionTitleStyle}>Delivery address</div>
+
+          <div className="mb-3">
+            <label style={labelStyle}>PIN code</label>
+            <div style={fieldBoxStyle}>
+              <Hash size={18} color="#94a3b8" />
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={pinCode}
+                onChange={(e) => setPinCode(e.target.value)}
+                placeholder="630502"
+                style={rawInputStyle}
+              />
+            </div>
+            {pinLookupStatus && (
+              <small style={{ color: '#6d28d9', fontSize: 11.5, fontWeight: 600, display: 'block', marginTop: 4 }}>
+                {pinLookupStatus}
+              </small>
+            )}
+          </div>
+
+          <div className="mb-3">
+            <label style={labelStyle}>House / Flat / Street</label>
+            <div style={fieldBoxStyle}>
+              <MapPin size={18} color="#94a3b8" />
+              <input
+                type="text"
+                required
+                value={houseNumber}
+                onChange={(e) => setHouseNumber(e.target.value)}
+                placeholder="e.g. Amman Kovil street, No. 12"
+                style={rawInputStyle}
+              />
+            </div>
+          </div>
+
+          <div className="mb-3">
+            <label style={labelStyle}>Village / Area / Landmark</label>
+            <div style={fieldBoxStyle}>
+              <Building2 size={18} color="#94a3b8" />
+              <input
+                type="text"
+                required
+                value={landmark}
+                onChange={(e) => setLandmark(e.target.value)}
+                placeholder="e.g. Kannamangalapatti, A. Kalappur"
+                style={rawInputStyle}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={labelStyle}>City / District</label>
+              <div style={fieldBoxStyle}>
+                <input
+                  type="text"
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Singampunari"
+                  style={rawInputStyle}
+                />
+              </div>
+            </div>
+            <div>
+              <label style={labelStyle}>State</label>
+              <div style={fieldBoxStyle}>
+                <input
+                  type="text"
+                  required
+                  value={state}
+                  onChange={(e) => setState(e.target.value)}
+                  placeholder="Tamil Nadu"
+                  style={rawInputStyle}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label style={labelStyle}>Address type</label>
           <div style={{ display: 'flex', gap: 8 }}>
             {[
               { id: 'Home', icon: Home },
               { id: 'Work', icon: Briefcase },
               { id: 'Other', icon: MapPin },
-            ].map(t => {
-              const Icon = t.icon
-              const active = addrLabel === t.id
+            ].map(item => {
+              const Icon = item.icon
+              const active = addrTag === item.id
               return (
                 <button
-                  key={t.id}
+                  key={item.id}
                   type="button"
-                  onClick={() => setAddrLabel(t.id)}
+                  onClick={() => setAddrTag(item.id)}
                   style={{
                     flex: 1,
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    border: active ? '1.5px solid #2874f0' : '1px solid #cbd5e1',
-                    background: active ? '#eff6ff' : '#f8fafc',
-                    color: active ? '#1d4ed8' : '#475569',
-                    fontSize: 12.5,
+                    padding: '9px 12px',
+                    borderRadius: 12,
+                    border: active ? '1.5px solid #7c3aed' : '1.5px solid #e2e8f0',
+                    background: active ? '#f5f3ff' : '#ffffff',
+                    color: active ? '#6d28d9' : '#475569',
+                    fontSize: 13,
                     fontWeight: 800,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 5,
+                    gap: 6,
                     cursor: 'pointer',
                   }}
                 >
-                  <Icon size={14} />
-                  <span>{t.id}</span>
+                  <Icon size={15} />
+                  <span>{item.id}</span>
                 </button>
               )
             })}
           </div>
         </div>
 
-        {/* Default checkbox */}
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#334155', cursor: 'pointer', margin: '2px 0' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={isDefault}
             onChange={(e) => setIsDefault(e.target.checked)}
-            style={{ width: 16, height: 16, accentColor: '#2874f0' }}
+            style={{ width: 17, height: 17, accentColor: '#7c3aed' }}
           />
-          <span>Make this my default delivery address</span>
+          <span>Set as default delivery address</span>
         </label>
 
-        {/* Save & Cancel */}
-        <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn fw-bold text-white flex-fill d-flex align-items-center justify-content-center gap-2"
-            style={{
-              background: 'linear-gradient(135deg, #2874f0, #1d4ed8)',
-              borderRadius: 11,
-              padding: '11px',
-              fontSize: 14.5,
-              boxShadow: '0 6px 16px rgba(40, 116, 240, 0.3)',
-            }}
-          >
-            <CheckCircle2 size={17} />
-            <span>{loading ? 'Saving Address...' : 'Save Address & Continue'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleCreateAddress}
-            className="btn btn-light border fw-bold px-3"
-            style={{ borderRadius: 11 }}
-          >
-            Cancel
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn w-100 fw-bold text-white d-flex align-items-center justify-content-center gap-2"
+          style={{
+            background: 'linear-gradient(135deg, #7c3aed, #6d28d9)',
+            borderRadius: 14,
+            padding: '13px',
+            fontSize: 15,
+            boxShadow: '0 8px 20px rgba(109, 40, 217, 0.28)',
+          }}
+        >
+          <CheckCircle2 size={18} />
+          <span>{loading ? 'Saving address...' : 'Save address'}</span>
+        </button>
       </form>
     </div>
   )
