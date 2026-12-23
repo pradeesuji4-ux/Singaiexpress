@@ -153,15 +153,9 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     )
   }
 
-  const handleUseCurrentLocation = () => { requestNativeGps(); return;
-    setGpsError('')
-    try {
-      if (navigator.permissions && navigator.permissions.query) {
-        const st = await navigator.permissions.query({ name: 'geolocation' })
-        if (st.state === 'granted') {
-          requestNativeGps()
-          return
-        }
+  const handleUseCurrentLocation = () => {
+    requestNativeGps()
+  }
       }
     } catch {}
     setShowPermPrompt(true)
