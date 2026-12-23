@@ -120,12 +120,14 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
   const handleUseCurrentLocation = () => {
     setGpsError('')
     if (!navigator.geolocation) {
-      setGpsError('Device GPS not supported. Tap anywhere on the map or drag the pin.')
+      setGpsError('GPS not supported on this browser. Please tap or drag the pin on the map.')
       return
     }
     setLocating(true)
 
+    let settled = false
     const onOk = (pos) => {
+      settled = true
       const { latitude, longitude } = pos.coords
       placePinAt(latitude, longitude, 17)
       setLocating(false)
@@ -138,19 +140,42 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         navigator.geolocation.getCurrentPosition(
           onOk,
           (err) => {
+            if (settled) return
             setLocating(false)
-            setGpsError(
-              err.code === 1
-                ? 'Location permission is OFF. Turn ON Phone GPS & allow Location in Chrome settings, then tap "Use my current location".'
-                : 'Phone GPS is turned OFF. Turn ON Location in your phone quick settings and tap "Use my current location".'
-            )
+            if (err.code === 1) {
+              setGpsError('PERMISSION_DENIED')
+            } else {
+              setGpsError('GPS_OFF')
+            }
           },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 10000 }
+          { enableHighAccuracy: false, timeout: 9000, maximumAge: 30000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 5500, maximumAge: 5000 }
     )
   }
+
+  useEffect(() => {
+    let permStatus = null
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+        permStatus = status
+        if (status.state === 'granted') {
+          handleUseCurrentLocation()
+        }
+        status.onchange = () => {
+          if (status.state === 'granted') {
+            setGpsError('')
+            handleUseCurrentLocation()
+          }
+        }
+      }).catch(() => {})
+    }
+    return () => {
+      if (permStatus) permStatus.onchange = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const q = searchText.trim()
@@ -368,9 +393,28 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       </div>
 
       {gpsError && (
-        <div className="mt-2 p-2 rounded-3 small fw-bold d-flex align-items-start gap-2" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: 11.5 }}>
-          <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>{gpsError}</div>
+        <div className="mt-2 p-3 rounded-3" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#b45309' }}>
+              <AlertTriangle size={15} />
+              <span>{gpsError === 'PERMISSION_DENIED' ? 'Enable Browser Location' : 'Turn ON Phone GPS'}</span>
+            </strong>
+            <button
+              type="button"
+              onClick={handleUseCurrentLocation}
+              style={{
+                border: 'none', background: '#d97706', color: '#ffffff',
+                fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
+              }}
+            >
+              Retry GPS
+            </button>
+          </div>
+          <div style={{ fontSize: 11.5, lineHeight: 1.45, color: '#78350f' }}>
+            {gpsError === 'PERMISSION_DENIED'
+              ? 'Tap the tune/lock icon in your browser address bar → Permissions → Allow Location (map updates automatically), or drag the pin on the map.'
+              : 'Swipe down your phone status bar → Turn ON Location (GPS) → Tap "Retry GPS", or drag the pin directly to your house.'}
+          </div>
         </div>
       )}
 
