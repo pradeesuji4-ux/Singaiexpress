@@ -69,23 +69,23 @@ function AllAddressesOfUserPage() {
   const addrList = Array.isArray(addresses) ? addresses : []
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 74px 80px 14px', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ maxWidth: 620, margin: '0 auto' }}>
-        <div className="d-flex align-items-center justify-content-between mb-3">
-          <div className="d-flex align-items-center gap-2">
+    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, paddingRight: 52 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <button
               type="button"
               onClick={() => history.goBack()}
               style={{
                 width: 36, height: 36, borderRadius: 10, border: '1px solid #cbd5e1',
-                background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
               }}
             >
               <ArrowLeft size={17} />
             </button>
-            <div>
-              <h5 className="fw-bold mb-0 text-dark">My Addresses</h5>
-              <small className="text-muted">Manage delivery locations</small>
+            <div style={{ minWidth: 0 }}>
+              <h5 className="fw-bold mb-0 text-dark" style={{ fontSize: 16.5, lineHeight: 1.2, whiteSpace: 'nowrap' }}>My Addresses</h5>
+              <small className="text-muted d-block" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>Saved delivery locations</small>
             </div>
           </div>
 
@@ -93,8 +93,8 @@ function AllAddressesOfUserPage() {
             <button
               type="button"
               onClick={() => setCreateAddress(true)}
-              className="btn btn-sm btn-primary fw-bold d-inline-flex align-items-center gap-1"
-              style={{ borderRadius: 10, padding: '7px 13px' }}
+              className="btn btn-primary fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0"
+              style={{ height: 36, borderRadius: 10, padding: '0 12px', fontSize: 12.5, whiteSpace: 'nowrap' }}
             >
               <Plus size={15} /> Add Address
             </button>
@@ -115,13 +115,13 @@ function AllAddressesOfUserPage() {
             </button>
           </div>
         ) : (
-          <div className="d-flex flex-column gap-2">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {addrList.map(addr => (
               <div key={addr.id} className="bg-white rounded-4 border p-3 shadow-sm">
-                <div className="d-flex align-items-start justify-content-between gap-2 mb-1">
-                  <div className="d-flex align-items-center gap-2 flex-wrap">
-                    <Home size={15} className="text-primary" />
-                    <strong className="text-dark" style={{ fontSize: 14.5 }}>{addr.name}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
+                    <Home size={15} className="text-primary flex-shrink-0" />
+                    <strong className="text-dark" style={{ fontSize: 15 }}>{addr.name}</strong>
                     {addr.is_default && (
                       <span className="badge bg-success-subtle text-success border" style={{ fontSize: 10 }}>
                         DEFAULT
@@ -131,14 +131,14 @@ function AllAddressesOfUserPage() {
                   <button
                     type="button"
                     onClick={() => handleSelectAsCurrent(addr)}
-                    className="btn btn-sm btn-outline-primary fw-bold py-0 px-2"
-                    style={{ fontSize: 11.5 }}
+                    className="btn btn-sm btn-outline-primary fw-bold flex-shrink-0"
+                    style={{ height: 30, padding: '0 10px', fontSize: 11.5, borderRadius: 8, whiteSpace: 'nowrap' }}
                   >
                     Deliver Here
                   </button>
                 </div>
 
-                <div className="small text-secondary mb-1">
+                <div className="small text-secondary mb-1" style={{ lineHeight: 1.45 }}>
                   {addr.house_no}, {addr.landmark ? `${addr.landmark}, ` : ''}{addr.city}, {addr.state} - <strong>{addr.pin_code}</strong>
                 </div>
 
@@ -146,20 +146,20 @@ function AllAddressesOfUserPage() {
                   <Phone size={12} className="me-1" />+91 {addr.phone_number}
                 </div>
 
-                <div className="d-flex gap-2 pt-2 border-top">
+                <div style={{ display: 'flex', gap: 8, paddingTop: 10, borderTop: '1px solid #f1f5f9' }}>
                   <button
                     type="button"
                     onClick={() => history.push(`/address-update/${addr.id}/`)}
-                    className="btn btn-sm btn-light border fw-bold py-1 px-3 d-inline-flex align-items-center gap-1"
-                    style={{ fontSize: 12 }}
+                    className="btn btn-sm btn-light border fw-bold d-inline-flex align-items-center gap-1"
+                    style={{ height: 32, padding: '0 14px', fontSize: 12, borderRadius: 8 }}
                   >
                     <Pencil size={12} /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeleteAddress(addr)}
-                    className="btn btn-sm btn-light border text-danger fw-bold py-1 px-3 d-inline-flex align-items-center gap-1"
-                    style={{ fontSize: 12 }}
+                    className="btn btn-sm btn-light border text-danger fw-bold d-inline-flex align-items-center gap-1"
+                    style={{ height: 32, padding: '0 14px', fontSize: 12, borderRadius: 8 }}
                   >
                     <Trash2 size={12} /> Delete
                   </button>

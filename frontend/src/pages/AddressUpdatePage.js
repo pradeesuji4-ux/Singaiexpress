@@ -88,43 +88,58 @@ function AddressUpdatePage() {
     }))
   }
 
-  const labelStyle = { fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4, display: 'block' }
+  const labelStyle = {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#334155',
+    marginBottom: 5,
+    display: 'block',
+    lineHeight: '16px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  }
+
   const inputStyle = {
     width: '100%',
-    padding: '10px 12px',
-    borderRadius: 10,
+    height: 44,
+    boxSizing: 'border-box',
+    padding: '0 12px',
+    borderRadius: 11,
     border: '1.5px solid #cbd5e1',
     fontSize: 14,
     fontWeight: 600,
     color: '#0f172a',
     background: '#ffffff',
     outline: 'none',
+    display: 'block',
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 74px 80px 14px', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ maxWidth: 620, margin: '0 auto' }}>
+    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
+      <div style={{ maxWidth: 640, margin: '0 auto', width: '100%' }}>
         <div style={{
           background: '#ffffff',
           borderRadius: 18,
           border: '1px solid #e2e8f0',
-          padding: '16px',
+          padding: '18px 16px',
           boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
+          boxSizing: 'border-box',
         }}>
-          <div className="d-flex align-items-center gap-2 pb-2 mb-3 border-bottom">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 12, marginBottom: 14, borderBottom: '1px solid #e2e8f0', paddingRight: 44 }}>
             <button
               type="button"
               onClick={() => history.goBack()}
               style={{
-                width: 34, height: 34, borderRadius: 10, border: '1px solid #e2e8f0',
-                background: '#f8fafc', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                width: 36, height: 36, borderRadius: 10, border: '1px solid #e2e8f0',
+                background: '#f8fafc', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
               }}
             >
               <ArrowLeft size={17} />
             </button>
-            <div>
-              <h5 className="fw-bold mb-0" style={{ fontSize: 16.5, color: '#0f172a' }}>Edit Delivery Address</h5>
-              <small className="text-muted" style={{ fontSize: 11.5 }}>Update saved contact & doorstep details</small>
+            <div style={{ minWidth: 0 }}>
+              <h5 className="fw-bold mb-0" style={{ fontSize: 16.5, color: '#0f172a', lineHeight: 1.2, whiteSpace: 'nowrap' }}>Edit Delivery Address</h5>
+              <small className="text-muted d-block" style={{ fontSize: 11.5 }}>Update saved contact & doorstep details</small>
             </div>
           </div>
 
@@ -134,9 +149,8 @@ function AddressUpdatePage() {
             </div>
           )}
 
-          {/* COMPACT SIDE-BY-SIDE 2-COLUMN GRID FORM (IDENTICAL TO ADD FORM) */}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               <div>
                 <label style={labelStyle}>Full Name *</label>
                 <input type="text" required value={name} onChange={(e) => setName(e.target.value)} style={inputStyle} />
@@ -147,7 +161,7 @@ function AddressUpdatePage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               <div>
                 <label style={labelStyle}>PIN Code *</label>
                 <input type="text" required maxLength={6} value={pinCode} onChange={(e) => setPinCode(e.target.value)} style={inputStyle} />
@@ -163,9 +177,9 @@ function AddressUpdatePage() {
               <input type="text" required value={houseNumber} onChange={(e) => setHouseNumber(e.target.value)} style={inputStyle} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               <div>
-                <label style={labelStyle}>Village / Area / Landmark *</label>
+                <label style={labelStyle}>Village / Landmark *</label>
                 <input type="text" required value={landmark} onChange={(e) => setLandmark(e.target.value)} style={inputStyle} />
               </div>
               <div>
@@ -176,7 +190,7 @@ function AddressUpdatePage() {
 
             <div>
               <label style={labelStyle}>Address Type</label>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
                 {[
                   { id: 'Home', icon: Home },
                   { id: 'Work', icon: Briefcase },
@@ -190,10 +204,9 @@ function AddressUpdatePage() {
                       type="button"
                       onClick={() => setAddrTag(item.id)}
                       style={{
-                        flex: 1,
-                        padding: '8px 10px',
+                        height: 40,
                         borderRadius: 10,
-                        border: active ? '1.5px solid #2874f0' : '1px solid #cbd5e1',
+                        border: active ? '1.5px solid #2874f0' : '1.5px solid #cbd5e1',
                         background: active ? '#eff6ff' : '#f8fafc',
                         color: active ? '#1d4ed8' : '#475569',
                         fontSize: 12.5,
@@ -213,22 +226,22 @@ function AddressUpdatePage() {
               </div>
             </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: '#334155', cursor: 'pointer', margin: '2px 0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#334155', cursor: 'pointer', margin: '2px 0' }}>
               <input
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                style={{ width: 16, height: 16, accentColor: '#2874f0' }}
+                style={{ width: 16, height: 16, accentColor: '#2874f0', flexShrink: 0 }}
               />
               <span>Set as default delivery address</span>
             </label>
 
-            <div style={{ display: 'flex', gap: 10, marginTop: 2 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10, marginTop: 2 }}>
               <button
                 type="submit"
                 disabled={loading}
-                className="btn fw-bold text-white flex-fill d-flex align-items-center justify-content-center gap-2"
-                style={{ background: '#2874f0', borderRadius: 11, padding: '11px', fontSize: 14.5 }}
+                className="btn fw-bold text-white d-flex align-items-center justify-content-center gap-2"
+                style={{ height: 46, background: '#2874f0', borderRadius: 11, fontSize: 14.5 }}
               >
                 <CheckCircle2 size={17} />
                 <span>{loading ? 'Saving...' : 'Save Changes'}</span>
@@ -236,8 +249,8 @@ function AddressUpdatePage() {
               <button
                 type="button"
                 onClick={() => history.goBack()}
-                className="btn btn-light border fw-bold px-3"
-                style={{ borderRadius: 11 }}
+                className="btn btn-light border fw-bold"
+                style={{ height: 46, borderRadius: 11, fontSize: 13.5 }}
               >
                 Cancel
               </button>
