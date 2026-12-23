@@ -21,6 +21,8 @@ function CartPage() {
   const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
   const initialTab = (() => {
+    const savedTab = localStorage.getItem('sv_last_cart_tab')
+    if (savedTab === 'standard' || savedTab === 'express') return savedTab
     const saved = localStorage.getItem('sv_active_store') || 'standard'
     return saved === 'standard' ? 'standard' : 'express'
   })()
@@ -76,12 +78,6 @@ function CartPage() {
 
   const visibleItems = activePool.filter(it => !savedLaterIds.includes(String(it.product)))
   const savedItems = activePool.filter(it => savedLaterIds.includes(String(it.product)))
-
-  useEffect(() => {
-    if (shopVerseItems.length === 0 && allExpressItems.length > 0 && cartTab === 'standard') {
-      setCartTab('express')
-    }
-  }, [shopVerseItems.length, allExpressItems.length, cartTab])
 
   const subtotal = visibleItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0)
   const totalQty = visibleItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
@@ -263,6 +259,7 @@ function CartPage() {
             type="button"
             onClick={() => {
               setCartTab('standard')
+              localStorage.setItem('sv_last_cart_tab', 'standard')
               localStorage.setItem('sv_active_store', 'standard')
             }}
             style={{
@@ -288,6 +285,7 @@ function CartPage() {
             type="button"
             onClick={() => {
               setCartTab('express')
+              localStorage.setItem('sv_last_cart_tab', 'express')
               localStorage.setItem('sv_active_store', expressSubFilter === 'nightbite' ? 'nightbite' : 'daily_needs')
             }}
             style={{
