@@ -290,7 +290,7 @@ function ProductsListPage() {
   const hasActiveFilters = Boolean(q.trim() || catSlug || budgetCap !== 'all' || onlyInStock || sortBy !== 'featured')
 
   return (
-    <div style={{ background: theme.pageBg, minHeight: '100vh', paddingBottom: 118, fontFamily: 'system-ui, -apple-system, sans-serif', transition: 'background 0.3s ease' }}>
+    <div style={{ background: theme.pageBg, minHeight: '100vh', paddingBottom: 152, fontFamily: 'system-ui, -apple-system, sans-serif', transition: 'background 0.3s ease' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
       <AddressPickerSheet
         open={addrSheetOpen}
@@ -579,7 +579,7 @@ function ProductsListPage() {
                   background: 'rgba(255, 255, 255, 0.14)',
                   padding: '3px 9px', borderRadius: 999, fontSize: 10, fontWeight: 800,
                 }}>
-                  <StatusIcon size={11} /> {liveStatus.statusLabel}
+                  <StatusIcon size={11} /> {liveStatus.statusLabel.replace(/^Force\s+/i, '')}
                 </span>
                 <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.85 }}>{liveStatus.config.hoursText}</span>
               </div>
@@ -612,7 +612,7 @@ function ProductsListPage() {
               </div>
 
               {/* 3 Store Guarantee Pillars */}
-              <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
+              <div className="sv-cats" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 0, marginBottom: 0 }}>
                 {theme.pillars.map(pil => {
                   const PIcon = pil.icon
                   return (
@@ -698,7 +698,7 @@ function ProductsListPage() {
               const activeFilterCount = (budgetCap !== 'all' ? 1 : 0) + (onlyInStock ? 1 : 0) + (sortBy !== 'featured' ? 1 : 0)
               return (
                 <div style={{ marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, overflowX: 'auto', paddingBottom: 4 }}>
+                  <div className="sv-cats" style={{ display: 'flex', alignItems: 'center', gap: 7, overflowX: 'auto', paddingBottom: 2, paddingRight: 20, marginBottom: 0 }}>
                     {/* 1. LEFTMOST FILTER ICON BUTTON */}
                     <button
                       type="button"
@@ -980,7 +980,7 @@ function ProductsListPage() {
               /* LAYOUT 2: DAILY NEEDS COMPACT BLINKIT-STYLE EXPRESS GRID */
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(145px, 1fr))',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                 gap: 10,
               }}>
                 {list.map(p => {
@@ -1044,7 +1044,7 @@ function ProductsListPage() {
               /* LAYOUT 1: SHOPVERSE FLAGSHIP 2-COLUMN MARKETPLACE GRID */
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                 gap: 11,
               }}>
                 {list.map(p => {
@@ -1160,8 +1160,10 @@ function ProductsListPage() {
               color: theme.accentDark,
               fontSize: 11.5,
               fontWeight: 900,
-              padding: '6px 13px',
+              padding: '7px 14px',
               borderRadius: 9,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}>
               View Cart <ArrowRight size={13} />
             </span>
