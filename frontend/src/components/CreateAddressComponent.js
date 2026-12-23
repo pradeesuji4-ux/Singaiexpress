@@ -147,6 +147,9 @@ function CreateAddressComponent({ toggleCreateAddress }) {
     background: '#ffffff',
     outline: 'none',
     display: 'block',
+    WebkitAppearance: 'none',
+    appearance: 'none',
+    boxShadow: 'none',
   }
 
   return (

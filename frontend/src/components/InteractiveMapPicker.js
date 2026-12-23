@@ -389,22 +389,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
               <MapPin size={17} color="#0f172a" style={{ flexShrink: 0 }} />
               <strong style={{ fontSize: 15, color: '#0f172a' }} className="text-truncate">{placeTitle}</strong>
             </div>
-            <button
-              type="button"
-              onClick={() => setSearchText('')}
-              style={{
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#2874f0',
-                fontSize: 12,
-                fontWeight: 700,
-                padding: '3px 10px',
-                borderRadius: 8,
-                cursor: 'pointer',
-              }}
-            >
-              Change
-            </button>
+            
           </div>
 
           <div style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.4 }}>

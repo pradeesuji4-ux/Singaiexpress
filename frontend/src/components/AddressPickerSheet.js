@@ -339,37 +339,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
               </div>
             )}
 
-            {!searchQuery.trim() && (
-              <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#64748b', marginBottom: 7 }}>
-                  QUICK SELECT AREA
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {LOCAL_HUBS.slice(0, 6).map(hub => {
-                    const isSel = selectedLocation?.title === hub.name
-                    return (
-                      <button
-                        key={hub.name}
-                        type="button"
-                        onClick={() => handleQuickSelectHub(hub)}
-                        style={{
-                          border: isSel ? '1.5px solid #2874f0' : '1px solid #cbd5e1',
-                          background: isSel ? '#eff6ff' : '#f8fafc',
-                          color: isSel ? '#1d4ed8' : '#0f172a',
-                          fontSize: 12,
-                          fontWeight: 700,
-                          padding: '6px 12px',
-                          borderRadius: 999,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {hub.name}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
+            
 
             {!searchQuery.trim() && (
               <>

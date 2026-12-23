@@ -111,7 +111,7 @@ function AddressUpdatePage() {
     fontWeight: 600,
     color: '#0f172a',
     background: '#ffffff',
-    outline: 'none',
+    outline: 'none', WebkitAppearance: 'none', appearance: 'none', boxShadow: 'none',
     display: 'block',
   }
 
@@ -122,7 +122,7 @@ function AddressUpdatePage() {
           background: '#ffffff',
           borderRadius: 18,
           border: '1px solid #e2e8f0',
-          padding: '18px 16px',
+          padding: '68px 14px 90px 14px',
           boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
           boxSizing: 'border-box',
         }}>
