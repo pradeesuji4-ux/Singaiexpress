@@ -3,9 +3,9 @@ import { useSelector, useDispatch } from 'react-redux'
 import { Link, useLocation, useHistory } from 'react-router-dom'
 import {
   Home, ShoppingCart, Package, User, Crown, LogIn, LogOut, Menu, X,
-  ChevronRight, ShoppingBag, ShoppingBasket, Utensils, MapPin, Heart
+  ChevronRight, ShoppingBag, ShoppingBasket, Utensils, MapPin, Heart, Sparkles
 } from 'lucide-react'
-import { STORE_CONFIGS } from '../utils/storeTiming'
+import { STORE_CONFIGS, getStoreStatus } from '../utils/storeTiming'
 import { logout } from '../actions/userActions'
 import './FloatingMenu.css'
 
@@ -17,6 +17,7 @@ function FloatingMenu() {
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
+  const wishlistCount = useSelector(state => state.wishlistReducer?.products?.length || 0)
 
   const queryParams = new URLSearchParams(location.search)
   const rawBiz = queryParams.get('business')
@@ -25,6 +26,7 @@ function FloatingMenu() {
     : (localStorage.getItem('sv_active_store') || 'standard')
 
   const currentStore = STORE_CONFIGS[activeBusiness] || STORE_CONFIGS.standard
+  const liveStatus = getStoreStatus(activeBusiness)
 
   useEffect(() => {
     if (rawBiz && rawBiz !== 'express_combo') {
@@ -45,27 +47,27 @@ function FloatingMenu() {
 
   const storeTheme = {
     standard: {
-      grad: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #4338ca 100%)',
-      accent: '#4f46e5',
-      soft: '#eef2ff',
+      grad: 'linear-gradient(135deg, #0b132b 0%, #1e3a8a 54%, #2874f0 100%)',
+      accent: '#2874f0',
+      soft: '#eff6ff',
       pill: '24/7 · 2-Day Delivery',
     },
     daily_needs: {
-      grad: 'linear-gradient(135deg, #022c22 0%, #064e3b 50%, #059669 100%)',
-      accent: '#059669',
+      grad: 'linear-gradient(135deg, #022c22 0%, #065f46 52%, #0c831f 100%)',
+      accent: '#0c831f',
       soft: '#ecfdf5',
       pill: '60-Min Express Grocery',
     },
     nightbite: {
-      grad: 'linear-gradient(135deg, #1f0610 0%, #881337 50%, #e11d48 100%)',
-      accent: '#e11d48',
+      grad: 'linear-gradient(135deg, #1f0409 0%, #9f1239 50%, #e23744 100%)',
+      accent: '#e23744',
       soft: '#fff1f2',
       pill: '45-Min Hot Kitchen',
     },
   }[activeBusiness] || {
-    grad: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #4338ca 100%)',
-    accent: '#4f46e5',
-    soft: '#eef2ff',
+    grad: 'linear-gradient(135deg, #0b132b 0%, #1e3a8a 54%, #2874f0 100%)',
+    accent: '#2874f0',
+    soft: '#eff6ff',
     pill: '24/7 · 2-Day Delivery',
   }
 
@@ -85,21 +87,25 @@ function FloatingMenu() {
           <div className="floating-menu-overlay" onClick={() => setOpen(false)} />
 
           <aside className="floating-menu-drawer">
-            {/* SLEEK COMPACT DRAWER HEADER */}
-            <div style={{ background: storeTheme.grad, padding: '16px 14px 14px', color: '#ffffff' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+            {/* PREMIUM STORE-ADAPTIVE HEADER */}
+            <div style={{ background: storeTheme.grad, padding: '16px 14px 15px', color: '#ffffff' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 13 }}>
                 <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
                   fontSize: 10,
                   fontWeight: 800,
                   background: 'rgba(255,255,255,0.16)',
-                  border: '1px solid rgba(255,255,255,0.22)',
-                  padding: '3px 9px',
+                  border: '1px solid rgba(255,255,255,0.24)',
+                  padding: '3.5px 10px',
                   borderRadius: 999,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                 }}>
-                  {currentStore.shortName} · {storeTheme.pill}
+                  <span className="fm-live-dot" style={{ background: liveStatus.isOpen ? '#4ade80' : '#f87171' }} />
+                  <span>{currentStore.shortName} · {storeTheme.pill}</span>
                 </span>
 
                 <button
@@ -110,8 +116,8 @@ function FloatingMenu() {
                     width: 30,
                     height: 30,
                     borderRadius: 9,
-                    border: '1px solid rgba(255,255,255,0.22)',
-                    background: 'rgba(255,255,255,0.12)',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                    background: 'rgba(255,255,255,0.14)',
                     color: '#ffffff',
                     display: 'flex',
                     alignItems: 'center',
@@ -124,28 +130,29 @@ function FloatingMenu() {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                 <div style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: 'rgba(255,255,255,0.18)',
-                  border: '1px solid rgba(255,255,255,0.28)',
+                  width: 42,
+                  height: 42,
+                  borderRadius: 13,
+                  background: 'rgba(255,255,255,0.2)',
+                  border: '1.5px solid rgba(255,255,255,0.34)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: 900,
                   flexShrink: 0,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.16)',
                 }}>
                   {(userInfo?.username || 'G').charAt(0).toUpperCase()}
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: 15, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {userInfo?.username || 'Guest Shopper'}
                   </div>
-                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {userInfo?.email || 'Singampunari · Local Express'}
+                  <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.82)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2 }}>
+                    {userInfo?.email || 'Singampunari · Local Super App'}
                   </div>
                 </div>
               </div>
@@ -157,18 +164,24 @@ function FloatingMenu() {
               <div style={{
                 background: '#f8fafc',
                 border: '1px solid #e2e8f0',
-                borderRadius: 14,
-                padding: '9px',
+                borderRadius: 15,
+                padding: '10px',
                 marginBottom: 12,
               }}>
-                <div style={{ fontSize: 9.5, fontWeight: 800, color: '#64748b', letterSpacing: '0.04em', marginBottom: 6, paddingLeft: 2 }}>
-                  SELECT STORE
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7, padding: '0 2px' }}>
+                  <span style={{ fontSize: 9.5, fontWeight: 900, color: '#64748b', letterSpacing: '0.05em' }}>
+                    SELECT STORE
+                  </span>
+                  <span style={{ fontSize: 9.5, fontWeight: 800, color: storeTheme.accent, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                    <Sparkles size={10} /> Instant Switch
+                  </span>
                 </div>
+
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
                   {[
-                    { id: 'standard', name: 'ShopVerse', tag: '24/7', icon: ShoppingBag, color: '#4f46e5', bg: '#eef2ff' },
-                    { id: 'daily_needs', name: 'Daily Needs', tag: '1 Hr', icon: ShoppingBasket, color: '#059669', bg: '#ecfdf5' },
-                    { id: 'nightbite', name: 'NightBite', tag: '1 Hr', icon: Utensils, color: '#e11d48', bg: '#fff1f2' },
+                    { id: 'standard', name: 'ShopVerse', tag: '2 Days', icon: ShoppingBag, color: '#2874f0', bg: '#eff6ff' },
+                    { id: 'daily_needs', name: 'Daily Needs', tag: '60m', icon: ShoppingBasket, color: '#0c831f', bg: '#ecfdf5' },
+                    { id: 'nightbite', name: 'NightBite', tag: '45m', icon: Utensils, color: '#e23744', bg: '#fff1f2' },
                   ].map(st => {
                     const SIcon = st.icon
                     const isCurrent = activeBusiness === st.id
@@ -184,24 +197,26 @@ function FloatingMenu() {
                           textDecoration: 'none',
                           background: isCurrent ? st.color : '#ffffff',
                           color: isCurrent ? '#ffffff' : '#1e293b',
-                          border: isCurrent ? `1px solid ${st.color}` : '1px solid #e2e8f0',
-                          borderRadius: 10,
-                          padding: '7px 4px',
+                          border: isCurrent ? `1.5px solid ${st.color}` : '1px solid #e2e8f0',
+                          borderRadius: 11,
+                          padding: '8px 4px',
                           textAlign: 'center',
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
-                          gap: 2,
+                          gap: 3,
+                          boxShadow: isCurrent ? '0 4px 12px rgba(15,23,42,0.14)' : 'none',
+                          transition: 'all 0.2s ease',
                         }}
                       >
-                        <SIcon size={14} color={isCurrent ? '#ffffff' : st.color} />
+                        <SIcon size={15} color={isCurrent ? '#ffffff' : st.color} />
                         <span style={{ fontSize: 10, fontWeight: 800 }}>{st.name}</span>
                         <span style={{
                           fontSize: 8.5,
-                          fontWeight: 700,
-                          padding: '1px 5px',
+                          fontWeight: 800,
+                          padding: '1.5px 6px',
                           borderRadius: 999,
-                          background: isCurrent ? 'rgba(255,255,255,0.2)' : st.bg,
+                          background: isCurrent ? 'rgba(255,255,255,0.22)' : st.bg,
                           color: isCurrent ? '#ffffff' : st.color,
                         }}>
                           {st.tag}
@@ -212,7 +227,7 @@ function FloatingMenu() {
                 </div>
               </div>
 
-              {/* SUPERADMIN CONTROL (HIGHLIGHTED TOP CARD FOR ADMIN) */}
+              {/* SUPERADMIN CONTROL */}
               {isSuperAdmin && (
                 <Link
                   to="/superadmin"
@@ -222,13 +237,13 @@ function FloatingMenu() {
                     alignItems: 'center',
                     gap: 11,
                     padding: '11px 12px',
-                    borderRadius: 13,
+                    borderRadius: 14,
                     textDecoration: 'none',
                     background: 'linear-gradient(135deg, #fef9c3, #fde047)',
                     border: '1.5px solid #eab308',
                     color: '#0f172a',
-                    marginBottom: 12,
-                    boxShadow: '0 4px 12px rgba(234, 179, 8, 0.2)',
+                    marginBottom: 13,
+                    boxShadow: '0 4px 14px rgba(234, 179, 8, 0.22)',
                   }}
                 >
                   <span className="fm-ico-box" style={{ background: '#0f172a', color: '#facc15' }}>
@@ -242,8 +257,8 @@ function FloatingMenu() {
                 </Link>
               )}
 
-              {/* CLEAN NAVIGATION ROWS */}
-              <div style={{ fontSize: 9.5, fontWeight: 800, color: '#64748b', letterSpacing: '0.04em', marginBottom: 6, paddingLeft: 2 }}>
+              {/* STORE NAVIGATION MENU */}
+              <div style={{ fontSize: 9.5, fontWeight: 900, color: '#64748b', letterSpacing: '0.05em', marginBottom: 7, paddingLeft: 2 }}>
                 {currentStore.shortName.toUpperCase()} MENU
               </div>
 
@@ -256,7 +271,8 @@ function FloatingMenu() {
                   <Home size={16} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Home</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 800 }}>{currentStore.shortName} Home</div>
+                  <div style={{ fontSize: 10.5, color: '#64748b' }}>{storeTheme.pill}</div>
                 </div>
                 <ChevronRight size={15} color="#94a3b8" />
               </Link>
@@ -266,20 +282,24 @@ function FloatingMenu() {
                   <Link
                     to="/cart/"
                     className={`fm-nav-row ${isActive('/cart') ? 'active' : ''}`}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      localStorage.setItem('sv_last_cart_tab', activeBusiness === 'standard' ? 'standard' : 'express')
+                      setOpen(false)
+                    }}
                   >
                     <span className="fm-ico-box" style={{ background: storeTheme.soft, color: storeTheme.accent }}>
                       <ShoppingCart size={16} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Cart</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>{currentStore.shortName} Cart</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Review items & checkout</div>
                     </div>
                     <span style={{
                       background: storeTheme.accent,
                       color: '#ffffff',
                       fontSize: 11,
-                      fontWeight: 800,
-                      padding: '2px 8px',
+                      fontWeight: 900,
+                      padding: '2.5px 9px',
                       borderRadius: 999,
                     }}>
                       {storeCartCount}
@@ -295,10 +315,29 @@ function FloatingMenu() {
                       <Package size={16} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{currentStore.shortName} Orders</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>{currentStore.shortName} Orders</div>
                       <div style={{ fontSize: 10.5, color: '#64748b' }}>Live tracking & history</div>
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
+                  </Link>
+
+                  <Link
+                    to="/wishlist/"
+                    className={`fm-nav-row ${isActive('/wishlist') ? 'active' : ''}`}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="fm-ico-box" style={{ background: '#fff1f2', color: '#e11d48' }}>
+                      <Heart size={16} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>Saved Wishlist</div>
+                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Your favorite items</div>
+                    </div>
+                    {wishlistCount > 0 && (
+                      <span style={{ background: '#ffe4e6', color: '#be123c', fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>
+                        {wishlistCount}
+                      </span>
+                    )}
                   </Link>
 
                   <Link
@@ -310,7 +349,7 @@ function FloatingMenu() {
                       <MapPin size={16} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Saved Addresses (GPS)</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>Saved Addresses (GPS)</div>
                       <div style={{ fontSize: 10.5, color: '#64748b' }}>Singampunari & surrounding areas</div>
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
@@ -325,7 +364,7 @@ function FloatingMenu() {
                       <User size={16} />
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Account Settings</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>Account Settings</div>
                       <div style={{ fontSize: 10.5, color: '#64748b' }}>Profile, Cards & Help (7845090255)</div>
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
@@ -333,15 +372,15 @@ function FloatingMenu() {
                 </>
               ) : (
                 <Link to="/login" className="fm-nav-row" onClick={() => setOpen(false)}>
-                  <span className="fm-ico-box" style={{ background: '#eef2ff', color: '#4f46e5' }}>
+                  <span className="fm-ico-box" style={{ background: '#eff6ff', color: '#2874f0' }}>
                     <LogIn size={16} />
                   </span>
-                  <div style={{ flex: 1, fontSize: 13.5, fontWeight: 700 }}>Sign In / Create Account</div>
+                  <div style={{ flex: 1, fontSize: 13.5, fontWeight: 800 }}>Sign In / Create Account</div>
                 </Link>
               )}
             </div>
 
-            {/* CLEAN STICKY BOTTOM LOGOUT FOOTER */}
+            {/* STICKY BOTTOM LOGOUT FOOTER */}
             {userInfo && (
               <div style={{ padding: '10px 14px', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
                 <button
@@ -349,8 +388,8 @@ function FloatingMenu() {
                   onClick={handleLogout}
                   style={{
                     width: '100%',
-                    padding: '9px 12px',
-                    borderRadius: 10,
+                    padding: '10px 12px',
+                    borderRadius: 11,
                     border: '1px solid #fecaca',
                     background: '#fef2f2',
                     color: '#dc2626',
@@ -379,6 +418,28 @@ function FloatingMenu() {
         aria-label="Open navigation menu"
       >
         {open ? <X size={21} /> : <Menu size={21} />}
+        {!open && storeCartCount > 0 && (
+          <span style={{
+            position: 'absolute',
+            top: -5,
+            right: -5,
+            background: '#facc15',
+            color: '#0f172a',
+            fontSize: 10,
+            fontWeight: 900,
+            minWidth: 19,
+            height: 19,
+            borderRadius: 999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0 4px',
+            border: '2px solid #ffffff',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+          }}>
+            {storeCartCount}
+          </span>
+        )}
       </button>
     </div>
   )

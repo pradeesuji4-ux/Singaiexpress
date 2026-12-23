@@ -1,35 +1,31 @@
+
 .floating-menu-wrapper {
-  position: fixed;
-  top: 10px;
-  right: 12px;
-  z-index: 1040;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.floating-menu-button {
-  width: 44px;
-  height: 44px;
-  border-radius: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+@keyframes fmBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.floating-menu-button:active {
-  transform: scale(0.94);
+@keyframes fmDrawerSlide {
+  from { transform: translateX(100%); opacity: 0.7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes fmPulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.55; }
 }
 
 .floating-menu-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(9, 13, 22, 0.62);
+  background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(4px);
-  z-index: 1045;
-  animation: fmFadeIn 0.2s ease;
+  z-index: 998;
+  animation: fmBackdropIn 0.22s ease both;
 }
 
 .floating-menu-drawer {
@@ -37,30 +33,24 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(86vw, 340px);
+  width: min(326px, 86vw);
   background: #ffffff;
-  z-index: 1050;
+  z-index: 999;
   display: flex;
   flex-direction: column;
-  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.28);
-  animation: fmSlideLeft 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-@keyframes fmFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fmSlideLeft {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.24);
+  animation: fmDrawerSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: hidden;
 }
 
 .fm-drawer-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 13px 13px 20px;
+  scrollbar-width: none;
+}
+.fm-drawer-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .fm-nav-row {
@@ -68,24 +58,23 @@
   align-items: center;
   gap: 11px;
   padding: 10px 11px;
-  border-radius: 12px;
+  border-radius: 13px;
   text-decoration: none;
   color: #0f172a;
   background: #ffffff;
-  border: 1px solid #f1f5f9;
-  margin-bottom: 7px;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 8px;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.fm-nav-row:hover {
-  background: #f8fafc;
-  border-color: #e2e8f0;
-  color: #0f172a;
+.fm-nav-row:active {
+  transform: scale(0.975);
 }
 
 .fm-nav-row.active {
+  border-color: #93c5fd;
   background: #f8fafc;
-  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
 .fm-ico-box {
@@ -96,4 +85,36 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.fm-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: fmPulseDot 1.6s infinite ease-in-out;
+}
+
+.floating-menu-button {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 1000;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.3s ease;
+}
+
+.floating-menu-button:active {
+  transform: scale(0.92);
 }
