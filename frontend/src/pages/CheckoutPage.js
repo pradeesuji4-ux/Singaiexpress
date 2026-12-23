@@ -84,15 +84,12 @@ function CheckoutPage() {
             </div>
 
             <div className="d-flex flex-column gap-2">
-              <a
-                href={`https://wa.me{waAdmin}?text=${waText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-success fw-bold py-2 d-flex align-items-center justify-content-center gap-2"
-              >
-                <MessageCircle size={18} />
-                <span>Send Order to Admin WhatsApp (7845090255)</span>
-              </a>
+              <div className="p-3 rounded-3 mb-2 text-start" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                <div className="small fw-bold text-primary mb-1">⏳ Sent Directly to Store Dashboard</div>
+                <div className="small text-muted" style={{ fontSize: 12 }}>
+                  Track store acceptance & live delivery timer on the next screen.
+                </div>
+              </div>
               <Link to="/all-orders/" className="btn btn-primary fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
                 <Package size={18} />
                 <span>Track My Order</span>

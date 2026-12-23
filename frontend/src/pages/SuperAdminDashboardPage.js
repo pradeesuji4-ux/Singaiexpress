@@ -57,6 +57,23 @@ function SuperAdminDashboardPage() {
     try {
       const res = await axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
       setData(res.data)
+      const ordersArr = res.data?.orders || []
+      if (ordersArr.length > 0) {
+        const latestId = Number(ordersArr[0].id || 0)
+        const prevId = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+        if (prevId > 0 && latestId > prevId) {
+          playNewOrderRingtone()
+          setAlert({
+            type: 'success',
+            title: `🔔 NEW ORDER #${latestId} RECEIVED!`,
+            message: `${ordersArr[0].user_name || 'Customer'} ordered ${ordersArr[0].items_summary || 'items'} (₹${ordersArr[0].total_price})`,
+            id: Date.now(),
+          })
+        }
+        if (latestId > prevId) {
+          localStorage.setItem('sv_last_seen_order_id', String(latestId))
+        }
+      }
     } catch (err) {
       setAlert({ type: 'error', title: 'Access Denied', message: err.response?.data?.detail || 'SuperAdmin access required.' })
     } finally {
@@ -73,6 +90,29 @@ function SuperAdminDashboardPage() {
       return
     }
     loadData()
+    const sv_admin_order_poller = setInterval(() => {
+      axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+        .then(r => {
+          setData(r.data)
+          const ord = r.data?.orders || []
+          if (ord.length > 0) {
+            const lid = Number(ord[0].id || 0)
+            const pid = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+            if (pid > 0 && lid > pid) {
+              playNewOrderRingtone()
+              setAlert({
+                type: 'success',
+                title: `🔔 NEW ORDER #${lid} RECEIVED!`,
+                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                id: Date.now(),
+              })
+            }
+            if (lid > pid) localStorage.setItem('sv_last_seen_order_id', String(lid))
+          }
+        })
+        .catch(() => {})
+    }, 12000)
+    return () => clearInterval(sv_admin_order_poller)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userInfo, history])
 
@@ -82,6 +122,29 @@ function SuperAdminDashboardPage() {
       setAlert({ type: 'success', title: 'Success', message: res.data.detail, id: Date.now() })
       if (onSuccessReset) onSuccessReset()
       loadData()
+    const sv_admin_order_poller = setInterval(() => {
+      axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+        .then(r => {
+          setData(r.data)
+          const ord = r.data?.orders || []
+          if (ord.length > 0) {
+            const lid = Number(ord[0].id || 0)
+            const pid = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+            if (pid > 0 && lid > pid) {
+              playNewOrderRingtone()
+              setAlert({
+                type: 'success',
+                title: `🔔 NEW ORDER #${lid} RECEIVED!`,
+                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                id: Date.now(),
+              })
+            }
+            if (lid > pid) localStorage.setItem('sv_last_seen_order_id', String(lid))
+          }
+        })
+        .catch(() => {})
+    }, 12000)
+    return () => clearInterval(sv_admin_order_poller)
     } catch (err) {
       setAlert({ type: 'error', title: 'Action Failed', message: err.response?.data?.detail || 'Could not complete action.', id: Date.now() })
     }
@@ -101,9 +164,63 @@ function SuperAdminDashboardPage() {
       await axios.delete(`${getApiBase()}/api/product-delete/${prodId}/`, authHeader)
       setAlert({ type: 'success', title: 'Product Deleted', message: `${prodName} removed.`, id: Date.now() })
       loadData()
+    const sv_admin_order_poller = setInterval(() => {
+      axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+        .then(r => {
+          setData(r.data)
+          const ord = r.data?.orders || []
+          if (ord.length > 0) {
+            const lid = Number(ord[0].id || 0)
+            const pid = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+            if (pid > 0 && lid > pid) {
+              playNewOrderRingtone()
+              setAlert({
+                type: 'success',
+                title: `🔔 NEW ORDER #${lid} RECEIVED!`,
+                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                id: Date.now(),
+              })
+            }
+            if (lid > pid) localStorage.setItem('sv_last_seen_order_id', String(lid))
+          }
+        })
+        .catch(() => {})
+    }, 12000)
+    return () => clearInterval(sv_admin_order_poller)
     } catch (err) {
       setAlert({ type: 'error', title: 'Delete Failed', message: err.response?.data?.detail || 'Could not delete.', id: Date.now() })
     }
+  }
+
+  const playNewOrderRingtone = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (!AudioCtx) return
+      const ctx = new AudioCtx()
+      const notes = [880, 1108.73, 1318.51, 880, 1318.51]
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.18)
+        gain.gain.setValueAtTime(0.28, ctx.currentTime + idx * 0.18)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.16)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(ctx.currentTime + idx * 0.18)
+        osc.stop(ctx.currentTime + idx * 0.18 + 0.17)
+      })
+    } catch {}
+  }
+
+  const handleRejectOrderWithReason = (orderId) => {
+    const reason = window.prompt(
+      'Enter reason why this order cannot be accepted (shown to customer):',
+      'Product currently out of stock'
+    )
+    if (reason === null) return
+    const cleanReason = reason.trim() || 'Product currently out of stock'
+    handleOrderStatusChange(orderId, `Not Accepted: ${cleanReason}`)
   }
 
   const handleOrderStatusChange = async (orderId, newStatus) => {
@@ -111,6 +228,29 @@ function SuperAdminDashboardPage() {
       await axios.post(`${getApiBase()}/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
       setAlert({ type: 'success', title: 'Order Updated', message: `Order #${orderId} -> ${newStatus.toUpperCase()}`, id: Date.now() })
       loadData()
+    const sv_admin_order_poller = setInterval(() => {
+      axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+        .then(r => {
+          setData(r.data)
+          const ord = r.data?.orders || []
+          if (ord.length > 0) {
+            const lid = Number(ord[0].id || 0)
+            const pid = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+            if (pid > 0 && lid > pid) {
+              playNewOrderRingtone()
+              setAlert({
+                type: 'success',
+                title: `🔔 NEW ORDER #${lid} RECEIVED!`,
+                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                id: Date.now(),
+              })
+            }
+            if (lid > pid) localStorage.setItem('sv_last_seen_order_id', String(lid))
+          }
+        })
+        .catch(() => {})
+    }, 12000)
+    return () => clearInterval(sv_admin_order_poller)
     } catch (err) {
       setAlert({ type: 'error', title: 'Update Failed', message: err.response?.data?.detail || 'Could not update order.', id: Date.now() })
     }
@@ -135,6 +275,29 @@ function SuperAdminDashboardPage() {
       await axios.post(`${getApiBase()}/api/product-photo/${prodId}/`, { image_data: dataUrl }, authHeader)
       setAlert({ type: 'success', title: 'Photo Uploaded!', message: `Photo saved for "${prodName}"!`, id: Date.now() })
       loadData()
+    const sv_admin_order_poller = setInterval(() => {
+      axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+        .then(r => {
+          setData(r.data)
+          const ord = r.data?.orders || []
+          if (ord.length > 0) {
+            const lid = Number(ord[0].id || 0)
+            const pid = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+            if (pid > 0 && lid > pid) {
+              playNewOrderRingtone()
+              setAlert({
+                type: 'success',
+                title: `🔔 NEW ORDER #${lid} RECEIVED!`,
+                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                id: Date.now(),
+              })
+            }
+            if (lid > pid) localStorage.setItem('sv_last_seen_order_id', String(lid))
+          }
+        })
+        .catch(() => {})
+    }, 12000)
+    return () => clearInterval(sv_admin_order_poller)
     } catch (err) {
       setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
     }
