@@ -62,6 +62,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
   const [stateName, setStateName] = useState('Tamil Nadu')
   const [locating, setLocating] = useState(false)
   const [gpsError, setGpsError] = useState('')
+  const [showPermPrompt, setShowPermPrompt] = useState(false)
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
@@ -117,10 +118,11 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     reverseLookup(lat, lng)
   }
 
-  const handleUseCurrentLocation = () => {
+  const requestNativeGps = () => {
+    setShowPermPrompt(false)
     setGpsError('')
     if (!navigator.geolocation) {
-      setGpsError('GPS not supported on this browser. Please tap or drag the pin on the map.')
+      setGpsError('GPS_OFF')
       return
     }
     setLocating(true)
@@ -142,17 +144,27 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
           (err) => {
             if (settled) return
             setLocating(false)
-            if (err.code === 1) {
-              setGpsError('PERMISSION_DENIED')
-            } else {
-              setGpsError('GPS_OFF')
-            }
+            setGpsError(err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF')
           },
-          { enableHighAccuracy: false, timeout: 9000, maximumAge: 30000 }
+          { enableHighAccuracy: false, timeout: 9000, maximumAge: 15000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 5500, maximumAge: 5000 }
+      { enableHighAccuracy: true, timeout: 5500, maximumAge: 0 }
     )
+  }
+
+  const handleUseCurrentLocation = async () => {
+    setGpsError('')
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        const st = await navigator.permissions.query({ name: 'geolocation' })
+        if (st.state === 'granted') {
+          requestNativeGps()
+          return
+        }
+      }
+    } catch {}
+    setShowPermPrompt(true)
   }
 
   useEffect(() => {
@@ -161,12 +173,12 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       navigator.permissions.query({ name: 'geolocation' }).then((status) => {
         permStatus = status
         if (status.state === 'granted') {
-          handleUseCurrentLocation()
+          requestNativeGps()
         }
         status.onchange = () => {
           if (status.state === 'granted') {
             setGpsError('')
-            handleUseCurrentLocation()
+            requestNativeGps()
           }
         }
       }).catch(() => {})
@@ -271,6 +283,53 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', background: '#ffffff' }}>
+      {showPermPrompt && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)',
+          zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+        }} onClick={() => setShowPermPrompt(false)}>
+          <div onClick={(e) => e.stopPropagation()} style={{
+            width: '100%', maxWidth: 340, background: '#ffffff', borderRadius: 20,
+            padding: '20px 18px', textAlign: 'center', boxShadow: '0 20px 44px rgba(15,23,42,0.28)',
+          }}>
+            <div style={{
+              width: 48, height: 48, borderRadius: '50%', background: '#eff6ff', color: '#2874f0',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+            }}>
+              <Crosshair size={24} />
+            </div>
+            <h6 style={{ fontWeight: 900, fontSize: 16, color: '#0f172a', margin: '0 0 6px' }}>
+              Allow Location Access?
+            </h6>
+            <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 16px' }}>
+              We need your GPS location to pin your exact doorstep on the map for fast delivery in Singampunari.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setShowPermPrompt(false)}
+                style={{
+                  height: 40, borderRadius: 10, border: '1px solid #cbd5e1',
+                  background: '#f8fafc', color: '#475569', fontSize: 13, fontWeight: 800, cursor: 'pointer',
+                }}
+              >
+                Not Now
+              </button>
+              <button
+                type="button"
+                onClick={requestNativeGps}
+                style={{
+                  height: 40, borderRadius: 10, border: 'none',
+                  background: '#2874f0', color: '#ffffff', fontSize: 13, fontWeight: 800, cursor: 'pointer',
+                }}
+              >
+                Allow Location
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
@@ -401,7 +460,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             </strong>
             <button
               type="button"
-              onClick={handleUseCurrentLocation}
+              onClick={requestNativeGps}
               style={{
                 border: 'none', background: '#d97706', color: '#ffffff',
                 fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
@@ -412,7 +471,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
           </div>
           <div style={{ fontSize: 11.5, lineHeight: 1.45, color: '#78350f' }}>
             {gpsError === 'PERMISSION_DENIED'
-              ? 'Tap the tune/lock icon in your browser address bar → Permissions → Allow Location (map updates automatically), or drag the pin on the map.'
+              ? 'Please allow Location permission in your browser (Tap 🔒 icon in top address bar → Permissions → Location → Allow) and tap Retry GPS.'
               : 'Swipe down your phone status bar → Turn ON Location (GPS) → Tap "Retry GPS", or drag the pin directly to your house.'}
           </div>
         </div>
