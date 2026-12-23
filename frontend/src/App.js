@@ -75,6 +75,7 @@ const AppLayout = () => {
           <ProtectedRoute path="/stripe-card-details" component={CardDetailsPage} exact />
           <ProtectedRoute path="/stripe-card-update" component={CardUpdatePage} exact />
           <ProtectedRoute path="/all-addresses/" component={AllAddressesOfUserPage} exact />
+          <ProtectedRoute path="/address-update/:id/" component={AddressUpdatePage} exact />
           <ProtectedRoute path="/all-addresses/:id/" component={AddressUpdatePage} exact />
           <ProtectedRoute path="/all-orders/" component={OrdersListPage} exact />
           <Route component={NotFound} />

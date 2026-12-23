@@ -81,11 +81,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       zoomControl: false,
     })
 
-    const cartoHost = ['https://a.basemaps', 'cartocdn', 'com'].join('.')
-    L.tileLayer(`${cartoHost}/rastertiles/voyager/{z}/{x}/{y}@2x.png`, {
-      maxZoom: 19,
-      attribution: 'Map',
-    }).addTo(map)
+    L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map' }).addTo(map)
 
     map.on('moveend', () => {
       const center = map.getCenter()
