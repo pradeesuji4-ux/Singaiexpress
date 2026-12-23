@@ -41,7 +41,7 @@ const MultiCartCheckoutPage = () => {
   }, [dispatch, history, userInfo])
 
   const handleOrderSuccess = (orderData) => {
-    storeItems.forEach(it => dispatch(removeFromCart(it.product || it.id)))
+    storeItems.forEach(it => dispatch(removeFromCart(it.product || it.id, it.business_type || 'standard')))
     setPlacedOrder(orderData)
   }
 

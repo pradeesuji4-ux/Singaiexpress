@@ -116,7 +116,13 @@ function CartPage() {
   }
 
   const handlePlaceOrder = () => {
-    if (selectedLocation && selectedLocation.deliverable === false) {
+    const locCheck = checkSingampunariServiceability({
+      lat: selectedLocation?.lat,
+      lng: selectedLocation?.lng,
+      addressText: `${selectedLocation?.title || ''} ${selectedLocation?.subtitle || ''} ${defaultAddr?.city || ''} ${defaultAddr?.house_no || ''}`,
+      pinCode: String(defaultAddr?.pin_code || ''),
+    })
+    if (!locCheck.deliverable || selectedLocation?.deliverable === false) {
       setAlert({
         type: 'error',
         title: 'Outside 5 KM Zone',
