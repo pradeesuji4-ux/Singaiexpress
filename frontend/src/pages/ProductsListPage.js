@@ -20,23 +20,23 @@ import './ProductsListPage.css'
 const STORE_CONFIG = {
   standard: {
     styleMode: 'flipkart',
-    title: 'ShopVerse',
-    subtitle: 'Flipkart-Style Mega Marketplace · Mobiles, Fashion & Electronics',
+    title: 'ShopVerse Marketplace',
+    subtitle: 'Mobiles, Fashion, Electronics & Home Essentials',
     pageBg: '#f1f3f6',
-    heroGrad: 'linear-gradient(135deg, #172337 0%, #1d4ed8 55%, #2874f0 100%)',
+    heroGrad: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #2874f0 100%)',
     accent: '#2874f0',
     accentDark: '#1d4ed8',
     softBg: '#eff6ff',
     cardBorder: '#e2e8f0',
-    ph: 'Search for products, brands and more...',
+    ph: 'Search mobiles, watches, fashion, home...',
     etaBadge: '2-Day Delivery',
     pillars: [
       { icon: ShieldCheck, label: 'Plus Assured' },
       { icon: Truck, label: 'Free Delivery' },
-      { icon: CheckCircle2, label: '7-Day Easy Return' },
+      { icon: CheckCircle2, label: 'Easy Returns' },
     ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_499', label: 'Under ₹499' },
       { id: 'under_999', label: 'Under ₹999' },
       { id: 'under_2499', label: 'Under ₹2,499' },
@@ -45,22 +45,22 @@ const STORE_CONFIG = {
   daily_needs: {
     styleMode: 'blinkit',
     title: 'SingaiExpress Daily Needs',
-    subtitle: 'Blinkit-Style 60-Min Store · Fresh Milk, Eggs, Fruits & Groceries',
-    pageBg: '#f4f8f5',
+    subtitle: 'Farm Fresh Milk, Eggs, Fruits, Vegetables & Groceries',
+    pageBg: '#f3f9f5',
     heroGrad: 'linear-gradient(135deg, #052e16 0%, #065f46 52%, #0c831f 100%)',
     accent: '#0c831f',
     accentDark: '#0a6c19',
     softBg: '#ecfdf5',
     cardBorder: '#d1fae5',
-    ph: 'Search "milk", "eggs", "bread", "vegetables"...',
+    ph: 'Search milk, eggs, bread, vegetables...',
     etaBadge: '60 MINS',
     pillars: [
       { icon: Zap, label: '60-Min Express' },
-      { icon: CheckCircle2, label: 'Farm Fresh Daily' },
-      { icon: ShieldCheck, label: 'Quality Checked' },
+      { icon: CheckCircle2, label: 'Morning Fresh' },
+      { icon: ShieldCheck, label: 'Hygienic Pack' },
     ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_99', label: 'Under ₹99' },
       { id: 'under_299', label: 'Under ₹299' },
       { id: 'under_599', label: 'Under ₹599' },
@@ -69,22 +69,22 @@ const STORE_CONFIG = {
   nightbite: {
     styleMode: 'zomato',
     title: 'NightBite Cravings',
-    subtitle: 'Zomato & Swiggy Style Kitchen · Hot Burgers, Mojitos & Sandwiches',
+    subtitle: 'Hot Grilled Burgers, Mint Mojitos, Sandwiches & Shakes',
     pageBg: '#fff8f8',
     heroGrad: 'linear-gradient(135deg, #1c050a 0%, #9f1239 50%, #e23744 100%)',
     accent: '#e23744',
     accentDark: '#cb202d',
     softBg: '#fff1f2',
     cardBorder: '#ffe4e6',
-    ph: 'Search dish, burger, mojito, sandwich...',
+    ph: 'Search burgers, mojitos, sandwiches...',
     etaBadge: '45 mins',
     pillars: [
-      { icon: Flame, label: 'Freshly Cooked' },
+      { icon: Flame, label: 'Cooked Fresh' },
       { icon: Clock, label: 'Hot 45m Delivery' },
-      { icon: ShieldCheck, label: '100% Hygienic' },
+      { icon: ShieldCheck, label: 'Clean Kitchen' },
     ],
     budgets: [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: 'All Prices' },
       { id: 'under_99', label: 'Under ₹99' },
       { id: 'under_199', label: 'Under ₹199' },
       { id: 'under_349', label: 'Under ₹349' },
@@ -157,9 +157,16 @@ function ProductsListPage() {
     }
   }, [addresses, selectedLocation?.id])
 
-  const [products, setProducts] = useState(() => getCache(`sv_p_${bType}_all`) || [])
-  const [categories, setCategories] = useState(() => getCache(`sv_c_${bType}`) || [])
-  const [loading, setLoading] = useState(() => !getCache(`sv_p_${bType}_all`))
+  const [storeProductsMap, setStoreProductsMap] = useState(() => ({
+    standard: getCache('sv_p_standard_all') || null,
+    daily_needs: getCache('sv_p_daily_needs_all') || null,
+    nightbite: getCache('sv_p_nightbite_all') || null,
+  }))
+  const [storeCatsMap, setStoreCatsMap] = useState(() => ({
+    standard: getCache('sv_c_standard') || [],
+    daily_needs: getCache('sv_c_daily_needs') || [],
+    nightbite: getCache('sv_c_nightbite') || [],
+  }))
   const [catSlug, setCatSlug] = useState('')
   const [q, setQ] = useState('')
   const [sortBy, setSortBy] = useState('featured')
@@ -189,13 +196,29 @@ function ProductsListPage() {
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
 
   useEffect(() => {
+    const tok = getTok()
+    const headers = tok ? { headers: { Authorization: `Bearer ${tok}` } } : {}
+    ;['standard', 'daily_needs', 'nightbite'].forEach(st => {
+      axios.get(`${apiBase}/api/categories/?business_type=${st}`, headers)
+        .then(r => {
+          const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+          setCache(`sv_c_${st}`, rows)
+          setStoreCatsMap(prev => ({ ...prev, [st]: rows }))
+        }).catch(() => {})
+
+      axios.get(`${apiBase}/api/products/?business_type=${st}`, headers)
+        .then(r => {
+          const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+          setCache(`sv_p_${st}_all`, rows)
+          setStoreProductsMap(prev => ({ ...prev, [st]: rows }))
+        }).catch(() => {})
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userInfo?.token])
+
+  useEffect(() => {
     localStorage.setItem('sv_active_store', bType)
     setCatSlug('')
-    const cCats = getCache(`sv_c_${bType}`)
-    const cProds = getCache(`sv_p_${bType}_all`)
-    setCategories(cCats || [])
-    setProducts(cProds || [])
-    setLoading(!cProds)
     setQ('')
     setSortBy('featured')
     setBudgetCap('all')
@@ -203,47 +226,39 @@ function ProductsListPage() {
     setShowFilterMenu(false)
   }, [bType])
 
-  useEffect(() => {
-    const tok = getTok()
-    const curl = `${apiBase}/api/categories/?business_type=${encodeURIComponent(bType)}`
-    axios.get(curl, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
-      .then(r => {
-        const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
-        setCategories(rows)
-        setCache(`sv_c_${bType}`, rows)
-      })
-      .catch(() => axios.get(curl).then(r2 => {
-        const rows = Array.isArray(r2.data) ? r2.data : (r2.data?.results || [])
-        setCategories(rows)
-        setCache(`sv_c_${bType}`, rows)
-      }).catch(() => {}))
-  }, [bType, userInfo?.token])
+  const [catProducts, setCatProducts] = useState(null)
+  const [catLoading, setCatLoading] = useState(false)
 
   useEffect(() => {
-    const ck = `sv_p_${bType}_${catSlug || 'all'}`
+    if (!catSlug) {
+      setCatProducts(null)
+      setCatLoading(false)
+      return
+    }
+    const ck = `sv_p_${bType}_${catSlug}`
     const cached = getCache(ck)
     if (cached) {
-      setProducts(cached)
-      setLoading(false)
+      setCatProducts(cached)
+      setCatLoading(false)
     } else {
-      setLoading(true)
+      setCatLoading(true)
     }
     const tok = getTok()
-    const cq = catSlug ? `&category=${encodeURIComponent(catSlug)}` : ''
-    const url = `${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}${cq}`
+    const url = `${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}&category=${encodeURIComponent(catSlug)}`
     axios.get(url, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
       .then(r => {
         const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
-        setProducts(rows)
+        setCatProducts(rows)
         setCache(ck, rows)
       })
-      .catch(() => axios.get(url).then(r2 => {
-        const rows = Array.isArray(r2.data) ? r2.data : (r2.data?.results || [])
-        setProducts(rows)
-        setCache(ck, rows)
-      }).catch(() => {}))
-      .finally(() => setLoading(false))
-  }, [bType, catSlug, userInfo?.token])
+      .catch(() => {})
+      .finally(() => setCatLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bType, catSlug])
+
+  const activeProducts = catSlug ? (catProducts || []) : (storeProductsMap[bType] || [])
+  const isInitialLoading = catSlug ? catLoading : (storeProductsMap[bType] === null)
+  const categories = storeCatsMap[bType] || []
 
   const handleLocationPicked = (locObj) => {
     setSelectedLocation(locObj)
@@ -256,7 +271,9 @@ function ProductsListPage() {
     }
   }
 
-  let list = products.filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
+  let list = activeProducts
+    .filter(p => (p.business_type || 'standard') === bType)
+    .filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
   if (budgetCap.startsWith('under_')) {
     const maxVal = Number(budgetCap.replace('under_', ''))
@@ -402,9 +419,9 @@ function ProductsListPage() {
             borderRadius: 12,
           }}>
             {[
-              { id: 'standard', label: 'ShopVerse', sub: 'Flipkart Style', icon: ShoppingBag, color: '#2874f0' },
-              { id: 'daily_needs', label: 'Daily Needs', sub: 'Blinkit 60m', icon: ShoppingBasket, color: '#0c831f' },
-              { id: 'nightbite', label: 'NightBite', sub: 'Zomato 45m', icon: Utensils, color: '#e23744' },
+              { id: 'standard', label: 'ShopVerse', sub: '2 Days', icon: ShoppingBag, color: '#2874f0' },
+              { id: 'daily_needs', label: 'Daily Needs', sub: '60 Mins', icon: ShoppingBasket, color: '#0c831f' },
+              { id: 'nightbite', label: 'NightBite', sub: 'Hot 45m', icon: Utensils, color: '#e23744' },
             ].map(tab => {
               const TabIcon = tab.icon
               const active = bType === tab.id
@@ -412,7 +429,13 @@ function ProductsListPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => history.push(`/home?business=${tab.id}`)}
+                  onClick={() => {
+                    if (bType !== tab.id) {
+                      setCatProducts(null)
+                      setCatSlug('')
+                      history.push(`/home?business=${tab.id}`)
+                    }
+                  }}
                   className="sv-btn-tap"
                   style={{
                     display: 'flex',
@@ -445,7 +468,7 @@ function ProductsListPage() {
       </header>
 
       {!liveStatus.isOpen ? (
-        <div key={`closed-${bType}`} className="sv-page-enter" style={{ maxWidth: 680, margin: '18px auto 28px', padding: '0 14px' }}>
+        <div key={`closed-${bType}`} className="sv-smooth-reveal" style={{ maxWidth: 680, margin: '18px auto 28px', padding: '0 14px' }}>
           <div style={{
             background: cfg.heroGrad,
             borderRadius: 24,
@@ -509,7 +532,7 @@ function ProductsListPage() {
           </div>
         </div>
       ) : (
-        <div key={`live-${bType}`} className="sv-page-enter">
+        <div key={`live-${bType}`} className="sv-smooth-reveal">
           <section style={{
             background: cfg.heroGrad,
             color: '#ffffff',
@@ -559,26 +582,30 @@ function ProductsListPage() {
                 )}
               </div>
 
-              <div className="sv-scroll-row" style={{ gap: 7, paddingRight: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, maxWidth: 640 }}>
                 {cfg.pillars.map(pil => {
                   const PIcon = pil.icon
                   return (
                     <span
                       key={pil.label}
                       style={{
-                        flexShrink: 0,
-                        display: 'inline-flex',
+                        display: 'flex',
                         alignItems: 'center',
-                        gap: 5,
+                        justifyContent: 'center',
+                        gap: 4,
                         background: 'rgba(255,255,255,0.12)',
                         border: '1px solid rgba(255,255,255,0.18)',
-                        padding: '4px 10px',
+                        padding: '5px 6px',
                         borderRadius: 999,
-                        fontSize: 10.5,
+                        fontSize: 10,
                         fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                       }}
                     >
-                      <PIcon size={11} color="#fde047" /> {pil.label}
+                      <PIcon size={11} color="#fde047" style={{ flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{pil.label}</span>
                     </span>
                   )
                 })}
@@ -717,8 +744,8 @@ function ProductsListPage() {
                     })}
                   </div>
 
-                                    {showFilterMenu && (
-                    <div className="sv-page-enter" style={{
+                  {showFilterMenu && (
+                    <div className="sv-smooth-reveal" style={{
                       marginTop: 10,
                       background: '#ffffff',
                       borderRadius: 16,
@@ -842,7 +869,7 @@ function ProductsListPage() {
               )
             })()}
 
-            {loading ? (
+            {isInitialLoading ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 11 }}>
                 {[1, 2, 3, 4].map(n => (
                   <div key={n} style={{ background: '#ffffff', borderRadius: 16, padding: 10, border: '1px solid #e2e8f0' }}>
@@ -890,9 +917,9 @@ function ProductsListPage() {
                     <Link
                       key={p.id}
                       to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-page-enter"
+                      className="sv-card-tap sv-smooth-reveal"
                       style={{
-                        animationDelay: `${Math.min(idx * 25, 220)}ms`,
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
                         background: '#ffffff',
                         borderRadius: 18,
                         padding: '14px',
@@ -975,9 +1002,9 @@ function ProductsListPage() {
                     <Link
                       key={p.id}
                       to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-page-enter"
+                      className="sv-card-tap sv-smooth-reveal"
                       style={{
-                        animationDelay: `${Math.min(idx * 25, 220)}ms`,
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
                         background: '#ffffff',
                         borderRadius: 15,
                         padding: 10,
@@ -1042,9 +1069,9 @@ function ProductsListPage() {
                     <Link
                       key={p.id}
                       to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-page-enter"
+                      className="sv-card-tap sv-smooth-reveal"
                       style={{
-                        animationDelay: `${Math.min(idx * 25, 220)}ms`,
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
                         background: '#ffffff',
                         borderRadius: 10,
                         overflow: 'hidden',
