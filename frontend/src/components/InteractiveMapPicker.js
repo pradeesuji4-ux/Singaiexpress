@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin, Navigation } from 'lucide-react'
+import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin, Navigation, Layers } from 'lucide-react'
 import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
 const LOCAL_LANDMARKS = [
@@ -29,19 +29,22 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
   const mapBoxRef = useRef(null)
   const mapObjRef = useRef(null)
   const pinObjRef = useRef(null)
+  const baseLayerRef = useRef(null)
+  const labelLayerRef = useRef(null)
 
   const startLat = typeof initialLat === 'number' ? initialLat : SINGAMPUNARI_CENTER.lat
   const startLng = typeof initialLng === 'number' ? initialLng : SINGAMPUNARI_CENTER.lng
   const initialHint = resolveVillageHint(startLat, startLng)
 
   const [coords, setCoords] = useState({ lat: startLat, lng: startLng })
+  const [viewMode, setViewMode] = useState('satellite')
   const [placeTitle, setPlaceTitle] = useState(initialHint ? initialHint.name : 'Singampunari')
   const [placeSub, setPlaceSub] = useState(`${initialHint ? initialHint.name : 'Singampunari'}, Sivaganga, Tamil Nadu - ${initialHint?.pin || '630502'}`)
   const [pinCode, setPinCode] = useState(initialHint?.pin || '630502')
   const [city, setCity] = useState(initialHint?.city || 'Singampunari')
   const [stateName, setStateName] = useState('Tamil Nadu')
   const [locating, setLocating] = useState(false)
-  const [statusMsg, setStatusMsg] = useState('Tap on map or drag the purple pin to your exact doorstep')
+  const [statusMsg, setStatusMsg] = useState('Zoom in & drag pin directly onto your house/street')
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
@@ -73,26 +76,48 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
     setStateName(stateVal)
   }
 
+  const applyMapLayers = (map, mode) => {
+    if (baseLayerRef.current) map.removeLayer(baseLayerRef.current)
+    if (labelLayerRef.current) map.removeLayer(labelLayerRef.current)
+
+    if (mode === 'satellite') {
+      const esriHost = ['https://server', 'arcgisonline', 'com'].join('.')
+      const sat = L.tileLayer(`${esriHost}/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`, {
+        maxZoom: 19,
+        attribution: 'Satellite',
+      }).addTo(map)
+      const labels = L.tileLayer(`${esriHost}/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, {
+        maxZoom: 19,
+      }).addTo(map)
+      baseLayerRef.current = sat
+      labelLayerRef.current = labels
+    } else {
+      const cartoHost = ['https://a.basemaps', 'cartocdn', 'com'].join('.')
+      const street = L.tileLayer(`${cartoHost}/rastertiles/voyager/{z}/{x}/{y}@2x.png`, {
+        maxZoom: 19,
+        attribution: 'Street Map',
+      }).addTo(map)
+      baseLayerRef.current = street
+      labelLayerRef.current = null
+    }
+  }
+
   useEffect(() => {
     if (!mapBoxRef.current || mapObjRef.current) return
 
     const map = L.map(mapBoxRef.current, {
       center: [startLat, startLng],
-      zoom: 16,
+      zoom: 17,
       zoomControl: true,
     })
 
-    const tileHost = ['https://tile', 'openstreetmap', 'org'].join('.')
-    L.tileLayer(`${tileHost}/{z}/{x}/{y}.png`, {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    }).addTo(map)
+    applyMapLayers(map, 'satellite')
 
     const customPin = L.divIcon({
-      className: 'sv-purple-pin',
-      html: `<div style="width:36px;height:36px;border-radius:50% 50% 50% 0;background:#6d28d9;transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 8px 18px rgba(109,40,217,0.45);display:flex;align-items:center;justify-content:center;"><div style="width:11px;height:11px;border-radius:50%;background:#ffffff;transform:rotate(45deg);"></div></div>`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 36],
+      className: 'sv-3d-pin',
+      html: `<div style="width:40px;height:40px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,#ef4444,#b91c1c);transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 10px 22px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#ffffff;transform:rotate(45deg);"></div></div>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 40],
     })
 
     const marker = L.marker([startLat, startLng], { draggable: true, icon: customPin }).addTo(map)
@@ -127,7 +152,15 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const jumpToPoint = (lat, lng, zoom = 16) => {
+  const toggleViewMode = () => {
+    const next = viewMode === 'satellite' ? 'street' : 'satellite'
+    setViewMode(next)
+    if (mapObjRef.current) {
+      applyMapLayers(mapObjRef.current, next)
+    }
+  }
+
+  const jumpToPoint = (lat, lng, zoom = 18) => {
     setCoords({ lat, lng })
     if (mapObjRef.current && pinObjRef.current) {
       mapObjRef.current.setView([lat, lng], zoom)
@@ -141,14 +174,14 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       return
     }
     setLocating(true)
-    setStatusMsg('Pinpointing your live GPS coordinates...')
+    setStatusMsg('Acquiring high-accuracy doorstep GPS...')
 
     const onOk = (pos) => {
       const { latitude, longitude } = pos.coords
-      jumpToPoint(latitude, longitude, 17)
+      jumpToPoint(latitude, longitude, 18)
       lookupAddress(latitude, longitude)
       setLocating(false)
-      setStatusMsg('Live GPS location pinned! Drag pin if needed.')
+      setStatusMsg('Doorstep GPS pinned! Drag pin onto your exact roof if needed.')
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -160,8 +193,8 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
             setLocating(false)
             setStatusMsg(
               err.code === 1
-                ? 'Browser blocked GPS permission. Allow Location in Chrome or tap your village below.'
-                : 'Weak GPS indoors. Tap your village below to pin immediately!'
+                ? 'Location blocked in Chrome. Tap the icon left of URL -> Permissions -> Location -> Allow.'
+                : 'Weak GPS indoors. Tap your village below to zoom right in!'
             )
           },
           { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
@@ -172,13 +205,13 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
   }
 
   const handleHubChip = (hub) => {
-    jumpToPoint(hub.lat, hub.lng, 16)
+    jumpToPoint(hub.lat, hub.lng, 18)
     setPlaceTitle(hub.name)
     setPlaceSub(`${hub.name}, ${hub.city}, Tamil Nadu - ${hub.pin}`)
     setPinCode(hub.pin)
     setCity(hub.city)
     setStateName('Tamil Nadu')
-    setStatusMsg(`Pinned ${hub.name} — drag pin to exact street/house`)
+    setStatusMsg(`Zoomed to ${hub.name} — tap your house/street to place pin`)
   }
 
   return (
@@ -192,20 +225,45 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
         >
           <ArrowLeft size={15} /> Back
         </button>
-        <span style={{ fontSize: 12, fontWeight: 800, color: '#6d28d9' }}>Live Map Pin Preview</span>
+        <span style={{ fontSize: 12, fontWeight: 800, color: '#2563eb' }}>HD Doorstep Pin Map</span>
       </div>
 
       <div style={{
         position: 'relative',
         width: '100%',
-        height: 255,
-        borderRadius: 16,
+        height: 290,
+        borderRadius: 18,
         overflow: 'hidden',
-        border: '2px solid #7c3aed',
-        background: '#ede9fe',
-        boxShadow: '0 8px 20px rgba(109, 40, 217, 0.14)',
+        border: '2px solid #2563eb',
+        background: '#0f172a',
+        boxShadow: '0 10px 26px rgba(37, 99, 235, 0.18)',
       }}>
         <div ref={mapBoxRef} style={{ width: '100%', height: '100%' }} />
+
+        <button
+          type="button"
+          onClick={toggleViewMode}
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            zIndex: 800,
+            background: 'rgba(15, 23, 42, 0.88)',
+            color: '#ffffff',
+            border: '1px solid rgba(255,255,255,0.28)',
+            borderRadius: 999,
+            padding: '6px 12px',
+            fontSize: 11.5,
+            fontWeight: 800,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            cursor: 'pointer',
+          }}
+        >
+          <Layers size={13} />
+          <span>{viewMode === 'satellite' ? 'Street View' : 'Satellite HD'}</span>
+        </button>
 
         <button
           type="button"
@@ -217,13 +275,13 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
             right: 12,
             zIndex: 800,
             background: '#ffffff',
-            color: '#6d28d9',
-            border: '1.5px solid #7c3aed',
+            color: '#2563eb',
+            border: '1.5px solid #2563eb',
             borderRadius: 999,
-            padding: '7px 14px',
+            padding: '8px 15px',
             fontSize: 12,
             fontWeight: 800,
-            boxShadow: '0 4px 14px rgba(15,23,42,0.22)',
+            boxShadow: '0 6px 18px rgba(15,23,42,0.32)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
@@ -231,11 +289,11 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           }}
         >
           <Crosshair size={14} />
-          <span>{locating ? 'Locating...' : 'Detect My GPS'}</span>
+          <span>{locating ? 'Pinpointing...' : 'Use My GPS'}</span>
         </button>
       </div>
 
-      <div className="d-flex align-items-center gap-1 px-1" style={{ fontSize: 11.5, color: '#5b21b6', fontWeight: 600 }}>
+      <div className="d-flex align-items-center gap-1 px-1" style={{ fontSize: 11.5, color: '#1d4ed8', fontWeight: 700 }}>
         <Navigation size={12} />
         <span>{statusMsg}</span>
       </div>
@@ -249,9 +307,9 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
               type="button"
               onClick={() => handleHubChip(hub)}
               style={{
-                border: active ? '1.5px solid #7c3aed' : '1px solid #cbd5e1',
-                background: active ? '#f5f3ff' : '#ffffff',
-                color: active ? '#6d28d9' : '#334155',
+                border: active ? '1.5px solid #2563eb' : '1px solid #cbd5e1',
+                background: active ? '#eff6ff' : '#ffffff',
+                color: active ? '#1d4ed8' : '#334155',
                 fontSize: 11.5,
                 fontWeight: 700,
                 padding: '5px 11px',
@@ -266,13 +324,13 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       </div>
 
       <div style={{
-        background: serviceCheck.deliverable ? '#f5f3ff' : '#fef2f2',
-        border: serviceCheck.deliverable ? '1.5px solid #c4b5fd' : '1.5px solid #fca5a5',
-        borderRadius: 14,
+        background: serviceCheck.deliverable ? '#eff6ff' : '#fef2f2',
+        border: serviceCheck.deliverable ? '1.5px solid #93c5fd' : '1.5px solid #fca5a5',
+        borderRadius: 16,
         padding: '12px',
       }}>
         <div className="d-flex align-items-start gap-2 mb-2">
-          <MapPin size={19} color={serviceCheck.deliverable ? '#6d28d9' : '#dc2626'} style={{ marginTop: 2, flexShrink: 0 }} />
+          <MapPin size={19} color="#dc2626" style={{ marginTop: 2, flexShrink: 0 }} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <strong className="d-block text-dark" style={{ fontSize: 14.5 }}>{placeTitle}</strong>
             <small className="text-muted d-block">{placeSub}</small>
@@ -300,11 +358,11 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           })}
           className="btn w-100 fw-bold text-white d-flex align-items-center justify-content-center gap-2"
           style={{
-            background: serviceCheck.deliverable ? 'linear-gradient(135deg, #7c3aed, #6d28d9)' : '#94a3b8',
-            borderRadius: 11,
-            padding: '11px',
+            background: serviceCheck.deliverable ? 'linear-gradient(135deg, #2563eb, #1d4ed8)' : '#94a3b8',
+            borderRadius: 12,
+            padding: '12px',
             fontSize: 14,
-            boxShadow: serviceCheck.deliverable ? '0 6px 16px rgba(109, 40, 217, 0.32)' : 'none',
+            boxShadow: serviceCheck.deliverable ? '0 8px 20px rgba(37, 99, 235, 0.32)' : 'none',
           }}
         >
           <CheckCircle2 size={17} />
