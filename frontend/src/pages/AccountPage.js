@@ -112,30 +112,21 @@ function AccountPage() {
       </div>
 
       <div style={{ maxWidth: 680, margin: '0 auto', padding: '12px' }}>
-        {/* QUICK ORDERS & WISHLIST TOP PILLS */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-          <Link
-            to="/all-orders/"
-            style={{
-              background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px',
-              textDecoration: 'none', color: '#0f172a', display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 13.5,
-            }}
-          >
-            <Package size={18} color="#2874f0" />
-            <span>Orders</span>
-          </Link>
-
-          <Link
-            to="/wishlist/"
-            style={{
-              background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px',
-              textDecoration: 'none', color: '#0f172a', display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 13.5,
-            }}
-          >
-            <Heart size={18} color="#e11d48" />
-            <span>Wishlist</span>
-          </Link>
-        </div>
+        {/* QUICK MY ORDERS SHORTCUT */}
+        <Link
+          to="/all-orders/"
+          style={{
+            background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '13px 16px',
+            textDecoration: 'none', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            fontWeight: 800, fontSize: 14, marginBottom: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Package size={19} color="#2874f0" />
+            <span>My Orders & Live Tracking</span>
+          </div>
+          <ChevronRight size={17} color="#94a3b8" />
+        </Link>
 
         {/* SUPERADMIN CONTROL SHORTCUT */}
         {isSuperAdmin && (
@@ -214,14 +205,6 @@ function AccountPage() {
             </div>
             <ChevronRight size={17} color="#94a3b8" />
           </button>
-
-          <Link to="/wishlist/" style={rowStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <Heart size={19} color="#e11d48" />
-              <span style={{ fontSize: 14, fontWeight: 600 }}>My Wishlist</span>
-            </div>
-            <ChevronRight size={17} color="#94a3b8" />
-          </Link>
 
           <button type="button" onClick={() => setActiveSheet('help')} style={{ ...rowStyle, borderBottom: 'none' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
