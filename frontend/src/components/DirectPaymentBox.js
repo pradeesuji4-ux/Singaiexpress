@@ -98,7 +98,15 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
     setLoading(true)
     setError('')
     try {
-      const deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari'
+      let deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari'
+      let mapsRouteUrl = ''
+      try {
+        const gpsPin = JSON.parse(localStorage.getItem('sv_last_exact_gps') || 'null')
+        if (gpsPin && gpsPin.lat && gpsPin.lng) {
+          mapsRouteUrl = `https://google.com{gpsPin.lat},${gpsPin.lng}&travelmode=driving`
+          deliveryArea = `${deliveryArea} | GPS:${gpsPin.lat.toFixed(5)},${gpsPin.lng.toFixed(5)}`
+        }
+      } catch {}
       const res = await axios.post(
         `${apiBase}/account/create-direct-order/`,
         {
@@ -124,6 +132,7 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
         ...res.data,
         customerName: userInfo.username || 'Customer',
         deliveryArea,
+        mapsRouteUrl,
       })
     } catch (err) {
       setError(err.response?.data?.detail || 'Could not place order. Please try again.')

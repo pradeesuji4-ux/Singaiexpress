@@ -53,7 +53,7 @@ const MultiCartCheckoutPage = () => {
       `👤 *Customer:* ${placedOrder.customerName} (${placedOrder.deliveryArea})\n` +
       `🛍️ *Items:* ${placedOrder.items_summary}\n` +
       `💰 *Amount:* ₹${Number(placedOrder.amount).toFixed(2)}\n` +
-      `💳 *Payment:* ${placedOrder.payment_method}`
+      `💳 *Payment:* ${placedOrder.payment_method}` + (placedOrder.mapsRouteUrl ? `\n🗺️ *Delivery Route:* ${placedOrder.mapsRouteUrl}` : '')
     )
     const waUrl = `https://wa.me{payCfg.adminWhatsapp}?text=${waMsg}`
 

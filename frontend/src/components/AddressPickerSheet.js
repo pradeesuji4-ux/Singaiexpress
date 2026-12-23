@@ -157,69 +157,46 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
 
     sessionStorage.setItem('sv_gps_address_draft', JSON.stringify(draftAddress))
+    localStorage.setItem('sv_last_exact_gps', JSON.stringify({ lat: latitude, lng: longitude, label: roadOrVillage || cityVal }))
     setGpsInfoBanner('')
     setStatusError('')
     onClose()
     history.push('/all-addresses/?autoGps=1')
-  }
-
-  const fallbackNetworkLocation = async () => {
-    try {
-      const ipRes = await fetch('https://ipapi.co')
-      const ipData = await ipRes.json()
-      const lat = parseFloat(ipData.latitude)
-      const lng = parseFloat(ipData.longitude)
-      if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-        await processCoordinates(lat, lng)
-        return true
-      }
-    } catch {}
-    // Default to Singampunari / Kannamangalapatti area draft so user can confirm & save smoothly
-    const draftAddress = {
-      landmark: 'Kannamangalapatti / Singampunari',
-      city: 'Singampunari',
-      state: 'Tamil Nadu',
-      pinCode: '630502',
-      deliverable: true,
-      warning: '',
-    }
-    sessionStorage.setItem('sv_gps_address_draft', JSON.stringify(draftAddress))
-    setGpsInfoBanner('')
-    setStatusError('')
-    onClose()
-    history.push('/all-addresses/?autoGps=1')
-    return true
   }
 
   const handleUseCurrentLocation = () => {
-    setGpsLoading(true)
-    setStatusError('')
-    setGpsInfoBanner('Requesting location access...')
-
     if (!navigator.geolocation) {
-      fallbackNetworkLocation().finally(() => setGpsLoading(false))
+      setStatusError('GPS is not supported on this browser. Please type your village/street above.')
       return
     }
+    setGpsLoading(true)
+    setStatusError('')
+    setGpsInfoBanner('Please tap "Allow" when browser asks for Location permission...')
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         await processCoordinates(pos.coords.latitude, pos.coords.longitude)
         setGpsLoading(false)
       },
-      async () => {
+      () => {
         navigator.geolocation.getCurrentPosition(
           async (pos2) => {
             await processCoordinates(pos2.coords.latitude, pos2.coords.longitude)
             setGpsLoading(false)
           },
-          async () => {
-            await fallbackNetworkLocation()
+          (err) => {
             setGpsLoading(false)
+            setGpsInfoBanner('')
+            if (err.code === 1) {
+              setStatusError('Location is blocked in Chrome! Tap the icon on the left of the address bar -> Permissions -> Location -> Allow, then tap again.')
+            } else {
+              setStatusError('Unable to get GPS fix. Turn ON Phone Location (GPS) and try again, or search A. Kalappur above.')
+            }
           },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 15000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     )
   }
 
