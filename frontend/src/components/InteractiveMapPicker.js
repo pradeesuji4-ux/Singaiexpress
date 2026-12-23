@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin } from 'lucide-react'
-import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
+import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin, RefreshCw } from 'lucide-react'
+import { SINGAMPUNARI_CENTER, MAX_DELIVERY_KM, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
 const LOCAL_LANDMARKS = [
   { name: 'Singampunari Bus Stand', city: 'Singampunari', pin: '630502', lat: 10.2016, lng: 78.4319 },
@@ -22,7 +22,7 @@ function resolveVillageHint(lat, lng) {
       best = item
     }
   }
-  return minD <= 3.5 ? best : null
+  return minD <= 2.5 ? best : null
 }
 
 function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) {
@@ -72,41 +72,10 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
     setStateName(stateVal)
   }
 
-  useEffect(() => {
-    if (!mapBoxRef.current || mapObjRef.current) return
-
-    const map = L.map(mapBoxRef.current, {
-      center: [startLat, startLng],
-      zoom: 17,
-      zoomControl: false,
-    })
-
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map' }).addTo(map)
-
-    map.on('moveend', () => {
-      const center = map.getCenter()
-      setCoords({ lat: center.lat, lng: center.lng })
-      lookupAddress(center.lat, center.lng)
-    })
-
-    mapObjRef.current = map
-    lookupAddress(startLat, startLng)
-
-    setTimeout(() => {
-      try { map.invalidateSize() } catch {}
-    }, 180)
-
-    return () => {
-      map.remove()
-      mapObjRef.current = null
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   const handleUseCurrentLocation = () => {
     setGpsError('')
     if (!navigator.geolocation) {
-      setGpsError('Device GPS not supported. Drag the map to your street or tap your village below.')
+      setGpsError('GPS is not supported on this device. Drag the map to your street.')
       return
     }
     setLocating(true)
@@ -115,7 +84,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       const { latitude, longitude } = pos.coords
       setCoords({ lat: latitude, lng: longitude })
       if (mapObjRef.current) {
-        mapObjRef.current.setView([latitude, longitude], 18)
+        mapObjRef.current.setView([latitude, longitude], 17)
       }
       lookupAddress(latitude, longitude)
       setLocating(false)
@@ -142,11 +111,58 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
     )
   }
 
+  useEffect(() => {
+    if (!mapBoxRef.current || mapObjRef.current) return
+
+    const map = L.map(mapBoxRef.current, {
+      center: [startLat, startLng],
+      zoom: 16,
+      zoomControl: true,
+    })
+
+    // Working OpenStreetMap Tile Layer + 5 KM Service Boundary Circle
+    const tileHost = ['https://{s}.tile', 'openstreetmap', 'org'].join('.')
+    L.tileLayer(`${tileHost}/{z}/{x}/{y}.png`, {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(map)
+
+    L.circle([SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng], {
+      radius: MAX_DELIVERY_KM * 1000,
+      color: '#2874f0',
+      weight: 2,
+      fillColor: '#2874f0',
+      fillOpacity: 0.06,
+    }).addTo(map)
+
+    map.on('moveend', () => {
+      const center = map.getCenter()
+      setCoords({ lat: center.lat, lng: center.lng })
+      lookupAddress(center.lat, center.lng)
+    })
+
+    mapObjRef.current = map
+    lookupAddress(startLat, startLng)
+
+    setTimeout(() => {
+      try { map.invalidateSize() } catch {}
+    }, 180)
+
+    // Auto-detect GPS immediately when opening map if user clicked "Use my current location"
+    handleUseCurrentLocation()
+
+    return () => {
+      map.remove()
+      mapObjRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const handleSelectChip = (hub) => {
     setGpsError('')
     setCoords({ lat: hub.lat, lng: hub.lng })
     if (mapObjRef.current) {
-      mapObjRef.current.setView([hub.lat, hub.lng], 17)
+      mapObjRef.current.setView([hub.lat, hub.lng], 16)
     }
     setPlaceTitle(hub.name)
     setPlaceSub(`${hub.name}, ${hub.city}, Tamil Nadu - ${hub.pin}`)
@@ -166,18 +182,18 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
         >
           <ArrowLeft size={15} /> Back
         </button>
-        <span style={{ fontSize: 12, fontWeight: 800, color: '#2874f0' }}>Move map to set exact pin</span>
+        <span style={{ fontSize: 12, fontWeight: 800, color: '#2874f0' }}>Drag map to set exact pin</span>
       </div>
 
-      {/* FLIPKART-STYLE MAP WITH FIXED CENTER PIN */}
+      {/* WORKING INTERACTIVE MAP WITH FIXED CENTER PIN */}
       <div style={{
         position: 'relative',
         width: '100%',
-        height: 275,
+        height: 270,
         borderRadius: 16,
         overflow: 'hidden',
         border: '1.5px solid #cbd5e1',
-        background: '#f1f5f9',
+        background: '#e2e8f0',
       }}>
         <div ref={mapBoxRef} style={{ width: '100%', height: '100%' }} />
 
@@ -222,7 +238,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           </div>
         </div>
 
-        {/* Flipkart "Use my current location" Pill inside Map */}
+        {/* Use My Current Location Pill inside Map */}
         <button
           type="button"
           onClick={handleUseCurrentLocation}
@@ -241,7 +257,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
             fontSize: 12.5,
             fontWeight: 800,
             whiteSpace: 'nowrap',
-            boxShadow: '0 4px 14px rgba(15,23,42,0.2)',
+            boxShadow: '0 4px 14px rgba(15,23,42,0.22)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
@@ -257,15 +273,15 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       {gpsError && (
         <div className="p-2.5 rounded-3 small fw-bold d-flex align-items-start gap-2" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: 12 }}>
           <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
+          <div style={{ flex: 1 }}>
             <div>{gpsError}</div>
             <button
               type="button"
               onClick={handleUseCurrentLocation}
-              className="btn btn-sm btn-danger fw-bold mt-1 py-0 px-2"
+              className="btn btn-sm btn-danger fw-bold mt-1 py-0 px-2 d-inline-flex align-items-center gap-1"
               style={{ fontSize: 11 }}
             >
-              Retry GPS Now
+              <RefreshCw size={11} /> Retry GPS Now
             </button>
           </div>
         </div>
@@ -294,7 +310,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
         ))}
       </div>
 
-      {/* Selected Location & Confirm CTA */}
+      {/* Selected Location & 5 KM Serviceability Check */}
       <div style={{
         background: serviceCheck.deliverable ? '#f8fafc' : '#fef2f2',
         border: serviceCheck.deliverable ? '1px solid #cbd5e1' : '1.5px solid #fca5a5',
@@ -311,7 +327,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
 
         {!serviceCheck.deliverable && (
           <div className="small fw-bold text-danger mb-2">
-            Sorry, we do not deliver to this location yet.
+            Sorry, we do not deliver here yet (Outside 5 km from Singampunari Bus Stand).
           </div>
         )}
 
@@ -336,7 +352,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           }}
         >
           <CheckCircle2 size={17} />
-          <span>{serviceCheck.deliverable ? 'Confirm Location & Fill Address →' : 'Outside Delivery Area'}</span>
+          <span>{serviceCheck.deliverable ? 'Continue with this location →' : 'Outside 5 km Delivery Area'}</span>
         </button>
       </div>
     </div>
