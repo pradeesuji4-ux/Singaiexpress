@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Crosshair, Search, X, ArrowLeft, MapPin, AlertTriangle } from 'lucide-react'
-import { SINGAMPUNARI_CENTER, MAX_DELIVERY_KM, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
+import { SINGAMPUNARI_CENTER, getDeliveryRadiusKm, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
 const LOCAL_PLACES = [
   { name: 'Singampunari Bus Stand', full: 'Singampunari Bus Stand, Singampunari, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.2016, lng: 78.4319 },
@@ -26,9 +26,27 @@ function resolveLocalHint(lat, lng) {
   return minD <= 1.8 ? best : null
 }
 
+function buildPinIcon(label) {
+  const safeLabel = String(label || 'Selected Location').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  return L.divIcon({
+    className: 'fk-tap-pin',
+    html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
+      <div style="width:36px;height:36px;border-radius:50% 50% 50% 0;background:#0f172a;transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 6px 16px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;margin-bottom:5px;">
+        <div style="width:10px;height:10px;border-radius:50%;background:#ffffff;transform:rotate(45deg);"></div>
+      </div>
+      <div style="background:#ffffff;color:#1d4ed8;border:1.5px solid #93c5fd;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,0.18);">
+        ${safeLabel}
+      </div>
+    </div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  })
+}
+
 function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBack, onConfirmPin }) {
   const mapBoxRef = useRef(null)
   const mapObjRef = useRef(null)
+  const markerRef = useRef(null)
 
   const startLat = typeof initialLat === 'number' ? initialLat : SINGAMPUNARI_CENTER.lat
   const startLng = typeof initialLng === 'number' ? initialLng : SINGAMPUNARI_CENTER.lng
@@ -47,6 +65,12 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
+  const updateMarkerLabel = (title) => {
+    if (markerRef.current) {
+      markerRef.current.setIcon(buildPinIcon(title))
+    }
+  }
+
   const reverseLookup = async (lat, lng) => {
     const hint = resolveLocalHint(lat, lng)
     let title = hint ? hint.name : 'Singampunari'
@@ -54,6 +78,8 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     let pin = hint?.pin || '630502'
     let cityVal = hint?.city || 'Singampunari'
     let stateVal = 'Tamil Nadu'
+
+    updateMarkerLabel(title)
 
     try {
       const osmHost = ['https://nominatim', 'openstreetmap', 'org'].join('.')
@@ -77,12 +103,16 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     setPinCode(pin)
     setCity(cityVal)
     setStateName(stateVal)
+    updateMarkerLabel(title)
   }
 
-  const moveMapTo = (lat, lng, zoom = 16) => {
+  const placePinAt = (lat, lng, panZoom = null) => {
     setCoords({ lat, lng })
-    if (mapObjRef.current) {
-      mapObjRef.current.setView([lat, lng], zoom)
+    if (markerRef.current) {
+      markerRef.current.setLatLng([lat, lng])
+    }
+    if (mapObjRef.current && panZoom) {
+      mapObjRef.current.setView([lat, lng], panZoom)
     }
     reverseLookup(lat, lng)
   }
@@ -90,14 +120,14 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
   const handleUseCurrentLocation = () => {
     setGpsError('')
     if (!navigator.geolocation) {
-      setGpsError('Device GPS not supported. Type your street/village above or move the map.')
+      setGpsError('Device GPS not supported. Tap anywhere on the map or drag the pin.')
       return
     }
     setLocating(true)
 
     const onOk = (pos) => {
       const { latitude, longitude } = pos.coords
-      moveMapTo(latitude, longitude, 17)
+      placePinAt(latitude, longitude, 17)
       setLocating(false)
       setGpsError('')
     }
@@ -122,7 +152,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     )
   }
 
-  // Live typing search (local landmarks + Nominatim Singampunari search)
   useEffect(() => {
     const q = searchText.trim()
     if (!q || q.length < 2) {
@@ -171,21 +200,36 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       attribution: '&copy; OpenStreetMap',
     }).addTo(map)
 
+    const radiusKm = getDeliveryRadiusKm()
     L.circle([SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng], {
-      radius: MAX_DELIVERY_KM * 1000,
+      radius: radiusKm * 1000,
       color: '#2874f0',
       weight: 2,
       fillColor: '#2874f0',
-      fillOpacity: 0.05,
+      fillOpacity: 0.06,
     }).addTo(map)
 
-    map.on('moveend', () => {
-      const c = map.getCenter()
-      setCoords({ lat: c.lat, lng: c.lng })
-      reverseLookup(c.lat, c.lng)
+    // Draggable + Tap-to-Move Marker
+    const marker = L.marker([startLat, startLng], {
+      draggable: true,
+      icon: buildPinIcon(placeTitle),
+    }).addTo(map)
+
+    marker.on('dragend', () => {
+      const p = marker.getLatLng()
+      setCoords({ lat: p.lat, lng: p.lng })
+      reverseLookup(p.lat, p.lng)
+    })
+
+    // TAPPING ANYWHERE ON MAP IMMEDIATELY MOVES PIN THERE!
+    map.on('click', (e) => {
+      marker.setLatLng(e.latlng)
+      setCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
+      reverseLookup(e.latlng.lat, e.latlng.lng)
     })
 
     mapObjRef.current = map
+    markerRef.current = marker
     reverseLookup(startLat, startLng)
 
     setTimeout(() => {
@@ -195,25 +239,27 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     return () => {
       map.remove()
       mapObjRef.current = null
+      markerRef.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', background: '#ffffff' }}>
-      {/* Screen 2 Header: ← Add new address */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 10 }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{ border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', color: '#0f172a', display: 'flex', alignItems: 'center' }}
-        >
-          <ArrowLeft size={21} />
-        </button>
-        <h5 className="fw-bold mb-0" style={{ fontSize: 17, color: '#0f172a' }}>Add new address</h5>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            onClick={onBack}
+            style={{ border: 'none', background: 'transparent', padding: 4, cursor: 'pointer', color: '#0f172a', display: 'flex', alignItems: 'center' }}
+          >
+            <ArrowLeft size={21} />
+          </button>
+          <h5 className="fw-bold mb-0" style={{ fontSize: 17, color: '#0f172a' }}>Add new address</h5>
+        </div>
+        <span style={{ fontSize: 11, fontWeight: 700, color: '#2874f0' }}>Tap or drag pin on map</span>
       </div>
 
-      {/* Interactive Map Box with Search Input Overlay + Center Pin + Use my current location */}
       <div style={{
         position: 'relative',
         width: '100%',
@@ -223,7 +269,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         border: '1px solid #cbd5e1',
         background: '#e2e8f0',
       }}>
-        {/* Floating Search Bar at top of Map (Just like Image 2!) */}
         <div style={{ position: 'absolute', top: 10, left: 10, right: 10, zIndex: 850 }}>
           <div style={{
             display: 'flex',
@@ -254,7 +299,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             )}
           </div>
 
-          {/* Search Autocomplete Dropdown */}
           {searchResults.length > 0 && document.activeElement?.tagName === 'INPUT' && (
             <div style={{
               background: '#ffffff',
@@ -271,7 +315,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
                   onMouseDown={() => {
                     setSearchText(item.name)
                     setSearchResults([])
-                    moveMapTo(item.lat, item.lng, 17)
+                    placePinAt(item.lat, item.lng, 17)
                   }}
                   style={{
                     width: '100%',
@@ -291,52 +335,8 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
           )}
         </div>
 
-        {/* Map Canvas */}
         <div ref={mapBoxRef} style={{ width: '100%', height: '100%' }} />
 
-        {/* Fixed Center Pin + White Area Label Pill (Just like Image 2!) */}
-        <div style={{
-          position: 'absolute',
-          top: '52%',
-          left: '50%',
-          transform: 'translate(-50%, -25%)',
-          zIndex: 750,
-          pointerEvents: 'none',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}>
-          <div style={{
-            width: 34,
-            height: 34,
-            borderRadius: '50% 50% 50% 0',
-            background: '#0f172a',
-            transform: 'rotate(-45deg)',
-            border: '3px solid #ffffff',
-            boxShadow: '0 6px 16px rgba(0,0,0,0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 6,
-          }}>
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ffffff', transform: 'rotate(45deg)' }} />
-          </div>
-          <div style={{
-            background: '#ffffff',
-            color: '#1d4ed8',
-            border: '1.5px solid #93c5fd',
-            fontSize: 12,
-            fontWeight: 800,
-            padding: '4px 12px',
-            borderRadius: 8,
-            whiteSpace: 'nowrap',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.18)',
-          }}>
-            {placeTitle}
-          </div>
-        </div>
-
-        {/* Bottom Centered "Use my current location" Button inside Map */}
         <button
           type="button"
           onClick={handleUseCurrentLocation}
@@ -374,7 +374,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         </div>
       )}
 
-      {/* Bottom "Deliver To" Card + Blue "Add address Details" Button (Exact Image 2 Layout!) */}
       <div style={{ paddingTop: 12 }}>
         <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>Deliver To</div>
 
@@ -414,7 +413,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
           {!serviceCheck.deliverable && (
             <div className="small fw-bold text-danger mt-2">
-              Sorry, we do not deliver here yet (Outside 5 km from Singampunari Bus Stand).
+              Sorry, we do not deliver here yet (Outside {serviceCheck.maxKm} km from Singampunari Bus Stand).
             </div>
           )}
         </div>
@@ -439,7 +438,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             fontSize: 15,
           }}
         >
-          {serviceCheck.deliverable ? 'Add address Details' : 'Outside 5 km Delivery Area'}
+          {serviceCheck.deliverable ? 'Add address Details' : `Outside ${serviceCheck.maxKm} km Delivery Area`}
         </button>
       </div>
     </div>

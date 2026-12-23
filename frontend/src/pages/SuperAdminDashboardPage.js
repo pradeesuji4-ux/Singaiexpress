@@ -304,6 +304,7 @@ function SuperAdminDashboardPage() {
   }
 
   const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
+  const [deliveryRadiusKm, setDeliveryRadiusKmState] = useState(() => getDeliveryRadiusKm())
   const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
   const [deliveryAreas, setDeliveryAreas] = useState(() => getDeliveryAreas())
   const [paySettings, setPaySettings] = useState(() => getPaymentSettings())
@@ -611,7 +612,44 @@ function SuperAdminDashboardPage() {
         {activeMod === 'settings' && (
           <div>
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <div>
+              
+      {/* 5 KM SINGAMPUNARI DELIVERY RADIUS CONTROL */}
+      <div className="bg-white rounded-4 border p-3 shadow-sm mb-3">
+        <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h6 className="fw-bold mb-0 text-dark">📍 Delivery Radius Around Singampunari Bus Stand</h6>
+            <small className="text-muted">Center: {SINGAMPUNARI_CENTER.name} · Current Limit: <strong>{deliveryRadiusKm} km</strong></small>
+          </div>
+          <div className="d-flex align-items-center gap-2">
+            <input
+              type="number"
+              min="1"
+              max="50"
+              step="0.5"
+              value={deliveryRadiusKm}
+              onChange={(e) => setDeliveryRadiusKmState(e.target.value)}
+              className="form-control form-control-sm fw-bold text-center"
+              style={{ width: 80 }}
+            />
+            <span className="small fw-bold text-muted">KM</span>
+            <button
+              type="button"
+              onClick={() => {
+                const saved = setDeliveryRadiusKm(deliveryRadiusKm)
+                setDeliveryRadiusKmState(saved)
+                if (typeof setAlert === 'function') {
+                  setAlert({ type: 'success', title: 'Delivery Radius Updated!', message: `Orders now accepted within ${saved} km of Singampunari Bus Stand.`, id: Date.now() })
+                }
+              }}
+              className="btn btn-sm btn-primary fw-bold"
+            >
+              Save Radius
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>
                 <h5 className="fw-bold mb-0">⚙️ 3-Store Live Timing & Access Control</h5>
                 <small className="text-muted">Control opening hours, 24/7 mode, or instant open/close for all 3 stores.</small>
               </div>

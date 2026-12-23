@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useHistory } from 'react-router-dom'
 import { X, Search, Crosshair, Home, MapPin, Plus } from 'lucide-react'
 import { getAllAddress } from '../actions/userActions'
-import { SINGAMPUNARI_CENTER, checkSingampunariServiceability } from '../utils/singampunariRadius'
+import { SINGAMPUNARI_CENTER, getDeliveryRadiusKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 import InteractiveMapPicker from './InteractiveMapPicker'
 
 function LocationSelectorModal({ open, onClose, onSelectLocation }) {
@@ -12,7 +12,7 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
-  const [view, setView] = useState('list') // 'list' | 'map'
+  const [view, setView] = useState('list')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedId, setSelectedId] = useState(() => {
     try { return JSON.parse(localStorage.getItem('sv_selected_loc_v1') || '{}')?.id || '' } catch { return '' }
@@ -31,6 +31,7 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
   if (!open) return null
 
   const savedList = Array.isArray(addresses) ? addresses : []
+  const radiusKm = getDeliveryRadiusKm()
 
   const handleChooseSaved = (addr) => {
     const fullSub = [addr.house_no, addr.landmark, addr.city, addr.state, addr.pin_code].filter(Boolean).join(', ')
@@ -108,7 +109,6 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
           />
         ) : (
           <div>
-            {/* Screen 1 Header: Select delivery address + X */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <h5 className="fw-bold mb-0" style={{ fontSize: 17.5, color: '#0f172a' }}>Select delivery address</h5>
               <button
@@ -120,7 +120,6 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
               </button>
             </div>
 
-            {/* Search Input -> Opens Screen 2 Map Search */}
             <div
               onClick={() => setView('map')}
               style={{
@@ -148,7 +147,6 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
               />
             </div>
 
-            {/* Use my current location -> Opens Screen 2 Map */}
             <button
               type="button"
               onClick={() => setView('map')}
@@ -169,11 +167,10 @@ function LocationSelectorModal({ open, onClose, onSelectLocation }) {
               <Crosshair size={21} color="#2874f0" />
               <div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#2874f0' }}>Use my current location</div>
-                <div style={{ fontSize: 12, color: '#64748b' }}>Allow access to location (Within 5 km of Singampunari)</div>
+                <div style={{ fontSize: 12, color: '#64748b' }}>Allow access to location (Within {radiusKm} km of Singampunari)</div>
               </div>
             </button>
 
-            {/* Saved addresses + + Add New */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <strong style={{ fontSize: 14.5, color: '#0f172a' }}>Saved addresses</strong>
               <button
