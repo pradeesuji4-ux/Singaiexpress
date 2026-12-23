@@ -317,20 +317,6 @@ function FloatingMenu() {
                   </Link>
 
                   <Link
-                    to="/wishlist/"
-                    className={`fm-nav-row ${isActive('/wishlist') ? 'active' : ''}`}
-                    onClick={() => setOpen(false)}
-                  >
-                    <span className="fm-ico-box" style={{ background: '#fff1f2', color: '#e11d48' }}>
-                      <Heart size={16} />
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>Wishlist</div>
-                    </div>
-                    <ChevronRight size={15} color="#94a3b8" />
-                  </Link>
-
-                  <Link
                     to="/account"
                     className={`fm-nav-row ${isActive('/account') ? 'active' : ''}`}
                     onClick={() => setOpen(false)}

@@ -1,266 +1,392 @@
-import React, { useEffect, useState, useRef } from 'react'
-import { Link, useHistory } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { userDetails, logout, checkTokenValidation } from '../actions/userActions'
-import { getProfilePhoto, uploadProfilePhoto, deleteProfilePhoto } from '../actions/profilePhotoActions'
-import { User, Lock, MapPin, CreditCard, LogOut, Trash2, Camera, ChevronRight, ShieldCheck } from 'lucide-react'
-import { AuthAlertPopup } from '../utils/authAlert'
-import './AccountPage.css'
+import { Link, useHistory } from 'react-router-dom'
+import {
+  User, MapPin, Languages, Bell, Shield, Heart, HelpCircle,
+  LogOut, ChevronRight, Smartphone, Trash2, Crown, ArrowLeft,
+  Check, PhoneCall, MessageCircle, Package
+} from 'lucide-react'
+import { logout, getAllAddress } from '../actions/userActions'
+import { getPaymentSettings } from '../utils/paymentSettings'
 
 function AccountPage() {
-    const history = useHistory()
-    const dispatch = useDispatch()
+  const dispatch = useDispatch()
+  const history = useHistory()
+  const { userInfo } = useSelector(state => state.userLoginReducer || {})
+  const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
+  const payCfg = getPaymentSettings()
 
-    const { userInfo } = useSelector(state => state.userLoginReducer || {})
-    const { user, loading } = useSelector(state => state.userDetailsReducer || {})
-    const { error: tokenError } = useSelector(state => state.checkTokenValidationReducer || {})
-
-    const [profilePhoto, setProfilePhoto] = useState(null)
-    const [photoBroken, setPhotoBroken] = useState(false)
-    const [selectedPhoto, setSelectedPhoto] = useState(null)
-    const [photoPreview, setPhotoPreview] = useState(null)
-    const [photoLoading, setPhotoLoading] = useState(false)
-    const [alert, setAlert] = useState(null)
-    const photoInputRef = useRef(null)
-
-    useEffect(() => {
-        if (!userInfo) {
-            history.replace('/login')
-            return
-        }
-        dispatch(checkTokenValidation())
-        dispatch(userDetails(userInfo.id))
-    }, [dispatch, history, userInfo])
-
-    useEffect(() => {
-        if (tokenError && String(tokenError).includes('401')) {
-            dispatch(logout())
-            history.replace('/login')
-        }
-    }, [tokenError, dispatch, history])
-
-    useEffect(() => {
-        if (!userInfo) return
-        getProfilePhoto(userInfo)
-            .then(data => {
-                setProfilePhoto(data.profile_photo)
-                setPhotoBroken(false)
-            })
-            .catch(() => {})
-    }, [userInfo])
-
-    const photoSelectHandler = (event) => {
-        const file = event.target.files?.[0]
-        if (!file) return
-        const allowed = ['image/jpeg', 'image/png', 'image/webp']
-        if (!allowed.includes(file.type)) {
-            setAlert({ type: 'error', title: 'Invalid Image', message: 'Please select a JPG, PNG, or WebP photo.', id: Date.now() })
-            event.target.value = ''
-            return
-        }
-        if (file.size > 5 * 1024 * 1024) {
-            setAlert({ type: 'error', title: 'File Too Large', message: 'Photo must be smaller than 5 MB.', id: Date.now() })
-            event.target.value = ''
-            return
-        }
-        setSelectedPhoto(file)
-        setPhotoPreview(URL.createObjectURL(file))
-        setPhotoBroken(false)
+  const [activeSheet, setActiveSheet] = useState(null) // 'language' | 'notifications' | 'devices' | 'help'
+  const [selectedLang, setSelectedLang] = useState(() => localStorage.getItem('sv_app_lang') || 'English')
+  const [notifPrefs, setNotifPrefs] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('sv_notif_prefs') || 'null') || {
+        orders: true,
+        reminders: true,
+        offers: true,
+        feedback: true,
+      }
+    } catch {
+      return { orders: true, reminders: true, offers: true, feedback: true }
     }
+  })
 
-    const photoUploadHandler = async () => {
-        if (!selectedPhoto || !userInfo) return
-        setPhotoLoading(true)
-        try {
-            const data = await uploadProfilePhoto(userInfo, selectedPhoto)
-            setProfilePhoto(data.profile_photo)
-            setPhotoBroken(false)
-            setSelectedPhoto(null)
-            setPhotoPreview(null)
-            setAlert({ type: 'success', title: 'Photo Updated', message: 'Your profile photo has been saved.', id: Date.now() })
-            if (photoInputRef.current) photoInputRef.current.value = ''
-        } catch (err) {
-            setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
-        } finally {
-            setPhotoLoading(false)
-        }
+  useEffect(() => {
+    if (!userInfo) {
+      history.replace('/login')
+      return
     }
-
-    const photoRemoveHandler = async () => {
-        if (!userInfo) return
-        setPhotoLoading(true)
-        try {
-            await deleteProfilePhoto(userInfo)
-            setProfilePhoto(null)
-            setPhotoBroken(false)
-            setSelectedPhoto(null)
-            setPhotoPreview(null)
-            setAlert({ type: 'success', title: 'Photo Removed', message: 'Profile photo deleted.', id: Date.now() })
-        } catch (err) {
-            setAlert({ type: 'error', title: 'Remove Failed', message: 'Could not remove photo.', id: Date.now() })
-        } finally {
-            setPhotoLoading(false)
-        }
+    if (userInfo?.token) {
+      dispatch(getAllAddress())
     }
+  }, [userInfo, dispatch, history])
 
-    const logoutHandler = () => {
-        dispatch(logout())
-        history.push('/login')
-        window.location.reload()
-    }
+  if (!userInfo) return null
 
-    if (!userInfo) return null
+  const isSuperAdmin = Boolean(
+    userInfo?.is_superuser ||
+    userInfo?.admin ||
+    userInfo?.is_staff ||
+    ['pradeepsivakumar004@gmail.com', 'pradeesuji4@gmail.com'].includes(String(userInfo?.email || '').toLowerCase())
+  )
 
-    const displayName = user?.username || userInfo.username || 'User'
-    const displayEmail = user?.email || userInfo.email || ''
-    const activeAvatar = photoPreview || (!photoBroken ? profilePhoto : null)
+  const handleLangChange = (lang) => {
+    setSelectedLang(lang)
+    localStorage.setItem('sv_app_lang', lang)
+    setActiveSheet(null)
+  }
 
-    const settingsItems = [
-        { to: '/account/update/', title: 'Personal Information', desc: 'Edit your name & email address', icon: User, bg: '#eef2ff', color: '#4f46e5' },
-        { to: '/password/reset', title: 'Security & Password', desc: 'Change or reset your account password', icon: Lock, bg: '#ecfdf5', color: '#059669' },
-        { to: '/all-addresses/', title: 'Saved Addresses', desc: 'Singampunari delivery addresses & phone', icon: MapPin, bg: '#f0f9ff', color: '#0284c7' },
-        { to: '/stripe-card-details/', title: 'Payment Cards', desc: 'Manage saved cards for quick checkout', icon: CreditCard, bg: '#f5f3ff', color: '#7c3aed' },
-    ]
+  const toggleNotif = (key) => {
+    const next = { ...notifPrefs, [key]: !notifPrefs[key] }
+    setNotifPrefs(next)
+    localStorage.setItem('sv_notif_prefs', JSON.stringify(next))
+  }
 
-    return (
-        <div className="container pb-5 pt-3" style={{ maxWidth: 640 }}>
-            <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
+  const handleLogout = () => {
+    dispatch(logout())
+    history.push('/login')
+    window.location.reload()
+  }
 
-            {/* CLEAN PROFILE HEADER CARD (Zero Avatar/Camera Overlap) */}
-            <div className="bg-white rounded-4 border shadow-sm p-4 mb-4 text-center">
-                <div style={{ position: 'relative', width: 92, height: 92, margin: '0 auto 14px' }}>
-                    {activeAvatar ? (
-                        <img
-                            src={activeAvatar}
-                            alt=""
-                            onError={() => setPhotoBroken(true)}
-                            style={{
-                                width: 92,
-                                height: 92,
-                                borderRadius: '50%',
-                                objectFit: 'cover',
-                                border: '3px solid #4f46e5',
-                                display: 'block',
-                            }}
-                        />
-                    ) : (
-                        <div style={{
-                            width: 92,
-                            height: 92,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #4f46e5, #7c3aed, #ec4899)',
-                            color: '#ffffff',
-                            fontSize: 36,
-                            fontWeight: 900,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 8px 20px rgba(79, 70, 229, 0.3)',
-                        }}>
-                            {displayName.charAt(0).toUpperCase()}
-                        </div>
-                    )}
+  const rowStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '14px 16px',
+    background: '#ffffff',
+    borderBottom: '1px solid #f1f5f9',
+    textDecoration: 'none',
+    color: '#0f172a',
+    cursor: 'pointer',
+    width: '100%',
+    borderTop: 'none',
+    borderLeft: 'none',
+    borderRight: 'none',
+    textAlign: 'left',
+  }
 
-                    <button
-                        type="button"
-                        onClick={() => photoInputRef.current?.click()}
-                        style={{
-                            position: 'absolute',
-                            bottom: -2,
-                            right: -2,
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            background: '#0f172a',
-                            color: '#ffffff',
-                            border: '2px solid #ffffff',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 10px rgba(0,0,0,0.25)',
-                        }}
-                        title="Change Photo"
-                    >
-                        <Camera size={14} />
-                    </button>
-                    <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="d-none" onChange={photoSelectHandler} />
-                </div>
-
-                <h4 className="fw-bold mb-1" style={{ color: '#0f172a' }}>{loading ? 'Loading...' : displayName}</h4>
-                <p className="text-muted small mb-2">{displayEmail}</p>
-                <span className="badge rounded-pill px-3 py-1" style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>
-                    <ShieldCheck size={13} className="me-1" />
-                    {userInfo.is_superuser ? 'SuperAdmin Verified' : 'SingaiExpress Member'}
-                </span>
-
-                {(selectedPhoto || (profilePhoto && !photoBroken)) && (
-                    <div className="d-flex justify-content-center gap-2 mt-3">
-                        {selectedPhoto && (
-                            <button type="button" disabled={photoLoading} onClick={photoUploadHandler} className="btn btn-sm btn-success fw-bold px-3">
-                                {photoLoading ? 'Saving...' : 'Save Photo'}
-                            </button>
-                        )}
-                        {profilePhoto && !photoBroken && !selectedPhoto && (
-                            <button type="button" disabled={photoLoading} onClick={photoRemoveHandler} className="btn btn-sm btn-outline-danger px-3">
-                                Remove Photo
-                            </button>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* PROFILE & SECURITY SETTINGS */}
-            <div className="bg-white rounded-4 border shadow-sm p-3 mb-4">
-                <small className="text-muted fw-bold px-2 d-block mb-2" style={{ letterSpacing: '0.04em' }}>
-                    PROFILE & SECURITY
-                </small>
-                <div className="d-flex flex-column gap-2">
-                    {settingsItems.map(item => {
-                        const Icon = item.icon
-                        return (
-                            <Link
-                                key={item.to}
-                                to={item.to}
-                                className="d-flex align-items-center justify-content-between p-3 rounded-3 border text-decoration-none text-dark"
-                            >
-                                <div className="d-flex align-items-center gap-3">
-                                    <div style={{ width: 40, height: 40, borderRadius: 12, background: item.bg, color: item.color, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                                        <Icon size={20} />
-                                    </div>
-                                    <div>
-                                        <strong className="d-block" style={{ fontSize: 14.5 }}>{item.title}</strong>
-                                        <small className="text-muted">{item.desc}</small>
-                                    </div>
-                                </div>
-                                <ChevronRight size={18} className="text-muted" />
-                            </Link>
-                        )
-                    })}
-                </div>
-            </div>
-
-            {/* LOGOUT & ACCOUNT ACTIONS */}
-            <div className="bg-white rounded-4 border shadow-sm p-3 d-flex flex-column gap-2">
-                <button
-                    type="button"
-                    onClick={logoutHandler}
-                    className="btn btn-outline-dark fw-bold py-2 d-flex align-items-center justify-content-center gap-2 rounded-3"
-                >
-                    <LogOut size={18} />
-                    <span>Logout from SingaiExpress</span>
-                </button>
-
-                <Link
-                    to="/account/delete/"
-                    className="btn btn-outline-danger fw-bold py-2 d-flex align-items-center justify-content-center gap-2 rounded-3"
-                >
-                    <Trash2 size={18} />
-                    <span>Delete Account Permanently</span>
-                </Link>
-            </div>
+  return (
+    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 40, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      {/* TOP PROFILE HEADER */}
+      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '14px 76px 14px 14px' }}>
+        <div style={{ maxWidth: 680, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            onClick={() => history.push('/home?business=standard')}
+            style={{
+              width: 34, height: 34, borderRadius: 10, border: '1px solid #e2e8f0', background: '#f8fafc',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
+            }}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div style={{ minWidth: 0 }}>
+            <h5 style={{ fontWeight: 800, margin: 0, color: '#0f172a', fontSize: 17 }}>
+              Hey! {userInfo.username || 'Shopper'}
+            </h5>
+            <small style={{ color: '#64748b', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {userInfo.email} · {selectedLang}
+            </small>
+          </div>
         </div>
-    )
+      </div>
+
+      <div style={{ maxWidth: 680, margin: '0 auto', padding: '12px' }}>
+        {/* QUICK ORDERS & WISHLIST TOP PILLS */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <Link
+            to="/all-orders/"
+            style={{
+              background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px',
+              textDecoration: 'none', color: '#0f172a', display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 13.5,
+            }}
+          >
+            <Package size={18} color="#2874f0" />
+            <span>Orders</span>
+          </Link>
+
+          <Link
+            to="/wishlist/"
+            style={{
+              background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px',
+              textDecoration: 'none', color: '#0f172a', display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 13.5,
+            }}
+          >
+            <Heart size={18} color="#e11d48" />
+            <span>Wishlist</span>
+          </Link>
+        </div>
+
+        {/* SUPERADMIN CONTROL SHORTCUT */}
+        {isSuperAdmin && (
+          <Link
+            to="/superadmin"
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              background: 'linear-gradient(135deg, #fef9c3, #fde047)', border: '1.5px solid #eab308',
+              borderRadius: 14, padding: '13px 16px', marginBottom: 14, textDecoration: 'none', color: '#0f172a',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Crown size={20} color="#854d0e" />
+              <div>
+                <strong style={{ display: 'block', fontSize: 14 }}>SuperAdmin Control Panel</strong>
+                <small style={{ color: '#713f12', fontWeight: 600 }}>Manage 3 Stores, Products, Orders & UPI</small>
+              </div>
+            </div>
+            <ChevronRight size={18} />
+          </Link>
+        )}
+
+        {/* ACCOUNT SETTINGS CARD (Flipkart Layout: No Saved Cards, Includes Language, Notifications, Devices/Privacy, Wishlist & Help Center) */}
+        <div style={{ background: '#ffffff', borderRadius: 14, border: '1px solid #e2e8f0', overflow: 'hidden', marginBottom: 14 }}>
+          <div style={{ padding: '14px 16px 8px', fontSize: 15.5, fontWeight: 800, color: '#0f172a' }}>
+            Account Settings
+          </div>
+
+          <Link to="/account/update/" style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <User size={19} color="#2874f0" />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Edit Profile</span>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </Link>
+
+          <Link to="/all-addresses/" style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <MapPin size={19} color="#2874f0" />
+              <div>
+                <span style={{ fontSize: 14, fontWeight: 600, display: 'block' }}>Saved Addresses</span>
+                <small style={{ fontSize: 11, color: '#64748b' }}>
+                  {Array.isArray(addresses) ? `${addresses.length} saved` : 'Manage delivery locations'}
+                </small>
+              </div>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </Link>
+
+          <button type="button" onClick={() => setActiveSheet('language')} style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Languages size={19} color="#2874f0" />
+              <div>
+                <span style={{ fontSize: 14, fontWeight: 600, display: 'block' }}>Select Language</span>
+                <small style={{ fontSize: 11, color: '#2874f0', fontWeight: 700 }}>{selectedLang}</small>
+              </div>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </button>
+
+          <button type="button" onClick={() => setActiveSheet('notifications')} style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Bell size={19} color="#2874f0" />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Notification Settings</span>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </button>
+
+          <button type="button" onClick={() => setActiveSheet('devices')} style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Smartphone size={19} color="#2874f0" />
+              <div>
+                <span style={{ fontSize: 14, fontWeight: 600, display: 'block' }}>Manage Devices & Privacy</span>
+                <small style={{ fontSize: 11, color: '#64748b' }}>Active session & account privacy</small>
+              </div>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </button>
+
+          <Link to="/wishlist/" style={rowStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Heart size={19} color="#e11d48" />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>My Wishlist</span>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </Link>
+
+          <button type="button" onClick={() => setActiveSheet('help')} style={{ ...rowStyle, borderBottom: 'none' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <HelpCircle size={19} color="#059669" />
+              <div>
+                <span style={{ fontSize: 14, fontWeight: 700, display: 'block', color: '#0f172a' }}>Help Center</span>
+                <small style={{ fontSize: 11, color: '#64748b' }}>24/7 Order & Delivery Support ({payCfg.adminPhone})</small>
+              </div>
+            </div>
+            <ChevronRight size={17} color="#94a3b8" />
+          </button>
+        </div>
+
+        {/* DELETE ACCOUNT & LOG OUT AT THE VERY BOTTOM */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <Link
+            to="/account/delete/"
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+              background: '#ffffff', border: '1px solid #fecaca', borderRadius: 10,
+              padding: '11px', fontSize: 13.5, fontWeight: 700, color: '#dc2626', textDecoration: 'none',
+            }}
+          >
+            <Trash2 size={15} />
+            <span>Delete Account</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{
+              width: '100%', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: 10,
+              padding: '12px', fontSize: 14.5, fontWeight: 800, color: '#2874f0',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, cursor: 'pointer',
+            }}
+          >
+            <LogOut size={16} />
+            <span>Log Out</span>
+          </button>
+        </div>
+      </div>
+
+      {/* BOTTOM SHEETS FOR LANGUAGE, NOTIFICATION PREFERENCES, DEVICES & HELP CENTER */}
+      {activeSheet && (
+        <div
+          onClick={() => setActiveSheet(null)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.58)',
+            zIndex: 1060, display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%', maxWidth: 520, background: '#ffffff',
+              borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: '18px 16px 26px',
+            }}
+          >
+            {activeSheet === 'language' && (
+              <>
+                <h5 className="fw-bold mb-1">Select Language</h5>
+                <p className="small text-muted mb-3">Choose your preferred app language</p>
+                <div className="d-flex flex-column gap-2">
+                  {[
+                    { code: 'English', native: 'English' },
+                    { code: 'Tamil', native: 'தமிழ் (Tamil)' },
+                    { code: 'Hindi', native: 'हिंदी (Hindi)' },
+                  ].map(l => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => handleLangChange(l.code)}
+                      className="p-3 rounded-3 border d-flex align-items-center justify-content-between text-start"
+                      style={{
+                        background: selectedLang === l.code ? '#eff6ff' : '#ffffff',
+                        borderColor: selectedLang === l.code ? '#2874f0' : '#e2e8f0',
+                      }}
+                    >
+                      <strong style={{ fontSize: 14.5 }}>{l.native}</strong>
+                      {selectedLang === l.code && <Check size={18} color="#2874f0" />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {activeSheet === 'notifications' && (
+              <>
+                <h5 className="fw-bold mb-1">Notification Preferences</h5>
+                <p className="small text-muted mb-3">Get notifications on your mobile</p>
+                {[
+                  { key: 'orders', title: 'My Orders', sub: 'Latest updates on your orders' },
+                  { key: 'reminders', title: 'Reminders', sub: 'Price Drops, Back-in-stock Products, etc.' },
+                  { key: 'offers', title: 'New Offers', sub: 'Top Deals & 1-Hour Express combos' },
+                  { key: 'feedback', title: 'Feedback and Review', sub: 'Rating and Reviews for your purchase' },
+                ].map(item => (
+                  <label
+                    key={item.key}
+                    className="d-flex align-items-start gap-3 py-2 border-bottom"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(notifPrefs[item.key])}
+                      onChange={() => toggleNotif(item.key)}
+                      style={{ width: 18, height: 18, marginTop: 3, accentColor: '#2874f0' }}
+                    />
+                    <div>
+                      <strong className="d-block small text-dark">{item.title}</strong>
+                      <small className="text-muted">{item.sub}</small>
+                    </div>
+                  </label>
+                ))}
+                <button type="button" onClick={() => setActiveSheet(null)} className="btn btn-primary w-100 fw-bold mt-3">
+                  Done
+                </button>
+              </>
+            )}
+
+            {activeSheet === 'devices' && (
+              <>
+                <h5 className="fw-bold mb-1">Manage Devices & Privacy</h5>
+                <p className="small text-muted mb-3">Your account is secured with encrypted JWT session</p>
+                <div className="p-3 rounded-3 border bg-light mb-3">
+                  <div className="d-flex align-items-center gap-2 mb-1">
+                    <Shield size={16} color="#059669" />
+                    <strong className="small">Current Device (Active Now)</strong>
+                  </div>
+                  <small className="text-muted d-block">{navigator.userAgent.slice(0, 72)}...</small>
+                </div>
+                <button type="button" onClick={handleLogout} className="btn btn-outline-danger w-100 fw-bold">
+                  Sign Out From This Device
+                </button>
+              </>
+            )}
+
+            {activeSheet === 'help' && (
+              <>
+                <h5 className="fw-bold mb-1">Help Center</h5>
+                <p className="small text-muted mb-3">Need help with an order, payment, or delivery?</p>
+                <div className="d-flex flex-column gap-2">
+                  <a
+                    href={`https://wa.me{payCfg.adminWhatsapp || '917845090255'}?text=${encodeURIComponent('Hello! I need help with my SingaiExpress / ShopVerse order.')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-success fw-bold py-2.5 d-flex align-items-center justify-content-center gap-2"
+                  >
+                    <MessageCircle size={18} />
+                    <span>Chat on WhatsApp ({payCfg.adminPhone})</span>
+                  </a>
+                  <a
+                    href={`tel:${payCfg.adminPhone || '7845090255'}`}
+                    className="btn btn-outline-primary fw-bold py-2.5 d-flex align-items-center justify-content-center gap-2"
+                  >
+                    <PhoneCall size={18} />
+                    <span>Call Customer Support ({payCfg.adminPhone})</span>
+                  </a>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default AccountPage

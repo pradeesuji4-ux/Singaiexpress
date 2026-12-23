@@ -1,186 +1,206 @@
 import React, { useEffect, useState } from 'react'
-import { Link, useHistory, useLocation } from 'react-router-dom'
-import { Row, Col, Container, Image, Card, Spinner } from 'react-bootstrap'
 import { useDispatch, useSelector } from 'react-redux'
-
+import { Link, useParams, useLocation, useHistory } from 'react-router-dom'
 import { getProductDetails } from '../actions/productActions'
-import { checkTokenValidation, logout } from '../actions/userActions'
-import UserAddressComponent from '../components/UserAddressComponent'
-import StripePaymentComponent from '../components/StripePaymentComponent'
-import Message from '../components/Message'
+import { getAllAddress } from '../actions/userActions'
+import { CheckCircle2, Package, MessageCircle, ArrowLeft, MapPin } from 'lucide-react'
+import { STORE_CONFIGS } from '../utils/storeTiming'
+import { getPaymentSettings } from '../utils/paymentSettings'
+import DirectPaymentBox from '../components/DirectPaymentBox'
+import { ProductArtwork } from '../components/ProductArtwork'
 
-const CheckoutPage = ({ match }) => {
-    const history = useHistory()
-    const location = useLocation()
-    const dispatch = useDispatch()
+function CheckoutPage() {
+  const { id } = useParams()
+  const location = useLocation()
+  const history = useHistory()
+  const dispatch = useDispatch()
 
-    const quantityParam = new URLSearchParams(location.search).get('quantity')
-    const checkoutQuantity = quantityParam === null ? 1 : Number(quantityParam)
-    const validCheckoutQuantity =
-        Number.isInteger(checkoutQuantity) &&
-        checkoutQuantity >= 1 &&
-        checkoutQuantity <= 20
+  const queryParams = new URLSearchParams(location.search)
+  const qty = Math.max(1, Number(queryParams.get('quantity') || 1))
 
-    const [selectedAddressId, setSelectedAddressId] = useState(null)
+  const { userInfo } = useSelector(state => state.userLoginReducer || {})
+  const { product, loading } = useSelector(state => state.productDetailsReducer || {})
+  const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
-    const { userInfo } = useSelector(
-        state => state.userLoginReducer
+  const [selectedAddressId, setSelectedAddressId] = useState(null)
+  const [placedOrder, setPlacedOrder] = useState(null)
+
+  useEffect(() => {
+    if (!userInfo) {
+      history.replace('/login')
+      return
+    }
+    dispatch(getProductDetails(id))
+    dispatch(getAllAddress())
+  }, [dispatch, id, userInfo, history])
+
+  useEffect(() => {
+    if (Array.isArray(addresses) && addresses.length > 0 && !selectedAddressId) {
+      const def = addresses.find(a => a.is_default) || addresses[0]
+      setSelectedAddressId(def.id)
+    }
+  }, [addresses, selectedAddressId])
+
+  if (placedOrder) {
+    const payCfg = getPaymentSettings()
+    const waAdmin = payCfg.adminWhatsapp || '917845090255'
+    const waText = encodeURIComponent(
+      `🛎️ *NEW ORDER #${placedOrder.order_id}*\n` +
+      `🏪 *Shop:* ${placedOrder.shop_name}\n` +
+      `👤 *Customer:* ${placedOrder.customerName} (${placedOrder.deliveryArea})\n` +
+      `🛍️ *Items:* ${placedOrder.items_summary}\n` +
+      `💰 *Amount:* ₹${Number(placedOrder.amount).toFixed(2)}\n` +
+      `💳 *Payment:* ${placedOrder.payment_method}` +
+      (placedOrder.mapsRouteUrl ? `\n🗺️ *Delivery Route:* ${placedOrder.mapsRouteUrl}` : '')
     )
-
-    const productDetailsReducer = useSelector(
-        state => state.productDetailsReducer
-    )
-
-    const { loading, error, product } = productDetailsReducer
-
-    const tokenValidationReducer = useSelector(
-        state => state.checkTokenValidationReducer
-    )
-
-    const { error: tokenError } = tokenValidationReducer
-
-    useEffect(() => {
-        if (!userInfo) {
-            history.push('/login')
-            return
-        }
-
-        dispatch(checkTokenValidation())
-        dispatch(getProductDetails(match.params.id))
-    }, [dispatch, match.params.id, history, userInfo])
-
-    useEffect(() => {
-        if (userInfo && tokenError === 'Request failed with status code 401') {
-            alert('Session expired. Please login again.')
-            dispatch(logout())
-            history.push('/login')
-        }
-    }, [tokenError, dispatch, history, userInfo])
-
-    const handleAddressId = (id) => {
-        setSelectedAddressId(id || null)
-    }
-
-    const handlePaymentSuccess = (verified) => {
-        history.push('/payment-status/', {
-            detail: {
-                name: product.name,
-                price: product.price
-            },
-            order_id: verified.order_id,
-            amount: verified.amount || lineTotal
-        })
-    }
-
-    if (loading) {
-        return (
-            <Container className="mt-4">
-                <h5>Loading checkout...</h5>
-                <Spinner animation="border" />
-            </Container>
-        )
-    }
-
-    if (error) {
-        return (
-            <Container className="mt-4">
-                <Message variant="danger">{error}</Message>
-                <Link to="/">Back to Home</Link>
-            </Container>
-        )
-    }
-
-    if (!product || !userInfo) {
-        return null
-    }
-
-    if (!validCheckoutQuantity) {
-        return (
-            <Container className="mt-4">
-                <Message variant="danger">
-                    Invalid quantity. Please select a valid quantity.
-                </Message>
-                <Link to={`/product/${product.id}/`}>Back to Product</Link>
-            </Container>
-        )
-    }
-
-    if (Number(product.stock || 0) < checkoutQuantity) {
-        return (
-            <Container className="mt-4">
-                <Message variant="danger">
-                    Only {product.stock} item(s) are available.
-                </Message>
-                <Link to={`/product/${product.id}/`}>Back to Product</Link>
-            </Container>
-        )
-    }
-
-    const lineTotal = Number(product.price || 0) * checkoutQuantity
 
     return (
-        <Container className="mt-4 mb-5">
-            <Row>
-                <Col md={6}>
-                    <h3>Checkout Summary</h3>
+      <div style={{ minHeight: '100vh', background: '#f1f3f6', padding: '24px 12px 90px' }}>
+        <div className="container" style={{ maxWidth: 520 }}>
+          <div className="bg-white rounded-4 border p-4 shadow-sm text-center">
+            <div className="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle" style={{ width: 64, height: 64, background: '#ecfdf5', color: '#059669' }}>
+              <CheckCircle2 size={38} />
+            </div>
+            <h4 className="fw-bold text-dark mb-1">Order Placed Successfully!</h4>
+            <p className="text-muted small mb-3">
+              Order <strong>#{placedOrder.order_id}</strong> sent to <strong>{placedOrder.shop_name}</strong>
+            </p>
 
-                    <Card className="mb-4">
-                        <Card.Body>
-                            <Row>
-                                <Col xs={5}>
-                                    <Image
-                                        src={product.image}
-                                        alt={product.name}
-                                        fluid
-                                    />
-                                </Col>
+            <div className="p-3 rounded-3 bg-light border text-start small mb-3">
+              <div className="d-flex justify-content-between mb-1">
+                <span className="text-muted">Item:</span>
+                <strong className="text-dark">{placedOrder.items_summary}</strong>
+              </div>
+              <div className="d-flex justify-content-between mb-1">
+                <span className="text-muted">Total Paid:</span>
+                <strong className="text-success">₹{Number(placedOrder.amount).toFixed(2)}</strong>
+              </div>
+              <div className="d-flex justify-content-between">
+                <span className="text-muted">Payment Mode:</span>
+                <strong>{placedOrder.payment_method}</strong>
+              </div>
+            </div>
 
-                                <Col xs={7}>
-                                    <h5 className="text-capitalize">
-                                        {product.name}
-                                    </h5>
-
-                                    <h5 className="text-success">
-                                        ₹{Number(product.price).toFixed(2)}
-                                    </h5>
-                                    <p>Quantity: {checkoutQuantity}</p>
-                                    <h5>Total: ₹{lineTotal.toFixed(2)}</h5>
-                                </Col>
-                            </Row>
-                        </Card.Body>
-                    </Card>
-
-                    <div className="d-flex align-items-center mb-2">
-                        <h3>Delivery Address</h3>
-
-                        <Link
-                            className="ml-2"
-                            to="/all-addresses/"
-                        >
-                            Edit / Add Address
-                        </Link>
-                    </div>
-
-                    <UserAddressComponent
-                        handleAddressId={handleAddressId}
-                    />
-                </Col>
-
-                <Col md={6}>
-                    <h3>Secure Payment</h3>
-
-                    <Card className="p-3">
-                        <StripePaymentComponent
-                            product={product}
-                            selectedAddressId={selectedAddressId}
-                            quantity={checkoutQuantity}
-                            onSuccess={handlePaymentSuccess}
-                        />
-                    </Card>
-                </Col>
-            </Row>
-        </Container>
+            <div className="d-flex flex-column gap-2">
+              <a
+                href={`https://wa.me{waAdmin}?text=${waText}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-success fw-bold py-2 d-flex align-items-center justify-content-center gap-2"
+              >
+                <MessageCircle size={18} />
+                <span>Send Order to Admin WhatsApp (7845090255)</span>
+              </a>
+              <Link to="/all-orders/" className="btn btn-primary fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
+                <Package size={18} />
+                <span>Track My Order</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
     )
+  }
+
+  const bType = product?.business_type || 'standard'
+  const storeCfg = STORE_CONFIGS[bType] || STORE_CONFIGS.standard
+  const singleItemList = product?.id ? [{
+    product: product.id,
+    id: product.id,
+    name: product.name,
+    price: product.price,
+    qty,
+    business_type: bType,
+  }] : []
+
+  const totalAmount = Number(product?.price || 0) * qty
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#f1f3f6', padding: '16px 12px 90px', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      <div className="container" style={{ maxWidth: 680 }}>
+        <div className="d-flex align-items-center gap-2 mb-3">
+          <button type="button" onClick={() => history.goBack()} className="btn btn-sm btn-light border">
+            <ArrowLeft size={16} />
+          </button>
+          <div>
+            <h5 className="fw-bold mb-0">Instant Buy Now Checkout</h5>
+            <small className="text-muted">{storeCfg.name} · {storeCfg.deliveryEta}</small>
+          </div>
+        </div>
+
+        {loading || !product?.id ? (
+          <div className="bg-white rounded-4 border p-4 text-center">Loading item...</div>
+        ) : (
+          <>
+            {/* 1. Single Item Summary */}
+            <div className="bg-white rounded-4 border p-3 shadow-sm mb-3">
+              <h6 className="fw-bold mb-2">1. Item Summary</h6>
+              <div className="d-flex align-items-center gap-3">
+                <div style={{ width: 64, height: 64, borderRadius: 10, overflow: 'hidden', border: '1px solid #e2e8f0', flexShrink: 0 }}>
+                  <ProductArtwork product={product} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong className="d-block text-dark">{product.name}</strong>
+                  <small className="text-muted">Qty: {qty} × ₹{Number(product.price).toFixed(0)}</small>
+                </div>
+                <strong style={{ fontSize: 16 }}>₹{totalAmount.toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+
+            {/* 2. Delivery Address */}
+            <div className="bg-white rounded-4 border p-3 shadow-sm mb-3">
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h6 className="fw-bold mb-0"><MapPin size={15} className="me-1 text-primary" />2. Delivery Address</h6>
+                <Link to="/all-addresses/" className="small fw-bold text-primary text-decoration-none">+ Add / Edit Address</Link>
+              </div>
+              {Array.isArray(addresses) && addresses.length > 0 ? (
+                <div className="d-flex flex-column gap-2">
+                  {addresses.map(addr => (
+                    <label
+                      key={addr.id}
+                      className="p-2.5 rounded-3 border d-flex align-items-start gap-2"
+                      style={{
+                        cursor: 'pointer',
+                        background: Number(selectedAddressId) === Number(addr.id) ? '#eff6ff' : '#ffffff',
+                        borderColor: Number(selectedAddressId) === Number(addr.id) ? '#2874f0' : '#e2e8f0',
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="single_checkout_addr"
+                        checked={Number(selectedAddressId) === Number(addr.id)}
+                        onChange={() => setSelectedAddressId(addr.id)}
+                        className="mt-1"
+                      />
+                      <div className="small">
+                        <strong className="d-block">{addr.name} ({addr.phone_number})</strong>
+                        <span className="text-muted">{addr.house_no}, {addr.landmark ? `${addr.landmark}, ` : ''}{addr.city}, {addr.state} - {addr.pin_code}</span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 rounded-3 bg-light border text-center small">
+                  No delivery address found. <Link to="/all-addresses/?autoGps=1" className="fw-bold">Add Address Now →</Link>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Payment Method (UPI QR pradeesuji4-2@okaxis & COD) */}
+            <div className="bg-white rounded-4 border p-3 shadow-sm">
+              <h6 className="fw-bold mb-2">3. Payment Method</h6>
+              <DirectPaymentBox
+                items={singleItemList}
+                businessType={bType}
+                selectedAddressId={selectedAddressId}
+                onSuccess={(orderData) => setPlacedOrder(orderData)}
+              />
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default CheckoutPage
