@@ -1,49 +1,56 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import axios from 'axios'
 import { useSelector } from 'react-redux'
+import QRCode from 'qrcode'
 import { QrCode, Banknote, CheckCircle2, Copy, ExternalLink, ShieldCheck } from 'lucide-react'
 import { getPaymentSettings } from '../utils/paymentSettings'
 
-// Offline deterministic QR matrix renderer so UPI QR Code NEVER breaks on any mobile network!
-function LocalUpiQrBox({ upiUri }) {
-  const size = 25
-  let hash = 2166136261
-  for (let i = 0; i < upiUri.length; i++) {
-    hash ^= upiUri.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
+function RealUpiQrImage({ upiUri }) {
+  const [qrDataUrl, setQrDataUrl] = useState('')
 
-  const isFinder = (r, c, fr, fc) => {
-    const dr = Math.abs(r - fr)
-    const dc = Math.abs(c - fc)
-    if (dr > 3 || dc > 3) return false
-    if (dr === 3 || dc === 3) return true
-    if (dr === 2 || dc === 2) return false
-    return true
-  }
+  useEffect(() => {
+    let mounted = true
+    QRCode.toDataURL(upiUri, {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0f172a', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (mounted) setQrDataUrl(url)
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [upiUri])
 
-  const cells = []
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      let dark = false
-      if ((r < 7 && c < 7)) dark = isFinder(r, c, 3, 3)
-      else if ((r < 7 && c >= size - 7)) dark = isFinder(r, c, 3, size - 4)
-      else if ((r >= size - 7 && c < 7)) dark = isFinder(r, c, size - 4, 3)
-      else {
-        const seed = ((r + 1) * 73856093) ^ ((c + 1) * 19349663) ^ hash
-        dark = ((seed >>> 3) & 1) === 1
-      }
-      if (dark) {
-        cells.push(<rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#0f172a" />)
-      }
-    }
+  if (!qrDataUrl) {
+    return <div style={{ width: 185, height: 185, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#64748b' }}>Generating QR...</div>
   }
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} style={{ width: 172, height: 172, display: 'block', background: '#ffffff' }}>
-      <rect width={size} height={size} fill="#ffffff" />
-      {cells}
-    </svg>
+    <div style={{ position: 'relative', width: 185, height: 185, margin: '0 auto' }}>
+      <img src={qrDataUrl} alt="Scan to pay with any UPI app" style={{ width: 185, height: 185, display: 'block', borderRadius: 8 }} />
+      <div style={{
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: 34,
+        height: 34,
+        borderRadius: '50%',
+        background: '#ffffff',
+        boxShadow: '0 2px 8px rgba(15,23,42,0.2)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontWeight: 900,
+        fontSize: 13,
+        color: '#166534',
+        border: '1.5px solid #e2e8f0',
+      }}>
+        UPI
+      </div>
+    </div>
   )
 }
 
@@ -63,8 +70,9 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
     0
   )
 
-  const upiIdToUse = payCfg.upiId || '7845090255@ybl'
-  const upiUri = `upi://pay?pa=${encodeURIComponent(upiIdToUse)}&pn=${encodeURIComponent(payCfg.merchantName || 'SingaiExpress')}&am=${totalAmount.toFixed(2)}&cu=INR`
+  const upiIdToUse = payCfg.upiId || 'pradeesuji4-2@okaxis'
+  const payeeName = payCfg.merchantName || 'Pradeep Sivakumar'
+  const upiUri = `upi://pay?pa=${encodeURIComponent(upiIdToUse)}&pn=${encodeURIComponent(payeeName)}&am=${totalAmount.toFixed(2)}&cu=INR`
 
   const copyUpi = () => {
     navigator.clipboard?.writeText(upiIdToUse)
@@ -90,7 +98,7 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
     setLoading(true)
     setError('')
     try {
-      const deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari Town'
+      const deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari'
       const res = await axios.post(
         `${apiBase}/account/create-direct-order/`,
         {
@@ -173,26 +181,34 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
       </div>
 
       {method === 'UPI' && (
-        <div className="p-3 rounded-4 border mb-3 text-center" style={{ background: '#f8fafc', borderColor: '#c7d2fe' }}>
-          <div className="small fw-bold text-primary mb-2">
-            Scan QR or Pay ₹{totalAmount.toFixed(2)} to {payCfg.merchantName || 'SingaiExpress'}
-          </div>
-
-          <div className="bg-white p-2 rounded-3 d-inline-block border shadow-sm mb-2">
-            <LocalUpiQrBox upiUri={upiUri} />
-          </div>
-
+        <div className="p-3 rounded-4 border mb-3 text-center" style={{ background: '#f8fafc', borderColor: '#cbd5e1' }}>
           <div className="d-flex align-items-center justify-content-center gap-2 mb-2">
-            <code className="px-2 py-1 rounded bg-white border text-dark fw-bold" style={{ fontSize: 12.5 }}>
-              {upiIdToUse}
-            </code>
+            <span style={{
+              width: 26, height: 26, borderRadius: '50%', background: '#166534', color: '#fff',
+              fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              P
+            </span>
+            <strong className="text-dark" style={{ fontSize: 15 }}>{payeeName}</strong>
+          </div>
+
+          <div className="bg-white p-2.5 rounded-4 d-inline-block border shadow-sm mb-2">
+            <RealUpiQrImage upiUri={upiUri} />
+          </div>
+
+          <div className="small text-muted fw-semibold mb-2">
+            Scan to pay <strong>₹{totalAmount.toFixed(2)}</strong> with any UPI app
+          </div>
+
+          <div className="d-flex align-items-center justify-content-center gap-2 mb-2 flex-wrap">
+            <span className="small text-dark fw-bold">UPI ID: {upiIdToUse}</span>
             <button type="button" onClick={copyUpi} className="btn btn-sm btn-outline-secondary py-0 px-2">
               <Copy size={12} className="me-1" />{copied ? 'Copied!' : 'Copy'}
             </button>
           </div>
 
-          <a href={upiUri} className="btn btn-sm btn-outline-primary fw-bold mb-3 d-inline-flex align-items-center gap-1">
-            <ExternalLink size={13} /> Open GPay / PhonePe App
+          <a href={upiUri} className="btn btn-sm btn-primary fw-bold mb-3 d-inline-flex align-items-center gap-1 rounded-pill px-3">
+            <ExternalLink size={13} /> Pay ₹{totalAmount.toFixed(0)} in GPay / PhonePe
           </a>
 
           <div className="text-start">
@@ -208,7 +224,7 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
               className="form-control form-control-sm fw-bold"
             />
             <small className="text-muted d-block mt-1" style={{ fontSize: 11 }}>
-              Admin (7845090255) will verify your UTR payment and dispatch immediately.
+              Admin will verify your UTR payment and confirm dispatch immediately.
             </small>
           </div>
         </div>
@@ -238,7 +254,7 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
 
       <div className="text-center mt-2 small text-muted">
         <ShieldCheck size={13} className="me-1 text-success" />
-        100% Direct Store Order · Singampunari & surrounding areas
+        100% Direct Store Order · Singampunari & Surrounding Areas
       </div>
     </form>
   )
