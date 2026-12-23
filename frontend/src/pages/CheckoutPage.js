@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useParams, useLocation, useHistory } from 'react-router-dom'
 import { getProductDetails } from '../actions/productActions'
+import { removeFromCart } from '../actions/cartActions'
 import { getAllAddress } from '../actions/userActions'
 import { CheckCircle2, Package, MessageCircle, ArrowLeft, MapPin } from 'lucide-react'
 import { STORE_CONFIGS } from '../utils/storeTiming'
@@ -193,7 +194,7 @@ function CheckoutPage() {
                 items={singleItemList}
                 businessType={bType}
                 selectedAddressId={selectedAddressId}
-                onSuccess={(orderData) => setPlacedOrder(orderData)}
+                onSuccess={(orderData) => { dispatch(removeFromCart(product.id, bType)); setPlacedOrder(orderData); }}
               />
             </div>
           </>

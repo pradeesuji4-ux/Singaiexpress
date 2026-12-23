@@ -62,6 +62,7 @@ const AppLayout = () => {
           <ProtectedRoute path="/product/:id/" component={ProductDetailsPage} exact />
           <ProtectedRoute path="/product-update/:id/" component={ProductUpdatePage} allow={canManageProducts} exact />
           <ProtectedRoute path="/product/:id/checkout/" component={CheckoutPage} exact />
+          <ProtectedRoute path="/checkout/:id/" component={CheckoutPage} exact />
           <ProtectedRoute path="/checkout/cart/" component={MultiCartCheckoutPage} exact />
           <ProtectedRoute path="/payment-status" component={PaymentStatus} exact />
           <Route path="/login" component={Login} exact />

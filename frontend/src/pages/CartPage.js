@@ -172,7 +172,7 @@ function CartPage() {
       setAlert({ type: 'error', title: 'Store Closed', message: `Opens: ${st.nextOpenLabel}`, id: Date.now() })
       return
     }
-    history.push(`/checkout/${item.product}/?quantity=${item.qty || 1}`)
+    history.push(`/product/${item.product}/checkout/?quantity=${item.qty || 1}&business=${bt}`)
   }
 
   const backTarget = cartTab === 'standard'
