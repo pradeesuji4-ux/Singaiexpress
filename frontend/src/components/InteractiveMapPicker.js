@@ -470,8 +470,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             </h5>
             <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 14px' }}>
               {gpsError === 'PERMISSION_DENIED'
-                ? '1. Tap the o-o icon at the top-left of your browser bar.
-2. Tap Permissions → Turn ON Location (Allow). The map will detect your exact spot automatically!'
+                ? '1. Tap the o-o icon at the top-left of your browser bar. 2. Tap Permissions → Turn ON Location (Allow). The map will detect your exact spot automatically!'
                 : 'Turn ON Phone GPS in your quick settings, then tap Allow & Locate Now below.'}
             </p>
 
