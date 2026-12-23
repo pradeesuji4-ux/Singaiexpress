@@ -17,7 +17,7 @@ import CreateAddressComponent from '../components/CreateAddressComponent'
 import './AddressSettings.css'
 
 function AllAddressesOfUserPage() {
-    const history = useHistory, useLocation()
+    const history = useHistory()
     const dispatch = useDispatch()
 
     const [deleteAddress, setDeleteAddress] = useState(null)
