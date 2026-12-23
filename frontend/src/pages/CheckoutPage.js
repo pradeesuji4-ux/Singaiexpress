@@ -48,11 +48,12 @@ function CheckoutPage() {
     const waText = encodeURIComponent(
       `🛎️ *NEW ORDER #${placedOrder.order_id}*\n` +
       `🏪 *Shop:* ${placedOrder.shop_name}\n` +
-      `👤 *Customer:* ${placedOrder.customerName} (${placedOrder.deliveryArea})\n` +
+      `👤 *Customer:* ${placedOrder.customerName}\n` +
+      `📍 *Address:* ${String(placedOrder.deliveryArea || '').split('|')[0].trim()}\n` +
       `🛍️ *Items:* ${placedOrder.items_summary}\n` +
       `💰 *Amount:* ₹${Number(placedOrder.amount).toFixed(2)}\n` +
       `💳 *Payment:* ${placedOrder.payment_method}` +
-      (placedOrder.mapsRouteUrl ? `\n🗺️ *Delivery Route:* ${placedOrder.mapsRouteUrl}` : '')
+      (placedOrder.mapsRouteUrl ? `\n🗺️ *Location Route:* ${placedOrder.mapsRouteUrl}` : '')
     )
 
     return (

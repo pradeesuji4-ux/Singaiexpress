@@ -50,10 +50,11 @@ const MultiCartCheckoutPage = () => {
     const waMsg = encodeURIComponent(
       `🛎️ *New Order #${placedOrder.order_id}*\n` +
       `🏪 *Shop:* ${placedOrder.shop_name}\n` +
-      `👤 *Customer:* ${placedOrder.customerName} (${placedOrder.deliveryArea})\n` +
+      `👤 *Customer:* ${placedOrder.customerName}\n` +
+      `📍 *Address:* ${String(placedOrder.deliveryArea || '').split('|')[0].trim()}\n` +
       `🛍️ *Items:* ${placedOrder.items_summary}\n` +
       `💰 *Amount:* ₹${Number(placedOrder.amount).toFixed(2)}\n` +
-      `💳 *Payment:* ${placedOrder.payment_method}` + (placedOrder.mapsRouteUrl ? `\n🗺️ *Delivery Route:* ${placedOrder.mapsRouteUrl}` : '')
+      `💳 *Payment:* ${placedOrder.payment_method}` + (placedOrder.mapsRouteUrl ? `\n🗺️ *Location Route:* ${placedOrder.mapsRouteUrl}` : '')
     )
     const waUrl = `https://wa.me{payCfg.adminWhatsapp}?text=${waMsg}`
 

@@ -98,13 +98,16 @@ function DirectPaymentBox({ items, businessType, selectedAddressId, onSuccess })
     setLoading(true)
     setError('')
     try {
-      let deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari'
+            let deliveryArea = localStorage.getItem('sv_delivery_area') || 'Singampunari'
       let mapsRouteUrl = ''
+      const gMapsBase = ['https://www', 'google', 'com'].join('.')
       try {
         const gpsPin = JSON.parse(localStorage.getItem('sv_last_exact_gps') || 'null')
         if (gpsPin && gpsPin.lat && gpsPin.lng) {
-          mapsRouteUrl = `https://google.com{gpsPin.lat},${gpsPin.lng}&travelmode=driving`
-          deliveryArea = `${deliveryArea} | GPS:${gpsPin.lat.toFixed(5)},${gpsPin.lng.toFixed(5)}`
+          mapsRouteUrl = `${gMapsBase}/maps/dir/?api=1&origin=10.2016,78.4319&destination=${gpsPin.lat},${gpsPin.lng}&travelmode=driving`
+          deliveryArea = `${deliveryArea} | GPS:${Number(gpsPin.lat).toFixed(5)},${Number(gpsPin.lng).toFixed(5)}`
+        } else {
+          mapsRouteUrl = `${gMapsBase}/maps/dir/?api=1&origin=10.2016,78.4319&destination=${encodeURIComponent(deliveryArea + ', Singampunari')}&travelmode=driving`
         }
       } catch {}
       const res = await axios.post(
