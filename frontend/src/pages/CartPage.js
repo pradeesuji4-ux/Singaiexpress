@@ -35,7 +35,7 @@ function CartPage() {
   })()
 
   const [cartTab, setCartTab] = useState(initialTab)
-  const [expressSubFilter, setExpressSubFilter] = useState(initialSubFilter)
+  const [expressSubFilter, setExpressSubFilter] = useState('same_address')
   const [savedLaterIds, setSavedLaterIds] = useState([])
   const [addrSheetOpen, setAddrSheetOpen] = useState(false)
   const [alert, setAlert] = useState(null)
