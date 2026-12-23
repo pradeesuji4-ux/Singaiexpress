@@ -8,7 +8,8 @@ const LOCAL_PLACES = [
   { name: 'Singampunari Bus Stand', full: 'Singampunari Bus Stand, Singampunari, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.2016, lng: 78.4319 },
   { name: 'NGO Colony', full: 'Dindigul - Natham - Singampunari Road, NGO Colony, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.2045, lng: 78.4285 },
   { name: 'Kannamangalapatti', full: 'Kannamangalapatti Main Road, Singampunari, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.2195, lng: 78.4182 },
-  { name: 'A. Kalappur', full: 'A. Kalappur Village, Singampunari Taluk, Sivaganga, Tamil Nadu, 630501', city: 'Sivaganga', pin: '630501', lat: 10.1765, lng: 78.4510 },
+  { name: 'A. Kalappur', full: 'A. Kalappur, Singampunari Taluk, Sivaganga, Tamil Nadu, 630501', city: 'A. Kalappur', pin: '630501', lat: 10.1695, lng: 78.4585 },
+  { name: 'S.V. Mangalam', full: 'S.V. Mangalam, Singampunari Taluk, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.1865, lng: 78.4465 },
   { name: 'S.S. Kottai', full: 'S.S. Kottai Road, Singampunari, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.2320, lng: 78.4490 },
   { name: 'Mallakottai', full: 'Mallakottai, Singampunari, Sivaganga, Tamil Nadu, 630502', city: 'Singampunari', pin: '630502', lat: 10.1810, lng: 78.4040 },
 ]
@@ -84,11 +85,11 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
     try {
       const osmHost = ['https://nominatim', 'openstreetmap', 'org'].join('.')
-      const res = await fetch(`${osmHost}/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
+      const res = await fetch(`${osmHost}/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`)
       const geo = await res.json()
       const a = geo.address || {}
-      const shortName = a.neighbourhood || a.suburb || a.hamlet || a.village || a.road
-      if (shortName) title = shortName
+      const shortName = a.village || a.suburb || a.neighbourhood || a.hamlet || a.road
+      if (hint && hint.name === 'A. Kalappur') { title = 'A. Kalappur'; pin = '630501'; cityVal = 'A. Kalappur'; } else if (shortName) { title = shortName }
       cityVal = a.town || a.city || cityVal
       stateVal = a.state || 'Tamil Nadu'
       if (a.postcode && !(hint?.pin === '630501' && a.postcode === '630502')) {
@@ -215,7 +216,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     const timer = setTimeout(async () => {
       try {
         const osmHost = ['https://nominatim', 'openstreetmap', 'org'].join('.')
-        const res = await fetch(`${osmHost}/search?format=jsonv2&q=${encodeURIComponent(q + ', Singampunari, Tamil Nadu')}&limit=4`)
+        const res = await fetch(`${osmHost}/search?format=jsonv2&q=${encodeURIComponent(q + ', Singampunari, Tamil Nadu')}&limit=4&accept-language=en`)
         const list = await res.json()
         if (Array.isArray(list) && list.length > 0) {
           const mapped = list.map(item => ({
@@ -243,10 +244,10 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    const tileHost = ['https://{s}.tile', 'openstreetmap', 'org'].join('.')
-    L.tileLayer(`${tileHost}/{z}/{x}/{y}.png`, {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
+    L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+      maxZoom: 20,
+      subdomains: 'abcd',
+      attribution: '&copy; Map Data',
     }).addTo(map)
 
     const radiusKm = getDeliveryRadiusKm()
