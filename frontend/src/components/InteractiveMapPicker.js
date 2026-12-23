@@ -1,7 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin, Layers } from 'lucide-react'
+import React, { useState } from 'react'
+import { Crosshair, CheckCircle2, AlertTriangle, ArrowLeft, MapPin, Navigation } from 'lucide-react'
 import { SINGAMPUNARI_CENTER, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 
 const LOCAL_LANDMARKS = [
@@ -26,143 +24,93 @@ function resolveVillageHint(lat, lng) {
 }
 
 function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) {
-  const mapContainerRef = useRef(null)
-  const mapInstanceRef = useRef(null)
-  const markerRef = useRef(null)
-  const tileLayerRef = useRef(null)
-
   const startLat = typeof initialLat === 'number' ? initialLat : SINGAMPUNARI_CENTER.lat
   const startLng = typeof initialLng === 'number' ? initialLng : SINGAMPUNARI_CENTER.lng
+  const initialHint = resolveVillageHint(startLat, startLng)
 
   const [coords, setCoords] = useState({ lat: startLat, lng: startLng })
-  const [mapStyle, setMapStyle] = useState('hybrid') // 'hybrid' | 'streets'
-  const [placeTitle, setPlaceTitle] = useState('Detecting street & village...')
-  const [placeSub, setPlaceSub] = useState('Tap on map or drag pin to exact doorstep')
-  const [pinCode, setPinCode] = useState('630502')
-  const [city, setCity] = useState('Singampunari')
+  const [placeTitle, setPlaceTitle] = useState(initialHint ? initialHint.name : 'Singampunari')
+  const [placeSub, setPlaceSub] = useState(`${initialHint ? initialHint.name : 'Singampunari'}, Tamil Nadu - ${initialHint?.pin || '630502'}`)
+  const [pinCode, setPinCode] = useState(initialHint?.pin || '630502')
+  const [city, setCity] = useState(initialHint?.city || 'Singampunari')
   const [stateName, setStateName] = useState('Tamil Nadu')
   const [locating, setLocating] = useState(false)
+  const [gpsStatus, setGpsStatus] = useState('')
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
-  const reverseLookup = async (lat, lng) => {
+  const lookupCoordinates = async (lat, lng) => {
     const hint = resolveVillageHint(lat, lng)
     let title = hint ? hint.name : 'Singampunari'
-    let sub = `${hint ? hint.name : 'Singampunari'}, Tamil Nadu`
     let pin = hint?.pin || '630502'
     let cityVal = hint?.city || 'Singampunari'
     let stateVal = 'Tamil Nadu'
 
     try {
-      const res = await fetch(`https://openstreetmap.org{lat}&lon=${lng}&zoom=18&addressdetails=1`)
+      const geoUrl = `https://openstreetmap.org{lat}&lon=${lng}&zoom=18&addressdetails=1`
+      const res = await fetch(geoUrl)
       const geo = await res.json()
       const a = geo.address || {}
       const street = [a.road, a.hamlet || a.village || a.suburb || a.neighbourhood].filter(Boolean).join(', ')
-      if (street) {
-        title = street
-      } else if (hint) {
-        title = hint.name
-      }
+      if (street) title = street
       cityVal = a.town || a.city || cityVal
       stateVal = a.state || 'Tamil Nadu'
       if (a.postcode && !(hint?.pin === '630501' && a.postcode === '630502')) {
         pin = a.postcode
       }
-      sub = [street || title, cityVal, stateVal, pin].filter(Boolean).join(', ')
     } catch {}
 
     setPlaceTitle(title)
-    setPlaceSub(sub)
+    setPlaceSub(`${title}, ${cityVal}, ${stateVal} - ${pin}`)
     setPinCode(pin)
     setCity(cityVal)
     setStateName(stateVal)
   }
 
-  const getTileUrl = (styleMode) => {
-    return styleMode === 'hybrid'
-      ? 'https://google.com{x}&y={y}&z={z}'
-      : 'https://google.com{x}&y={y}&z={z}'
-  }
-
-  useEffect(() => {
-    if (!mapContainerRef.current || mapInstanceRef.current) return
-
-    const map = L.map(mapContainerRef.current, {
-      center: [startLat, startLng],
-      zoom: 17,
-      zoomControl: true,
-    })
-
-    const layer = L.tileLayer(getTileUrl('hybrid'), {
-      maxZoom: 20,
-      attribution: 'Google Maps',
-    }).addTo(map)
-    tileLayerRef.current = layer
-
-    const pinIcon = L.divIcon({
-      className: 'sv-custom-pin',
-      html: `<div style="width:38px;height:38px;border-radius:50% 50% 50% 0;background:#e11d48;transform:rotate(-45deg);border:3px solid #ffffff;box-shadow:0 8px 20px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;"><div style="width:12px;height:12px;border-radius:50%;background:#ffffff;transform:rotate(45deg);"></div></div>`,
-      iconSize: [38, 38],
-      iconAnchor: [19, 38],
-    })
-
-    const marker = L.marker([startLat, startLng], { draggable: true, icon: pinIcon }).addTo(map)
-
-    const updatePosition = (lat, lng) => {
-      setCoords({ lat, lng })
-      reverseLookup(lat, lng)
-    }
-
-    marker.on('dragend', () => {
-      const pos = marker.getLatLng()
-      updatePosition(pos.lat, pos.lng)
-    })
-
-    map.on('click', (e) => {
-      marker.setLatLng(e.latlng)
-      updatePosition(e.latlng.lat, e.latlng.lng)
-    })
-
-    mapInstanceRef.current = map
-    markerRef.current = marker
-    reverseLookup(startLat, startLng)
-
-    setTimeout(() => {
-      try { map.invalidateSize() } catch {}
-    }, 200)
-
-    return () => {
-      map.remove()
-      mapInstanceRef.current = null
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  const toggleMapStyle = () => {
-    const nextStyle = mapStyle === 'hybrid' ? 'streets' : 'hybrid'
-    setMapStyle(nextStyle)
-    if (tileLayerRef.current) {
-      tileLayerRef.current.setUrl(getTileUrl(nextStyle))
-    }
-  }
-
   const handleLocateMe = () => {
-    if (!navigator.geolocation) return
+    if (!navigator.geolocation) {
+      setGpsStatus('GPS not supported on this browser. Pick your village below.')
+      return
+    }
     setLocating(true)
+    setGpsStatus('Detecting your exact GPS position...')
+
+    const onSuccess = (pos) => {
+      const { latitude, longitude } = pos.coords
+      setCoords({ lat: latitude, lng: longitude })
+      lookupCoordinates(latitude, longitude)
+      setLocating(false)
+      setGpsStatus('Exact GPS location pinned!')
+    }
+
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords
-        setCoords({ lat: latitude, lng: longitude })
-        if (mapInstanceRef.current && markerRef.current) {
-          mapInstanceRef.current.setView([latitude, longitude], 18)
-          markerRef.current.setLatLng([latitude, longitude])
-        }
-        reverseLookup(latitude, longitude)
-        setLocating(false)
+      onSuccess,
+      () => {
+        navigator.geolocation.getCurrentPosition(
+          onSuccess,
+          (err) => {
+            setLocating(false)
+            setGpsStatus(
+              err.code === 1
+                ? 'Browser blocked GPS permission. Allow Location in Chrome settings or pick your area chip below.'
+                : 'Weak indoor GPS signal. Pick your area chip below to set exact map pin.'
+            )
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
+        )
       },
-      () => setLocating(false),
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
     )
+  }
+
+  const handleSelectAreaOnMap = (hub) => {
+    setCoords({ lat: hub.lat, lng: hub.lng })
+    setPlaceTitle(hub.name)
+    setPlaceSub(`${hub.name}, ${hub.city}, Tamil Nadu - ${hub.pin}`)
+    setPinCode(hub.pin)
+    setCity(hub.city)
+    setStateName('Tamil Nadu')
+    setGpsStatus('')
   }
 
   return (
@@ -175,36 +123,20 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
         >
           <ArrowLeft size={15} /> Back
         </button>
-        <span className="small fw-bold text-primary">Tap roof/street to place pin</span>
+        <span className="small fw-bold text-primary">Live Map Pin Preview</span>
       </div>
 
-      <div style={{ position: 'relative', width: '100%', height: 295, borderRadius: 16, overflow: 'hidden', border: '2px solid #2874f0', boxShadow: '0 8px 24px rgba(15,23,42,0.14)' }}>
-        <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
-
-        <button
-          type="button"
-          onClick={toggleMapStyle}
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 10,
-            zIndex: 800,
-            background: 'rgba(15, 23, 42, 0.85)',
-            color: '#ffffff',
-            border: '1px solid rgba(255,255,255,0.25)',
-            borderRadius: 999,
-            padding: '5px 11px',
-            fontSize: 11,
-            fontWeight: 800,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 4,
-            cursor: 'pointer',
-          }}
-        >
-          <Layers size={13} />
-          <span>{mapStyle === 'hybrid' ? 'Street View' : 'Satellite View'}</span>
-        </button>
+      {/* WORKING GOOGLE MAPS EMBED VIEWPORT (NEVER BLANK GRAY!) */}
+      <div style={{ position: 'relative', width: '100%', height: 240, borderRadius: 16, overflow: 'hidden', border: '2px solid #2874f0', background: '#e2e8f0' }}>
+        <iframe
+          key={`${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`}
+          title="Delivery Location Map"
+          width="100%"
+          height="100%"
+          style={{ border: 0, display: 'block' }}
+          loading="eager"
+          src={`https://google.com{coords.lat},${coords.lng}&z=16&output=embed`}
+        />
 
         <button
           type="button"
@@ -214,7 +146,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
             position: 'absolute',
             bottom: 12,
             right: 12,
-            zIndex: 800,
+            zIndex: 10,
             background: '#ffffff',
             color: '#2874f0',
             border: '1.5px solid #2874f0',
@@ -222,7 +154,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
             padding: '7px 14px',
             fontSize: 12,
             fontWeight: 800,
-            boxShadow: '0 4px 14px rgba(15,23,42,0.25)',
+            boxShadow: '0 4px 14px rgba(15,23,42,0.28)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
@@ -230,10 +162,41 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           }}
         >
           <Crosshair size={14} />
-          <span>{locating ? 'Locating...' : 'Locate Me'}</span>
+          <span>{locating ? 'Locating...' : 'Detect My GPS'}</span>
         </button>
       </div>
 
+      {gpsStatus && (
+        <div className="small fw-semibold text-primary d-flex align-items-center gap-1 px-1">
+          <Navigation size={13} />
+          <span>{gpsStatus}</span>
+        </div>
+      )}
+
+      {/* Quick Village Pin Adjustment Chips */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        {LOCAL_LANDMARKS.map(hub => (
+          <button
+            key={hub.name}
+            type="button"
+            onClick={() => handleSelectAreaOnMap(hub)}
+            style={{
+              border: placeTitle === hub.name ? '1.5px solid #2874f0' : '1px solid #cbd5e1',
+              background: placeTitle === hub.name ? '#eff6ff' : '#ffffff',
+              color: placeTitle === hub.name ? '#1d4ed8' : '#334155',
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '4px 10px',
+              borderRadius: 999,
+              cursor: 'pointer',
+            }}
+          >
+            📍 {hub.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Selected Pin Summary + Confirm Button */}
       <div style={{
         background: serviceCheck.deliverable ? '#eff6ff' : '#fef2f2',
         border: serviceCheck.deliverable ? '1.5px solid #93c5fd' : '1.5px solid #f87171',
@@ -277,7 +240,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
           }}
         >
           <CheckCircle2 size={17} />
-          <span>{serviceCheck.deliverable ? 'Confirm Pin & Fill Address Form →' : 'Move Pin Inside Delivery Area'}</span>
+          <span>{serviceCheck.deliverable ? 'Confirm Pin & Auto-Fill Address →' : 'Outside Delivery Area'}</span>
         </button>
       </div>
     </div>
