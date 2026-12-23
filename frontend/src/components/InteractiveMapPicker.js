@@ -186,12 +186,11 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     if (navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'geolocation' }).then((status) => {
         permStatus = status
-        if (status.state === 'granted') {
-          handleUseCurrentLocation()
-        }
         status.onchange = () => {
-          if (status.state === 'granted') {
-            setGpsError(''); setShowLocationModal(false); handleUseCurrentLocation()
+          if (status.state === 'granted' && showLocationModal) {
+            setGpsError('')
+            setShowLocationModal(false)
+            handleUseCurrentLocation()
           }
         }
       }).catch(() => {})
@@ -200,7 +199,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       if (permStatus) permStatus.onchange = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [showLocationModal])
 
   useEffect(() => {
     const q = searchText.trim()
@@ -244,10 +243,9 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://google.com{x}&y={y}&z={z}', {
       maxZoom: 20,
-      subdomains: 'abcd',
-      attribution: '&copy; Map Data',
+      attribution: '&copy; Google Maps',
     }).addTo(map)
 
     const radiusKm = getDeliveryRadiusKm()
@@ -471,7 +469,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             </h5>
             <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 14px' }}>
               {gpsError === 'PERMISSION_DENIED'
-                ? '1. Tap the o-o icon at the top-left of your browser bar. 2. Tap Permissions → Turn ON Location (Allow). The map will detect your exact spot automatically!'
+                ? 'Location permission is currently off. Tap the o-o icon at the top-left of your browser bar → Permissions → Location → Allow, OR simply drag the pin / search your street above.'
                 : 'Turn ON Phone GPS in your quick settings, then tap Allow & Locate Now below.'}
             </p>
 
