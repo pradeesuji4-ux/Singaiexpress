@@ -62,6 +62,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
   const [stateName, setStateName] = useState('Tamil Nadu')
   const [locating, setLocating] = useState(false)
   const [gpsError, setGpsError] = useState('')
+  const [showLocationModal, setShowLocationModal] = useState(false)
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
@@ -157,7 +158,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       if (watchId !== null) navigator.geolocation.clearWatch(watchId)
       await fallbackNetworkLocate()
       setLocating(false)
-      setGpsError(err && err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF')
+      setGpsError(err && err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF'); setShowLocationModal(true)
     }
 
     watchId = navigator.geolocation.watchPosition(
@@ -189,8 +190,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         }
         status.onchange = () => {
           if (status.state === 'granted') {
-            setGpsError('')
-            handleUseCurrentLocation()
+            setGpsError(''); setShowLocationModal(false); handleUseCurrentLocation()
           }
         }
       }).catch(() => {})
@@ -414,27 +414,93 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         </button>
       </div>
 
-      {gpsError && (
-        <div className="mt-2 p-3 rounded-3" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#b45309' }}>
-              <AlertTriangle size={15} />
-              <span>Location Access Needed</span>
-            </strong>
-            <button
-              type="button"
-              onClick={handleUseCurrentLocation}
-              style={{
-                border: 'none', background: '#d97706', color: '#ffffff',
-                fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
-              }}
-            >
-              Allow & Retry
-            </button>
+      {showLocationModal && (
+        <div
+          onClick={() => setShowLocationModal(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)', zIndex: 1300,
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 16,
+          }}
+        >
+          <style>{`
+            @keyframes bounceArrowUp {
+              0%, 100% { transform: translateY(0); }
+              50% { transform: translateY(-7px); }
+            }
+          `}</style>
+
+          {/* Top-left pointer pointing right at the browser URL bar Permissions icon */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              alignSelf: 'flex-start',
+              marginLeft: 26,
+              marginTop: 4,
+              background: '#2874f0',
+              color: '#ffffff',
+              padding: '8px 14px',
+              borderRadius: 12,
+              fontSize: 12,
+              fontWeight: 800,
+              boxShadow: '0 10px 25px rgba(37, 99, 235, 0.45)',
+              animation: 'bounceArrowUp 1.2s infinite ease-in-out',
+            }}
+          >
+            ⬆️ Tap the <strong>o-o</strong> icon above → Permissions → Location → <strong>Allow</strong>
           </div>
-          <div style={{ fontSize: 11.5, lineHeight: 1.45, color: '#78350f' }}>
-            Please allow Location permission when prompted (or tap the icon left of URL bar → Permissions → Location → Allow), then tap Allow & Retry.
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%', maxWidth: 360, margin: 'auto',
+              background: '#ffffff', borderRadius: 22, padding: '22px 18px',
+              textAlign: 'center', boxShadow: '0 24px 48px rgba(15,23,42,0.32)',
+            }}
+          >
+            <div style={{
+              width: 52, height: 52, borderRadius: '50%', background: '#eff6ff', color: '#2874f0',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+            }}>
+              <Crosshair size={26} />
+            </div>
+
+            <h5 style={{ fontWeight: 900, fontSize: 17, color: '#0f172a', margin: '0 0 6px' }}>
+              Turn ON & Allow Location
+            </h5>
+            <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 14px' }}>
+              {gpsError === 'PERMISSION_DENIED'
+                ? '1. Tap the o-o icon at the top-left of your browser bar.
+2. Tap Permissions → Turn ON Location (Allow). The map will detect your exact spot automatically!'
+                : 'Turn ON Phone GPS in your quick settings, then tap Allow & Locate Now below.'}
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(false)}
+                style={{
+                  height: 42, borderRadius: 11, border: '1px solid #cbd5e1',
+                  background: '#f8fafc', color: '#475569', fontSize: 13, fontWeight: 800, cursor: 'pointer',
+                }}
+              >
+                Use Map Pin
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowLocationModal(false); handleUseCurrentLocation() }}
+                style={{
+                  height: 42, borderRadius: 11, border: 'none',
+                  background: '#2874f0', color: '#ffffff', fontSize: 13, fontWeight: 900, cursor: 'pointer',
+                  boxShadow: '0 6px 16px rgba(40,116,240,0.3)',
+                }}
+              >
+                Allow & Locate Now
+              </button>
+            </div>
           </div>
+
+          <div style={{ height: 20 }} />
         </div>
       )}
 
