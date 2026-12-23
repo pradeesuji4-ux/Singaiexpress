@@ -201,14 +201,14 @@ function ProductsListPage() {
     ;['standard', 'daily_needs', 'nightbite'].forEach(st => {
       axios.get(`${apiBase}/api/categories/?business_type=${st}`, headers)
         .then(r => {
-          const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+          const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
           setCache(`sv_c_${st}`, rows)
           setStoreCatsMap(prev => ({ ...prev, [st]: rows }))
         }).catch(() => {})
 
       axios.get(`${apiBase}/api/products/?business_type=${st}`, headers)
         .then(r => {
-          const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+          const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
           setCache(`sv_p_${st}_all`, rows)
           setStoreProductsMap(prev => ({ ...prev, [st]: rows }))
         }).catch(() => {})
@@ -247,7 +247,7 @@ function ProductsListPage() {
     const url = `${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}&category=${encodeURIComponent(catSlug)}`
     axios.get(url, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
       .then(r => {
-        const rows = Array.isArray(r.data) ? r.data : (r.data?.results || [])
+        const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
         setCatProducts(rows)
         setCache(ck, rows)
       })
