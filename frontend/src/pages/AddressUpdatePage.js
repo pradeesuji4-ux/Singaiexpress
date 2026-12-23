@@ -116,7 +116,7 @@ function AddressUpdatePage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '64px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', width: '100%' }}>
         <div style={{
           background: '#ffffff',

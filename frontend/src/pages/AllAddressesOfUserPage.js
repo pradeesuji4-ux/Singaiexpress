@@ -69,9 +69,9 @@ function AllAddressesOfUserPage() {
   const addrList = Array.isArray(addresses) ? addresses : []
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '14px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
+    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '18px 14px 90px 14px', fontFamily: 'system-ui, -apple-system, sans-serif', boxSizing: 'border-box' }}>
       <div style={{ maxWidth: 640, margin: '0 auto', width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, paddingRight: 52 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, paddingRight: 58 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             <button
               type="button"
@@ -85,7 +85,7 @@ function AllAddressesOfUserPage() {
             </button>
             <div style={{ minWidth: 0 }}>
               <h5 className="fw-bold mb-0 text-dark" style={{ fontSize: 16.5, lineHeight: 1.2, whiteSpace: 'nowrap' }}>My Addresses</h5>
-              <small className="text-muted d-block" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>Saved delivery locations</small>
+              <small className="text-muted d-block text-truncate" style={{ fontSize: 11 }}>Delivery locations</small>
             </div>
           </div>
 
