@@ -12,6 +12,7 @@ import { checkSingampunariServiceability } from '../utils/singampunariRadius'
 import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import AddressPickerSheet from '../components/AddressPickerSheet'
+import './ProductsListPage.css'
 
 function CartPage() {
   const dispatch = useDispatch()
@@ -35,7 +36,7 @@ function CartPage() {
   })()
 
   const [cartTab, setCartTab] = useState(initialTab)
-  const [expressSubFilter, setExpressSubFilter] = useState('same_address')
+  const [expressSubFilter, setExpressSubFilter] = useState(initialSubFilter)
   const [savedLaterIds, setSavedLaterIds] = useState([])
   const [addrSheetOpen, setAddrSheetOpen] = useState(false)
   const [alert, setAlert] = useState(null)
@@ -195,7 +196,7 @@ function CartPage() {
     : (defaultAddr ? `${defaultAddr.house_no}, ${defaultAddr.city}` : selectedLocation.title)
 
   return (
-    <div style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 96, fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div className="sv-page-enter" style={{ background: '#f1f3f6', minHeight: '100vh', paddingBottom: 110, fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
       <AddressPickerSheet
         open={addrSheetOpen}
@@ -676,7 +677,7 @@ function CartPage() {
               type="button"
               onClick={handlePlaceOrder}
               style={{
-                background: '#ffc200', color: '#0f172a', border: 'none', borderRadius: 9,
+                background: cartTab === 'standard' ? '#ffc200' : expressAccent, color: cartTab === 'standard' ? '#0f172a' : '#ffffff', border: 'none', borderRadius: 12,
                 padding: '11px 28px', fontSize: 15, fontWeight: 900, cursor: 'pointer',
                 boxShadow: '0 4px 12px rgba(255, 194, 0, 0.35)',
               }}
