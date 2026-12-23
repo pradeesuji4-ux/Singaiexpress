@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useHistory, useLocation } from 'react-router-dom'
-import { Container, Row, Col, Card } from 'react-bootstrap'
 import { useDispatch, useSelector } from 'react-redux'
 import { checkTokenValidation } from '../actions/userActions'
 import { removeFromCart } from '../actions/cartActions'
@@ -9,7 +8,39 @@ import DirectPaymentBox from '../components/DirectPaymentBox'
 import { STORE_CONFIGS } from '../utils/storeTiming'
 import { getPaymentSettings } from '../utils/paymentSettings'
 import { ProductArtwork } from '../components/ProductArtwork'
-import { CheckCircle2, MessageCircle, Package } from 'lucide-react'
+import { CheckCircle2, MessageCircle, Package, ArrowLeft, ShieldCheck, MapPin, ShoppingBag } from 'lucide-react'
+import './ProductsListPage.css'
+
+const CHECKOUT_THEMES = {
+  standard: {
+    name: 'ShopVerse Marketplace',
+    eta: '2-Day Delivery',
+    grad: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2874f0 100%)',
+    accent: '#2874f0',
+    softBg: '#eff6ff',
+  },
+  daily_needs: {
+    name: 'SingaiExpress Daily Needs',
+    eta: '60-Min Express',
+    grad: 'linear-gradient(135deg, #052e16 0%, #065f46 55%, #0c831f 100%)',
+    accent: '#0c831f',
+    softBg: '#ecfdf5',
+  },
+  nightbite: {
+    name: 'NightBite Cravings',
+    eta: 'Hot 45m Delivery',
+    grad: 'linear-gradient(135deg, #1c050a 0%, #9f1239 55%, #e23744 100%)',
+    accent: '#e23744',
+    softBg: '#fff1f2',
+  },
+  express_combo: {
+    name: '1-Hr Express Combo',
+    eta: 'Daily Needs + NightBite',
+    grad: 'linear-gradient(135deg, #052e16 0%, #047857 50%, #e23744 100%)',
+    accent: '#059669',
+    softBg: '#ecfdf5',
+  },
+}
 
 const money = (value) => Number(value || 0).toLocaleString('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 2
@@ -26,8 +57,12 @@ const MultiCartCheckoutPage = () => {
   const allCartItems = useSelector(state => state.cartReducer?.cartItems || [])
 
   const bType = new URLSearchParams(location.search).get('business') || localStorage.getItem('sv_active_store') || 'standard'
-  const storeCfg = STORE_CONFIGS[bType] || STORE_CONFIGS.standard
-  const storeItems = allCartItems.filter(item => (item.business_type || 'standard') === bType)
+  const theme = CHECKOUT_THEMES[bType] || CHECKOUT_THEMES.standard
+  const storeCfg = STORE_CONFIGS[bType === 'express_combo' ? 'daily_needs' : bType] || STORE_CONFIGS.standard
+
+  const storeItems = bType === 'express_combo'
+    ? allCartItems.filter(item => item.business_type === 'daily_needs' || item.business_type === 'nightbite')
+    : allCartItems.filter(item => (item.business_type || 'standard') === bType)
 
   const totalQty = storeItems.reduce((sum, item) => sum + Number(item.qty || 0), 0)
   const subtotal = storeItems.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 0), 0)
@@ -47,6 +82,7 @@ const MultiCartCheckoutPage = () => {
 
   if (placedOrder) {
     const payCfg = getPaymentSettings()
+    const cleanPhone = String(payCfg.adminWhatsapp || '').replace(/\D/g, '')
     const waMsg = encodeURIComponent(
       `🛎️ *New Order #${placedOrder.order_id}*\n` +
       `🏪 *Shop:* ${placedOrder.shop_name}\n` +
@@ -56,110 +92,179 @@ const MultiCartCheckoutPage = () => {
       `💰 *Amount:* ₹${Number(placedOrder.amount).toFixed(2)}\n` +
       `💳 *Payment:* ${placedOrder.payment_method}` + (placedOrder.mapsRouteUrl ? `\n🗺️ *Location Route:* ${placedOrder.mapsRouteUrl}` : '')
     )
-    const waUrl = `https://wa.me{payCfg.adminWhatsapp}?text=${waMsg}`
+    const waUrl = `https://wa.me{cleanPhone}?text=${waMsg}`
 
     return (
-      <Container className="my-4 pb-5" style={{ maxWidth: 620 }}>
-        <div className="bg-white rounded-4 border shadow-sm p-4 text-center">
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#dcfce7', color: '#15803d', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
-            <CheckCircle2 size={36} />
+      <div className="sv-smooth-reveal" style={{ minHeight: '100vh', background: '#f1f5f9', padding: '68px 14px 40px', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <div style={{ maxWidth: 560, margin: '0 auto', background: '#ffffff', borderRadius: 22, border: '1px solid #e2e8f0', padding: '24px 18px', textAlign: 'center', boxShadow: '0 12px 32px rgba(15,23,42,0.08)' }}>
+          <div style={{ width: 66, height: 66, borderRadius: '50%', background: '#dcfce7', color: '#15803d', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+            <CheckCircle2 size={38} />
           </div>
-          <h3 className="fw-bold text-dark mb-1">Order Placed Successfully!</h3>
-          <p className="text-muted small mb-3">Order #{placedOrder.order_id} · {placedOrder.shop_name}</p>
+          <h3 style={{ fontWeight: 900, fontSize: 21, color: '#0f172a', margin: '0 0 4px' }}>Order Placed Successfully!</h3>
+          <p style={{ fontSize: 12.5, color: '#64748b', marginBottom: 16 }}>Order #{placedOrder.order_id} · {placedOrder.shop_name}</p>
 
-          <div className="p-3 rounded-3 bg-light border text-start mb-3 small">
-            <div className="mb-1"><strong>Shop:</strong> {placedOrder.shop_name}</div>
-            <div className="mb-1"><strong>Items & Qty:</strong> {placedOrder.items_summary}</div>
-            <div className="mb-1"><strong>Total Amount:</strong> <span className="text-success fw-bold">₹{Number(placedOrder.amount).toFixed(2)}</span></div>
-            <div className="mb-1"><strong>Payment Method:</strong> {placedOrder.payment_method}</div>
-            <div><strong>Delivery Area:</strong> {placedOrder.deliveryArea}</div>
+          <div style={{ background: '#f8fafc', borderRadius: 14, border: '1px solid #e2e8f0', padding: '12px 14px', textAlign: 'left', fontSize: 12.5, lineHeight: 1.65, marginBottom: 18 }}>
+            <div><strong>Shop:</strong> {placedOrder.shop_name}</div>
+            <div><strong>Items:</strong> {placedOrder.items_summary}</div>
+            <div><strong>Total Paid / Payable:</strong> <span style={{ color: '#059669', fontWeight: 900 }}>₹{Number(placedOrder.amount).toFixed(2)}</span></div>
+            <div><strong>Payment:</strong> {placedOrder.payment_method}</div>
+            <div><strong>Delivery To:</strong> {placedOrder.deliveryArea}</div>
           </div>
 
-          <div className="d-flex flex-column gap-2">
-            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-success fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sv-btn-tap"
+              style={{
+                background: '#16a34a', color: '#ffffff', textDecoration: 'none',
+                padding: '12px 16px', borderRadius: 12, fontWeight: 800, fontSize: 14,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              }}
+            >
               <MessageCircle size={18} />
-              <span>Notify Shop on WhatsApp</span>
+              <span>Send Order Details on WhatsApp</span>
             </a>
-            <Link to="/all-orders/" className="btn btn-primary fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
+            <Link
+              to="/all-orders/"
+              className="sv-btn-tap"
+              style={{
+                background: theme.grad, color: '#ffffff', textDecoration: 'none',
+                padding: '12px 16px', borderRadius: 12, fontWeight: 800, fontSize: 14,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              }}
+            >
               <Package size={18} />
-              <span>Track My Order</span>
+              <span>Track Live Order Status</span>
             </Link>
           </div>
         </div>
-      </Container>
+      </div>
     )
   }
 
   if (!storeItems.length) {
     return (
-      <Container className="py-5 text-center">
-        <h4>Your {storeCfg.name} cart is empty</h4>
-        <Link to={`/home?business=${bType}`} className="btn btn-primary mt-2">Browse {storeCfg.shortName}</Link>
-      </Container>
+      <div style={{ minHeight: '100vh', background: '#f1f5f9', display: 'grid', placeItems: 'center', padding: 20, fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <div style={{ background: '#ffffff', borderRadius: 20, border: '1px solid #e2e8f0', padding: '32px 24px', textAlign: 'center', maxWidth: 400 }}>
+          <ShoppingBag size={36} color={theme.accent} style={{ marginBottom: 10 }} />
+          <h5 style={{ fontWeight: 900, color: '#0f172a', marginBottom: 6 }}>Your {theme.name} cart is empty</h5>
+          <p style={{ fontSize: 12.5, color: '#64748b', marginBottom: 16 }}>Add items to proceed with fast doorstep checkout.</p>
+          <Link to={`/home?business=${bType === 'express_combo' ? 'daily_needs' : bType}`} className="btn btn-primary fw-bold px-4 rounded-pill">
+            Browse {storeCfg.shortName}
+          </Link>
+        </div>
+      </div>
     )
   }
 
   return (
-    <Container className="my-3 pb-5" style={{ maxWidth: 960 }}>
-      <Link to="/cart/" className="text-decoration-none fw-bold">← Back to Cart</Link>
-      <div className="d-flex flex-wrap align-items-center justify-content-between mt-2 mb-3">
-        <div>
-          <h3 className="fw-bold mb-0">{storeCfg.name} Checkout</h3>
-          <small className="text-muted">{storeCfg.deliveryEta} · Singampunari & Nearby</small>
-        </div>
-        <span className="badge bg-primary px-3 py-2">{totalQty} Item(s) · {money(subtotal)}</span>
-      </div>
+    <div className="sv-smooth-reveal" style={{ minHeight: '100vh', background: '#f1f3f6', paddingBottom: 60, fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}>
+      {/* STICKY CHECKOUT HEADER (Safe right padding for floating menu button) */}
+      <header style={{ background: theme.grad, color: '#ffffff', padding: '12px 76px 12px 14px', position: 'sticky', top: 0, zIndex: 25, boxShadow: '0 4px 16px rgba(15,23,42,0.16)' }}>
+        <div style={{ maxWidth: 960, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+            <Link
+              to="/cart/"
+              className="sv-btn-tap"
+              style={{
+                width: 34, height: 34, borderRadius: 10, background: 'rgba(255,255,255,0.16)',
+                color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none', flexShrink: 0,
+              }}
+            >
+              <ArrowLeft size={17} />
+            </Link>
+            <div style={{ minWidth: 0 }}>
+              <h1 style={{ fontSize: 16, fontWeight: 900, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {theme.name}
+              </h1>
+              <div style={{ fontSize: 10.5, opacity: 0.88 }}>{theme.eta} · Secure Checkout</div>
+            </div>
+          </div>
 
-      <Row>
-        <Col lg={7}>
-          <Card className="mb-3 rounded-4 border shadow-sm">
-            <Card.Body>
-              <h5 className="fw-bold mb-3">1. Order Items ({totalQty})</h5>
+          <span style={{ background: 'rgba(255,255,255,0.18)', padding: '5px 10px', borderRadius: 999, fontSize: 11, fontWeight: 900, whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {totalQty} · {money(subtotal)}
+          </span>
+        </div>
+      </header>
+
+      <main style={{ maxWidth: 960, margin: '14px auto 0', padding: '0 12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, alignItems: 'start' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {/* 1. ORDER SUMMARY */}
+            <div style={{ background: '#ffffff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 15, boxShadow: '0 4px 14px rgba(15,23,42,0.04)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 900, color: '#0f172a' }}>1. Order Summary ({totalQty})</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: theme.accent, background: theme.softBg, padding: '2px 8px', borderRadius: 999 }}>
+                  {theme.eta}
+                </span>
+              </div>
+
               {storeItems.map(item => (
-                <div className="d-flex align-items-center justify-content-between border-bottom py-2 gap-2" key={item.product}>
-                  <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-                    <div style={{ width: 48, height: 48, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}>
+                <div key={`${item.product}-${item.business_type}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', padding: '9px 0', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div style={{ width: 46, height: 46, borderRadius: 10, overflow: 'hidden', background: '#f8fafc', border: '1px solid #e2e8f0', flexShrink: 0 }}>
                       <ProductArtwork product={item} />
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <strong className="d-block text-truncate">{item.name}</strong>
-                      <small className="text-muted">Qty: {item.qty} × {money(item.price)}</small>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {item.name}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                        Qty: {item.qty} × {money(item.price)}
+                      </div>
                     </div>
                   </div>
-                  <strong className="text-dark">{money(Number(item.price) * Number(item.qty))}</strong>
+                  <strong style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', flexShrink: 0 }}>
+                    {money(Number(item.price) * Number(item.qty))}
+                  </strong>
                 </div>
               ))}
-              <div className="d-flex justify-content-between mt-3 pt-1">
-                <strong>Grand Total</strong>
-                <h5 className="fw-bold text-primary mb-0">{money(subtotal)}</h5>
-              </div>
-            </Card.Body>
-          </Card>
 
-          <Card className="mb-3 rounded-4 border shadow-sm">
-            <Card.Body>
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <h5 className="fw-bold mb-0">2. Delivery Address</h5>
-                <Link to="/all-addresses/" className="btn btn-sm btn-outline-primary fw-bold">+ Add / Edit Address</Link>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, marginTop: 4 }}>
+                <span style={{ fontSize: 14, fontWeight: 800, color: '#334155' }}>Grand Total</span>
+                <span style={{ fontSize: 19, fontWeight: 900, color: theme.accent }}>{money(subtotal)}</span>
+              </div>
+            </div>
+
+            {/* 2. DELIVERY ADDRESS */}
+            <div style={{ background: '#ffffff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 15, boxShadow: '0 4px 14px rgba(15,23,42,0.04)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 900, color: '#0f172a', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <MapPin size={15} color={theme.accent} /> 2. Delivery Address
+                </span>
+                <Link
+                  to="/all-addresses/"
+                  style={{
+                    fontSize: 11.5, fontWeight: 800, color: theme.accent, background: theme.softBg,
+                    padding: '5px 10px', borderRadius: 8, textDecoration: 'none', whiteSpace: 'nowrap',
+                  }}
+                >
+                  + Add / Edit
+                </Link>
               </div>
               <UserAddressComponent handleAddressId={(id) => setSelectedAddressId(id || null)} />
-            </Card.Body>
-          </Card>
-        </Col>
+            </div>
+          </div>
 
-        <Col lg={5}>
-          <Card className="p-3 rounded-4 border shadow-sm">
-            <h5 className="fw-bold mb-3">3. Choose Payment Method</h5>
+          {/* 3. PAYMENT METHOD */}
+          <div style={{ background: '#ffffff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 15, boxShadow: '0 4px 14px rgba(15,23,42,0.04)' }}>
+            <h5 style={{ fontSize: 14, fontWeight: 900, color: '#0f172a', marginBottom: 12 }}>3. Payment Method</h5>
             <DirectPaymentBox
               items={storeItems}
-              businessType={bType}
+              businessType={bType === 'express_combo' ? 'daily_needs' : bType}
               selectedAddressId={selectedAddressId}
               onSuccess={handleOrderSuccess}
             />
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+            <div style={{ marginTop: 12, textAlign: 'center', fontSize: 11, color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <ShieldCheck size={14} color="#059669" />
+              <span>100% Safe & Encrypted Singampunari Local Checkout</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
   )
 }
 
