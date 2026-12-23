@@ -55,19 +55,18 @@ function CreateAddressComponent({ toggleCreateAddress }) {
     if (PINCODE_DIRECTORY[cleanPin]) {
       setCity(PINCODE_DIRECTORY[cleanPin].city)
       setState(PINCODE_DIRECTORY[cleanPin].state)
-      setPinHint(`${PINCODE_DIRECTORY[cleanPin].area}, ${PINCODE_DIRECTORY[cleanPin].state}`)
+      setPinHint(`✓ ${PINCODE_DIRECTORY[cleanPin].area}, ${PINCODE_DIRECTORY[cleanPin].state}`)
       return
     }
     const timer = setTimeout(async () => {
       try {
-        const pinHost = ['https://api', 'postalpincode', 'in'].join('.')
-        const res = await fetch(`${pinHost}/pincode/${cleanPin}`)
+        const res = await fetch(`https://postalpincode.in{cleanPin}`)
         const json = await res.json()
         const po = json?.[0]?.PostOffice?.[0]
         if (po) {
           setCity(po.District || po.Block || city)
           setState(po.State || 'Tamil Nadu')
-          setPinHint(`${po.Name}, ${po.District}`)
+          setPinHint(`✓ ${po.Name}, ${po.District}`)
         } else {
           setPinHint('')
         }
@@ -123,17 +122,31 @@ function CreateAddressComponent({ toggleCreateAddress }) {
     }))
   }
 
-  const labelStyle = { fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 4, display: 'block' }
+  const labelStyle = {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#334155',
+    marginBottom: 5,
+    display: 'block',
+    lineHeight: '16px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  }
+
   const inputStyle = {
     width: '100%',
-    padding: '10px 12px',
-    borderRadius: 10,
+    height: 44,
+    boxSizing: 'border-box',
+    padding: '0 12px',
+    borderRadius: 11,
     border: '1.5px solid #cbd5e1',
     fontSize: 14,
     fontWeight: 600,
     color: '#0f172a',
     background: '#ffffff',
     outline: 'none',
+    display: 'block',
   }
 
   return (
@@ -141,24 +154,25 @@ function CreateAddressComponent({ toggleCreateAddress }) {
       background: '#ffffff',
       borderRadius: 18,
       border: '1px solid #e2e8f0',
-      padding: '16px',
+      padding: '18px 16px',
       boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)',
       marginBottom: 16,
+      boxSizing: 'border-box',
     }}>
-      <div className="d-flex align-items-center gap-2 pb-2 mb-3 border-bottom">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 12, marginBottom: 14, borderBottom: '1px solid #e2e8f0' }}>
         <button
           type="button"
           onClick={toggleCreateAddress}
           style={{
-            width: 34, height: 34, borderRadius: 10, border: '1px solid #e2e8f0',
-            background: '#f8fafc', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+            width: 36, height: 36, borderRadius: 10, border: '1px solid #e2e8f0',
+            background: '#f8fafc', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
           }}
         >
           <ArrowLeft size={17} />
         </button>
-        <div>
-          <h5 className="fw-bold mb-0" style={{ fontSize: 16.5, color: '#0f172a' }}>Add Delivery Address</h5>
-          <small className="text-muted" style={{ fontSize: 11.5 }}>Fill contact & doorstep details</small>
+        <div style={{ minWidth: 0 }}>
+          <h5 className="fw-bold mb-0" style={{ fontSize: 16.5, color: '#0f172a', lineHeight: 1.2 }}>Add Delivery Address</h5>
+          <small className="text-muted d-block" style={{ fontSize: 11.5 }}>Fill contact & doorstep details</small>
         </div>
       </div>
 
@@ -168,101 +182,53 @@ function CreateAddressComponent({ toggleCreateAddress }) {
         </div>
       )}
 
-      {/* COMPACT SIDE-BY-SIDE 2-COLUMN GRID FORM */}
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <div>
             <label style={labelStyle}>Full Name *</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Receiver name"
-              style={inputStyle}
-            />
+            <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Receiver name" style={inputStyle} />
           </div>
           <div>
             <label style={labelStyle}>Mobile (+91) *</label>
-            <input
-              type="tel"
-              required
-              maxLength={10}
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="10-digit mobile"
-              style={inputStyle}
-            />
+            <input type="tel" required maxLength={10} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="10-digit mobile" style={inputStyle} />
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <div>
             <label style={labelStyle}>PIN Code *</label>
-            <input
-              type="text"
-              required
-              maxLength={6}
-              value={pinCode}
-              onChange={(e) => setPinCode(e.target.value)}
-              placeholder="630502"
-              style={inputStyle}
-            />
-            {pinHint && <small style={{ fontSize: 10.5, color: '#059669', fontWeight: 700 }}>{pinHint}</small>}
+            <input type="text" required maxLength={6} value={pinCode} onChange={(e) => setPinCode(e.target.value)} placeholder="630502" style={inputStyle} />
+            {pinHint && (
+              <small style={{ fontSize: 10.5, color: '#059669', fontWeight: 700, display: 'block', marginTop: 4, lineHeight: 1.2 }}>
+                {pinHint}
+              </small>
+            )}
           </div>
           <div>
             <label style={labelStyle}>Town / City *</label>
-            <input
-              type="text"
-              required
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="Singampunari"
-              style={inputStyle}
-            />
+            <input type="text" required value={city} onChange={(e) => setCity(e.target.value)} placeholder="Singampunari" style={inputStyle} />
           </div>
         </div>
 
         <div>
           <label style={labelStyle}>House No., Building, Street Name *</label>
-          <input
-            type="text"
-            required
-            value={houseNumber}
-            onChange={(e) => setHouseNumber(e.target.value)}
-            placeholder="e.g. No. 12, Amman Kovil Street"
-            style={inputStyle}
-          />
+          <input type="text" required value={houseNumber} onChange={(e) => setHouseNumber(e.target.value)} placeholder="e.g. No. 12, Amman Kovil Street" style={inputStyle} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
           <div>
-            <label style={labelStyle}>Village / Area / Landmark *</label>
-            <input
-              type="text"
-              required
-              value={landmark}
-              onChange={(e) => setLandmark(e.target.value)}
-              placeholder="Kannamangalapatti / Kalappur"
-              style={inputStyle}
-            />
+            <label style={labelStyle}>Village / Landmark *</label>
+            <input type="text" required value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="Kannamangalapatti" style={inputStyle} />
           </div>
           <div>
             <label style={labelStyle}>State *</label>
-            <input
-              type="text"
-              required
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              placeholder="Tamil Nadu"
-              style={inputStyle}
-            />
+            <input type="text" required value={state} onChange={(e) => setState(e.target.value)} placeholder="Tamil Nadu" style={inputStyle} />
           </div>
         </div>
 
         <div>
           <label style={labelStyle}>Address Type</label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             {[
               { id: 'Home', icon: Home },
               { id: 'Work', icon: Briefcase },
@@ -276,10 +242,9 @@ function CreateAddressComponent({ toggleCreateAddress }) {
                   type="button"
                   onClick={() => setAddrTag(item.id)}
                   style={{
-                    flex: 1,
-                    padding: '8px 10px',
+                    height: 40,
                     borderRadius: 10,
-                    border: active ? '1.5px solid #2874f0' : '1px solid #cbd5e1',
+                    border: active ? '1.5px solid #2874f0' : '1.5px solid #cbd5e1',
                     background: active ? '#eff6ff' : '#f8fafc',
                     color: active ? '#1d4ed8' : '#475569',
                     fontSize: 12.5,
@@ -299,12 +264,12 @@ function CreateAddressComponent({ toggleCreateAddress }) {
           </div>
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: '#334155', cursor: 'pointer', margin: '2px 0' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, color: '#334155', cursor: 'pointer', margin: '2px 0' }}>
           <input
             type="checkbox"
             checked={isDefault}
             onChange={(e) => setIsDefault(e.target.checked)}
-            style={{ width: 16, height: 16, accentColor: '#2874f0' }}
+            style={{ width: 16, height: 16, accentColor: '#2874f0', flexShrink: 0 }}
           />
           <span>Set as default delivery address</span>
         </label>
@@ -314,10 +279,11 @@ function CreateAddressComponent({ toggleCreateAddress }) {
           disabled={loading}
           className="btn w-100 fw-bold text-white d-flex align-items-center justify-content-center gap-2"
           style={{
+            height: 46,
             background: '#2874f0',
             borderRadius: 11,
-            padding: '11px',
             fontSize: 14.5,
+            boxShadow: '0 6px 16px rgba(40, 116, 240, 0.24)',
           }}
         >
           <CheckCircle2 size={17} />

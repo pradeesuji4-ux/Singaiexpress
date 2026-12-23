@@ -81,7 +81,7 @@ function InteractiveMapPicker({ initialLat, initialLng, onBack, onConfirmPin }) 
       zoomControl: false,
     })
 
-    L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map' }).addTo(map)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'Map' }).addTo(map)
 
     map.on('moveend', () => {
       const center = map.getCenter()
