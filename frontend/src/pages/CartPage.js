@@ -343,7 +343,7 @@ function CartPage() {
                   color: selectedLocation?.deliverable === false ? '#dc2626' : '#475569',
                   padding: '2px 6px', borderRadius: 4,
                 }}>
-                  {selectedLocation?.deliverable === false ? 'Not Deliverable' : (selectedLocation?.tag || 'HOME')}
+                  {selectedLocation?.deliverable === false ? 'Not Deliverable' : ((selectedLocation?.tag === '5 KM ZONE' ? 'HOME' : (selectedLocation?.tag || 'HOME')))}
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

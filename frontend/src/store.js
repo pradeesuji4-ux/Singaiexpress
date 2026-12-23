@@ -1,3 +1,13 @@
+const cartItemsFromStorage = (() => {
+  try {
+    const raw = localStorage.getItem('cartItems')
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+})()
+
 import {createStore, applyMiddleware} from 'redux'
 import { composeWithDevTools} from 'redux-devtools-extension'
 import thunk from 'redux-thunk'
