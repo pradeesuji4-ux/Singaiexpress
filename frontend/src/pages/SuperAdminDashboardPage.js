@@ -544,16 +544,6 @@ function SuperAdminDashboardPage() {
                     </div>
                   </div>
                   <div className="d-flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  playNewOrderRingtone()
-                  setAlert({ type: 'success', title: '🔔 Alert Sound Active', message: 'Order notification ringtone is ready!', id: Date.now() })
-                }}
-                className="btn btn-sm btn-warning fw-bold text-dark"
-              >
-                🔔 Test Ringtone
-              </button>
                     <label className="btn btn-sm btn-success fw-bold mb-0" style={{ cursor: 'pointer' }}>
                       📷 Photo
                       <input type="file" accept="image/*" hidden onChange={e => handleDirectPhotoUpload(p.id, p.name, e.target.files[0])} />
@@ -810,7 +800,44 @@ function SuperAdminDashboardPage() {
               </button>
             </div>
             <hr className="my-4" />
-            )}
+            <div className="mb-3">
+              <h5 className="fw-bold mb-0">📍 Delivery Areas & Villages Manager</h5>
+              <small className="text-muted">Add or remove villages/areas shown in the "Deliver to:" selector across all 3 stores.</small>
+            </div>
+            <div className="p-3 border rounded-3 bg-light">
+              <form onSubmit={handleAddDeliveryArea} className="d-flex gap-2 mb-3" style={{ maxWidth: 460 }}>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="Enter new village or area name (e.g. Eriyur)"
+                  value={newAreaInput}
+                  onChange={e => setNewAreaInput(e.target.value)}
+                />
+                <button type="submit" className="btn btn-sm btn-primary fw-bold px-3 text-nowrap">
+                  + Add Area
+                </button>
+              </form>
+              <div className="d-flex flex-wrap gap-2">
+                {deliveryAreas.map(area => (
+                  <span
+                    key={area}
+                    className="badge bg-white text-dark border d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill shadow-sm"
+                    style={{ fontSize: 12 }}
+                  >
+                    <span>📍 {area}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveDeliveryArea(area)}
+                      className="btn-close"
+                      style={{ fontSize: 9 }}
+                      aria-label={`Remove ${area}`}
+                    />
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 7. REPORTS & ANALYTICS */}
         {activeMod === 'analytics' && (
