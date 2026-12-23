@@ -1,74 +1,40 @@
-.sv-page-wrap {
+.sv-app-shell {
   min-height: 100vh;
-  padding-bottom: 156px;
+  padding-bottom: 158px;
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  transition: background 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background 0.35s ease;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
-
-.sv-hide-scroll {
+.sv-scroll-row {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-overflow-scrolling: touch;
 }
-.sv-hide-scroll::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+.sv-scroll-row::-webkit-scrollbar { display: none; width: 0; height: 0; }
+@keyframes svPageEnter {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
-
-@keyframes svFadeSlideUp {
-  0% {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes svPulseDot {
+@keyframes svLiveBlink {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.65; }
+  50% { transform: scale(1.4); opacity: 0.55; }
 }
-
-@keyframes svCartBarPop {
-  0% { opacity: 0; transform: translateY(24px) scale(0.96); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes svCartRise {
+  0% { opacity: 0; transform: translateY(24px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
-
-.sv-animate-in {
-  animation: svFadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes svShimmerWave {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
-
-.sv-card-interactive {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
-  will-change: transform;
-}
-.sv-card-interactive:active {
-  transform: scale(0.975);
-}
-
-.sv-btn-press {
-  transition: transform 0.16s ease, filter 0.16s ease, background-color 0.2s ease;
-}
-.sv-btn-press:active {
-  transform: scale(0.93);
-  filter: brightness(0.95);
-}
-
-.sv-live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #4ade80;
-  display: inline-block;
-  animation: svPulseDot 1.8s infinite ease-in-out;
-}
-
-.sv-floating-cart {
-  animation: svCartBarPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.sv-page-enter { animation: svPageEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sv-card-tap { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease; will-change: transform; }
+.sv-card-tap:active { transform: scale(0.975); }
+.sv-btn-tap { transition: transform 0.14s ease, filter 0.14s ease; }
+.sv-btn-tap:active { transform: scale(0.93); filter: brightness(0.94); }
+.sv-pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; display: inline-block; flex-shrink: 0; animation: svLiveBlink 1.6s infinite ease-in-out; }
+.sv-cart-bar { animation: svCartRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sv-skel-box { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: svShimmerWave 1.2s infinite linear; }
