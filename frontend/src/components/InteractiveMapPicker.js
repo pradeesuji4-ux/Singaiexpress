@@ -62,7 +62,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
   const [stateName, setStateName] = useState('Tamil Nadu')
   const [locating, setLocating] = useState(false)
   const [gpsError, setGpsError] = useState('')
-  const [showPermPrompt, setShowPermPrompt] = useState(false)
 
   const serviceCheck = checkSingampunariServiceability({ lat: coords.lat, lng: coords.lng })
 
@@ -118,8 +117,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     reverseLookup(lat, lng)
   }
 
-  const requestNativeGps = () => {
-    setShowPermPrompt(false)
+  const handleUseCurrentLocation = () => {
     setGpsError('')
     if (!navigator.geolocation) {
       setGpsError('GPS_OFF')
@@ -153,26 +151,18 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     )
   }
 
-  const handleUseCurrentLocation = () => {
-    requestNativeGps()
-  }
-      }
-    } catch {}
-    setShowPermPrompt(true)
-  }
-
   useEffect(() => {
     let permStatus = null
     if (navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'geolocation' }).then((status) => {
         permStatus = status
         if (status.state === 'granted') {
-          requestNativeGps()
+          handleUseCurrentLocation()
         }
         status.onchange = () => {
           if (status.state === 'granted') {
             setGpsError('')
-            requestNativeGps()
+            handleUseCurrentLocation()
           }
         }
       }).catch(() => {})
@@ -240,7 +230,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       fillOpacity: 0.06,
     }).addTo(map)
 
-    // Draggable + Tap-to-Move Marker
     const marker = L.marker([startLat, startLng], {
       draggable: true,
       icon: buildPinIcon(placeTitle),
@@ -252,7 +241,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       reverseLookup(p.lat, p.lng)
     })
 
-    // TAPPING ANYWHERE ON MAP IMMEDIATELY MOVES PIN THERE!
     map.on('click', (e) => {
       marker.setLatLng(e.latlng)
       setCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
@@ -277,53 +265,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', background: '#ffffff' }}>
-      {showPermPrompt && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)',
-          zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setShowPermPrompt(false)}>
-          <div onClick={(e) => e.stopPropagation()} style={{
-            width: '100%', maxWidth: 340, background: '#ffffff', borderRadius: 20,
-            padding: '20px 18px', textAlign: 'center', boxShadow: '0 20px 44px rgba(15,23,42,0.28)',
-          }}>
-            <div style={{
-              width: 48, height: 48, borderRadius: '50%', background: '#eff6ff', color: '#2874f0',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-            }}>
-              <Crosshair size={24} />
-            </div>
-            <h6 style={{ fontWeight: 900, fontSize: 16, color: '#0f172a', margin: '0 0 6px' }}>
-              Allow Location Access?
-            </h6>
-            <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 16px' }}>
-              We need your GPS location to pin your exact doorstep on the map for fast delivery in Singampunari.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => setShowPermPrompt(false)}
-                style={{
-                  height: 40, borderRadius: 10, border: '1px solid #cbd5e1',
-                  background: '#f8fafc', color: '#475569', fontSize: 13, fontWeight: 800, cursor: 'pointer',
-                }}
-              >
-                Not Now
-              </button>
-              <button
-                type="button"
-                onClick={requestNativeGps}
-                style={{
-                  height: 40, borderRadius: 10, border: 'none',
-                  background: '#2874f0', color: '#ffffff', fontSize: 13, fontWeight: 800, cursor: 'pointer',
-                }}
-              >
-                Allow Location
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
@@ -454,7 +395,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             </strong>
             <button
               type="button"
-              onClick={requestNativeGps}
+              onClick={handleUseCurrentLocation}
               style={{
                 border: 'none', background: '#d97706', color: '#ffffff',
                 fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
@@ -464,9 +405,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
             </button>
           </div>
           <div style={{ fontSize: 11.5, lineHeight: 1.45, color: '#78350f' }}>
-            {gpsError === 'PERMISSION_DENIED'
-              ? 'Please allow Location permission in your browser (Tap 🔒 icon in top address bar → Permissions → Location → Allow) and tap Allow & Retry.'
-              : 'Swipe down your phone status bar → Turn ON Location (GPS) → Tap "Allow & Retry", or drag the pin directly to your house.'}
+            Please allow Location permission when prompted (or tap the icon left of URL bar → Permissions → Location → Allow), then tap Allow & Retry.
           </div>
         </div>
       )}
@@ -481,12 +420,9 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
           padding: '12px',
           marginBottom: 12,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-              <MapPin size={17} color="#0f172a" style={{ flexShrink: 0 }} />
-              <strong style={{ fontSize: 15, color: '#0f172a' }} className="text-truncate">{placeTitle}</strong>
-            </div>
-            
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, marginBottom: 4 }}>
+            <MapPin size={17} color="#0f172a" style={{ flexShrink: 0 }} />
+            <strong style={{ fontSize: 15, color: '#0f172a' }} className="text-truncate">{placeTitle}</strong>
           </div>
 
           <div style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.4 }}>
