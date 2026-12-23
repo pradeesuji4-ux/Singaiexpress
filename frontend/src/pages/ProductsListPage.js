@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import axios from 'axios'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation, Link, useHistory } from 'react-router-dom'
@@ -7,7 +7,7 @@ import {
   Search, Clock, Zap, Flame, Sparkles, ChevronRight, Home as HomeIcon, AlertTriangle,
   ShoppingBag, ShoppingBasket, Utensils, SlidersHorizontal,
   ArrowRight, Plus, Minus, Gift, RotateCcw, CalendarClock, Newspaper,
-  Truck, ShieldCheck, CheckCircle2, Star
+  Truck, ShieldCheck, CheckCircle2, Star, UserCheck
 } from 'lucide-react'
 import { getStoreStatus } from '../utils/storeTiming'
 import { getStoreOffers } from '../utils/storeOffers'
@@ -17,19 +17,19 @@ import { AuthAlertPopup } from '../utils/authAlert'
 import { ProductArtwork } from '../components/ProductArtwork'
 import './ProductsListPage.css'
 
-const STORE_CONFIG = {
+const STORE_THEMES = {
   standard: {
-    styleMode: 'flipkart',
+    mode: 'marketplace',
     title: 'ShopVerse Marketplace',
     subtitle: 'Mobiles, Fashion, Electronics & Home Essentials',
-    pageBg: '#f1f3f6',
-    heroGrad: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #2874f0 100%)',
+    pageBg: 'linear-gradient(180deg, #e8f0fe 0%, #f1f3f6 22%, #f1f3f6 100%)',
+    heroGrad: 'linear-gradient(135deg, #0b132b 0%, #1d4ed8 54%, #2874f0 100%)',
     accent: '#2874f0',
-    accentDark: '#1d4ed8',
+    accentDark: '#1e40af',
     softBg: '#eff6ff',
-    cardBorder: '#e2e8f0',
+    cardBorder: '#dbeafe',
     ph: 'Search mobiles, watches, fashion, home...',
-    etaBadge: '2-Day Delivery',
+    eta: '2-Day Delivery',
     pillars: [
       { icon: ShieldCheck, label: 'Plus Assured' },
       { icon: Truck, label: 'Free Delivery' },
@@ -43,17 +43,17 @@ const STORE_CONFIG = {
     ],
   },
   daily_needs: {
-    styleMode: 'blinkit',
+    mode: 'express_grocery',
     title: 'SingaiExpress Daily Needs',
     subtitle: 'Farm Fresh Milk, Eggs, Fruits, Vegetables & Groceries',
-    pageBg: '#f3f9f5',
-    heroGrad: 'linear-gradient(135deg, #052e16 0%, #065f46 52%, #0c831f 100%)',
+    pageBg: 'linear-gradient(180deg, #e6f7ed 0%, #f3f9f5 22%, #f3f9f5 100%)',
+    heroGrad: 'linear-gradient(135deg, #022c22 0%, #065f46 52%, #0c831f 100%)',
     accent: '#0c831f',
-    accentDark: '#0a6c19',
+    accentDark: '#065f46',
     softBg: '#ecfdf5',
     cardBorder: '#d1fae5',
     ph: 'Search milk, eggs, bread, vegetables...',
-    etaBadge: '60 MINS',
+    eta: '60 MINS',
     pillars: [
       { icon: Zap, label: '60-Min Express' },
       { icon: CheckCircle2, label: 'Morning Fresh' },
@@ -67,17 +67,17 @@ const STORE_CONFIG = {
     ],
   },
   nightbite: {
-    styleMode: 'zomato',
+    mode: 'cloud_kitchen',
     title: 'NightBite Cravings',
     subtitle: 'Hot Grilled Burgers, Mint Mojitos, Sandwiches & Shakes',
-    pageBg: '#fff8f8',
-    heroGrad: 'linear-gradient(135deg, #1c050a 0%, #9f1239 50%, #e23744 100%)',
+    pageBg: 'linear-gradient(180deg, #ffe9ec 0%, #fff8f8 22%, #fff8f8 100%)',
+    heroGrad: 'linear-gradient(135deg, #1f0409 0%, #9f1239 50%, #e23744 100%)',
     accent: '#e23744',
-    accentDark: '#cb202d',
+    accentDark: '#be123c',
     softBg: '#fff1f2',
     cardBorder: '#ffe4e6',
     ph: 'Search burgers, mojitos, sandwiches...',
-    etaBadge: '45 mins',
+    eta: '45 mins',
     pillars: [
       { icon: Flame, label: 'Cooked Fresh' },
       { icon: Clock, label: 'Hot 45m Delivery' },
@@ -92,18 +92,18 @@ const STORE_CONFIG = {
   },
 }
 
-const getCache = (k) => {
+const readStoreCache = (key) => {
   try {
-    const v = sessionStorage.getItem(k)
-    return v ? JSON.parse(v) : null
+    const raw = sessionStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
   } catch {
     return null
   }
 }
 
-const setCache = (k, v) => {
+const writeStoreCache = (key, data) => {
   try {
-    sessionStorage.setItem(k, JSON.stringify(v))
+    sessionStorage.setItem(key, JSON.stringify(data))
   } catch {}
 }
 
@@ -112,7 +112,7 @@ function ProductsListPage() {
   const location = useLocation()
   const history = useHistory()
   const bType = new URLSearchParams(location.search).get('business') || localStorage.getItem('sv_active_store') || 'standard'
-  const cfg = STORE_CONFIG[bType] || STORE_CONFIG.standard
+  const theme = STORE_THEMES[bType] || STORE_THEMES.standard
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
@@ -157,23 +157,22 @@ function ProductsListPage() {
     }
   }, [addresses, selectedLocation?.id])
 
-  const [storeProductsMap, setStoreProductsMap] = useState(() => ({
-    standard: getCache('sv_p_standard_all') || null,
-    daily_needs: getCache('sv_p_daily_needs_all') || null,
-    nightbite: getCache('sv_p_nightbite_all') || null,
+  const [cloudData, setCloudData] = useState(() => ({
+    standard: { products: readStoreCache('sv_p_standard_all'), cats: readStoreCache('sv_c_standard') || [] },
+    daily_needs: { products: readStoreCache('sv_p_daily_needs_all'), cats: readStoreCache('sv_c_daily_needs') || [] },
+    nightbite: { products: readStoreCache('sv_p_nightbite_all'), cats: readStoreCache('sv_c_nightbite') || [] },
   }))
-  const [storeCatsMap, setStoreCatsMap] = useState(() => ({
-    standard: getCache('sv_c_standard') || [],
-    daily_needs: getCache('sv_c_daily_needs') || [],
-    nightbite: getCache('sv_c_nightbite') || [],
-  }))
+
   const [catSlug, setCatSlug] = useState('')
+  const [catItems, setCatItems] = useState(null)
+  const [catBusy, setCatBusy] = useState(false)
   const [q, setQ] = useState('')
   const [sortBy, setSortBy] = useState('featured')
   const [budgetCap, setBudgetCap] = useState('all')
   const [onlyInStock, setOnlyInStock] = useState(false)
   const [showFilterMenu, setShowFilterMenu] = useState(false)
   const [alert, setAlert] = useState(null)
+  const activeReqRef = useRef(0)
 
   const [, setTimingTick] = useState(0)
   useEffect(() => {
@@ -195,23 +194,26 @@ function ProductsListPage() {
   const getTok = () => userInfo?.token || (() => { try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' } })()
   const apiBase = process.env.REACT_APP_API_URL || `https://${['singaiexpress', 'onrender', 'com'].join('.')}`
 
+  // Cloud Pre-Sync for all 3 stores so switching tabs is 0ms and never mixes items
   useEffect(() => {
     const tok = getTok()
     const headers = tok ? { headers: { Authorization: `Bearer ${tok}` } } : {}
     ;['standard', 'daily_needs', 'nightbite'].forEach(st => {
-      axios.get(`${apiBase}/api/categories/?business_type=${st}`, headers)
-        .then(r => {
-          const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
-          setCache(`sv_c_${st}`, rows)
-          setStoreCatsMap(prev => ({ ...prev, [st]: rows }))
-        }).catch(() => {})
-
-      axios.get(`${apiBase}/api/products/?business_type=${st}`, headers)
-        .then(r => {
-          const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
-          setCache(`sv_p_${st}_all`, rows)
-          setStoreProductsMap(prev => ({ ...prev, [st]: rows }))
-        }).catch(() => {})
+      Promise.all([
+        axios.get(`${apiBase}/api/categories/?business_type=${st}`, headers).catch(() => ({ data: [] })),
+        axios.get(`${apiBase}/api/products/?business_type=${st}`, headers).catch(() => ({ data: null })),
+      ]).then(([cRes, pRes]) => {
+        const cats = Array.isArray(cRes.data) ? cRes.data : (cRes.data?.results || [])
+        writeStoreCache(`sv_c_${st}`, cats)
+        if (pRes.data !== null) {
+          const prods = (Array.isArray(pRes.data) ? pRes.data : (pRes.data?.results || []))
+            .filter(item => (item.business_type || 'standard') === st)
+          writeStoreCache(`sv_p_${st}_all`, prods)
+          setCloudData(prev => ({ ...prev, [st]: { products: prods, cats } }))
+        } else {
+          setCloudData(prev => ({ ...prev, [st]: { ...prev[st], cats } }))
+        }
+      })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userInfo?.token])
@@ -219,6 +221,7 @@ function ProductsListPage() {
   useEffect(() => {
     localStorage.setItem('sv_active_store', bType)
     setCatSlug('')
+    setCatItems(null)
     setQ('')
     setSortBy('featured')
     setBudgetCap('all')
@@ -226,39 +229,42 @@ function ProductsListPage() {
     setShowFilterMenu(false)
   }, [bType])
 
-  const [catProducts, setCatProducts] = useState(null)
-  const [catLoading, setCatLoading] = useState(false)
-
   useEffect(() => {
     if (!catSlug) {
-      setCatProducts(null)
-      setCatLoading(false)
+      setCatItems(null)
+      setCatBusy(false)
       return
     }
+    const reqId = ++activeReqRef.current
     const ck = `sv_p_${bType}_${catSlug}`
-    const cached = getCache(ck)
+    const cached = readStoreCache(ck)
     if (cached) {
-      setCatProducts(cached)
-      setCatLoading(false)
+      setCatItems(cached)
+      setCatBusy(false)
     } else {
-      setCatLoading(true)
+      setCatBusy(true)
     }
     const tok = getTok()
     const url = `${apiBase}/api/products/?business_type=${encodeURIComponent(bType)}&category=${encodeURIComponent(catSlug)}`
     axios.get(url, tok ? { headers: { Authorization: `Bearer ${tok}` } } : {})
       .then(r => {
-        const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || [])).filter(item => (item.business_type || 'standard') === st)
-        setCatProducts(rows)
-        setCache(ck, rows)
+        if (activeReqRef.current !== reqId) return
+        const rows = (Array.isArray(r.data) ? r.data : (r.data?.results || []))
+          .filter(item => (item.business_type || 'standard') === bType)
+        setCatItems(rows)
+        writeStoreCache(ck, rows)
       })
       .catch(() => {})
-      .finally(() => setCatLoading(false))
+      .finally(() => {
+        if (activeReqRef.current === reqId) setCatBusy(false)
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bType, catSlug])
 
-  const activeProducts = catSlug ? (catProducts || []) : (storeProductsMap[bType] || [])
-  const isInitialLoading = catSlug ? catLoading : (storeProductsMap[bType] === null)
-  const categories = storeCatsMap[bType] || []
+  const currentBucket = cloudData[bType] || { products: null, cats: [] }
+  const rawList = catSlug ? (catItems || []) : (currentBucket.products || [])
+  const isInitialLoading = catSlug ? catBusy : (currentBucket.products === null)
+  const categories = currentBucket.cats || []
 
   const handleLocationPicked = (locObj) => {
     setSelectedLocation(locObj)
@@ -271,7 +277,7 @@ function ProductsListPage() {
     }
   }
 
-  let list = activeProducts
+  let list = rawList
     .filter(p => (p.business_type || 'standard') === bType)
     .filter(p => !q.trim() || (p.name || '').toLowerCase().includes(q.toLowerCase()) || (p.description || '').toLowerCase().includes(q.toLowerCase()))
   if (onlyInStock) list = list.filter(p => Number(p.stock || 0) > 0)
@@ -346,7 +352,7 @@ function ProductsListPage() {
   const hasActiveFilters = Boolean(q.trim() || catSlug || budgetCap !== 'all' || onlyInStock || sortBy !== 'featured')
 
   return (
-    <div className="sv-app-shell" style={{ background: cfg.pageBg }}>
+    <div className="sv-app-shell" style={{ background: theme.pageBg }}>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
       <AddressPickerSheet
         open={addrSheetOpen}
@@ -431,12 +437,12 @@ function ProductsListPage() {
                   type="button"
                   onClick={() => {
                     if (bType !== tab.id) {
-                      setCatProducts(null)
+                      setCatItems(null)
                       setCatSlug('')
                       history.push(`/home?business=${tab.id}`)
                     }
                   }}
-                  className="sv-btn-tap"
+                  className="sv-btn-press"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -468,9 +474,9 @@ function ProductsListPage() {
       </header>
 
       {!liveStatus.isOpen ? (
-        <div key={`closed-${bType}`} className="sv-smooth-reveal" style={{ maxWidth: 680, margin: '18px auto 28px', padding: '0 14px' }}>
+        <div key={`closed-${bType}`} className="sv-fade-up" style={{ maxWidth: 680, margin: '18px auto 28px', padding: '0 14px' }}>
           <div style={{
-            background: cfg.heroGrad,
+            background: theme.heroGrad,
             borderRadius: 24,
             padding: '24px 18px',
             color: '#ffffff',
@@ -486,11 +492,11 @@ function ProductsListPage() {
               🔒 CLOSED NOW · SEE YOU SOON!
             </div>
 
-            <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, margin: '0 0 8px' }}>{cfg.title}</h2>
+            <h2 style={{ fontSize: 'clamp(22px, 5vw, 28px)', fontWeight: 900, margin: '0 0 8px' }}>{theme.title}</h2>
 
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 7,
-              background: '#ffffff', color: cfg.accentDark,
+              background: '#ffffff', color: theme.accentDark,
               fontSize: 13, fontWeight: 900, padding: '8px 16px', borderRadius: 12,
               marginBottom: 16, boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
             }}>
@@ -517,7 +523,7 @@ function ProductsListPage() {
             <button
               type="button"
               onClick={() => history.push('/home?business=standard')}
-              className="sv-btn-tap"
+              className="sv-btn-press"
               style={{
                 width: '100%', padding: '13px 18px', borderRadius: 14,
                 border: '1px solid rgba(255,255,255,0.28)',
@@ -532,9 +538,9 @@ function ProductsListPage() {
           </div>
         </div>
       ) : (
-        <div key={`live-${bType}`} className="sv-smooth-reveal">
+        <div key={`live-${bType}`} className="sv-fade-up">
           <section style={{
-            background: cfg.heroGrad,
+            background: theme.heroGrad,
             color: '#ffffff',
             padding: '14px 14px 18px',
           }}>
@@ -546,7 +552,7 @@ function ProductsListPage() {
                   border: '1px solid rgba(255, 255, 255, 0.2)',
                   padding: '4px 10px', borderRadius: 999, fontSize: 10.5, fontWeight: 800,
                 }}>
-                  <span className="sv-pulse-dot" />
+                  <span className="sv-live-dot" />
                   <span>{statusText}</span>
                 </span>
                 {hoursText && hoursText !== statusText && (
@@ -557,9 +563,9 @@ function ProductsListPage() {
               </div>
 
               <h1 style={{ fontSize: 'clamp(21px, 5vw, 28px)', fontWeight: 900, margin: '0 0 3px', letterSpacing: '-0.02em' }}>
-                {cfg.title}
+                {theme.title}
               </h1>
-              <p style={{ fontSize: 12, opacity: 0.92, margin: '0 0 12px' }}>{cfg.subtitle}</p>
+              <p style={{ fontSize: 12, opacity: 0.92, margin: '0 0 12px' }}>{theme.subtitle}</p>
 
               <div style={{
                 display: 'flex', alignItems: 'center', gap: 8,
@@ -570,7 +576,7 @@ function ProductsListPage() {
                 <Search size={16} color="#64748b" style={{ flexShrink: 0 }} />
                 <input
                   type="text"
-                  placeholder={cfg.ph}
+                  placeholder={theme.ph}
                   value={q}
                   onChange={e => setQ(e.target.value)}
                   style={{ border: 'none', outline: 'none', width: '100%', fontSize: 13.5, color: '#0f172a', background: 'transparent' }}
@@ -583,7 +589,7 @@ function ProductsListPage() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, maxWidth: 640 }}>
-                {cfg.pillars.map(pil => {
+                {theme.pillars.map(pil => {
                   const PIcon = pil.icon
                   return (
                     <span
@@ -613,13 +619,49 @@ function ProductsListPage() {
             </div>
           </section>
 
-          <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 12px' }}>
+          {/* GUEST / LOGGED-IN PERSONALIZED WELCOME & OFFERS STRIP */}
+          <div style={{ maxWidth: 1080, margin: '12px auto 0', padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {!userInfo?.token && (
+              <div style={{
+                background: '#ffffff',
+                borderRadius: 12,
+                padding: '9px 12px',
+                border: `1px solid ${theme.cardBorder}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <UserCheck size={16} color={theme.accent} style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    Sign in for faster checkout & order tracking
+                  </span>
+                </div>
+                <Link
+                  to="/login"
+                  style={{
+                    flexShrink: 0,
+                    background: theme.softBg,
+                    color: theme.accentDark,
+                    fontSize: 11,
+                    fontWeight: 900,
+                    padding: '4px 10px',
+                    borderRadius: 8,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Login →
+                </Link>
+              </div>
+            )}
+
             <div style={{
-              background: currentOffer.active ? cfg.heroGrad : '#ffffff',
+              background: currentOffer.active ? theme.heroGrad : '#ffffff',
               color: currentOffer.active ? '#ffffff' : '#0f172a',
               borderRadius: 14,
               padding: '10px 12px',
-              border: currentOffer.active ? '1px solid rgba(255,255,255,0.2)' : `1px dashed ${cfg.accent}`,
+              border: currentOffer.active ? '1px solid rgba(255,255,255,0.2)' : `1px dashed ${theme.accent}`,
               boxShadow: '0 3px 12px rgba(15, 23, 42, 0.04)',
               display: 'flex',
               alignItems: 'center',
@@ -629,8 +671,8 @@ function ProductsListPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                 <div style={{
                   width: 32, height: 32, borderRadius: 10,
-                  background: currentOffer.active ? 'rgba(255,255,255,0.16)' : cfg.softBg,
-                  color: currentOffer.active ? '#fde047' : cfg.accentDark,
+                  background: currentOffer.active ? 'rgba(255,255,255,0.16)' : theme.softBg,
+                  color: currentOffer.active ? '#fde047' : theme.accentDark,
                   display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
                 }}>
                   <Gift size={16} />
@@ -639,8 +681,8 @@ function ProductsListPage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{
                       fontSize: 9.5, fontWeight: 900, padding: '2px 7px', borderRadius: 999,
-                      background: currentOffer.active ? '#facc15' : cfg.softBg,
-                      color: currentOffer.active ? '#0f172a' : cfg.accentDark,
+                      background: currentOffer.active ? '#facc15' : theme.softBg,
+                      color: currentOffer.active ? '#0f172a' : theme.accentDark,
                       flexShrink: 0,
                     }}>
                       {currentOffer.active ? (currentOffer.badge || 'OFFER') : 'OFFERS'}
@@ -675,7 +717,7 @@ function ProductsListPage() {
                     <button
                       type="button"
                       onClick={() => setShowFilterMenu(v => !v)}
-                      className="sv-btn-tap"
+                      className="sv-btn-press"
                       style={{
                         flexShrink: 0,
                         display: 'inline-flex',
@@ -683,9 +725,9 @@ function ProductsListPage() {
                         gap: 5,
                         padding: '7px 12px',
                         borderRadius: 999,
-                        border: activeFilterCount > 0 ? `1.5px solid ${cfg.accentDark}` : '1px solid #cbd5e1',
-                        background: activeFilterCount > 0 ? cfg.softBg : '#ffffff',
-                        color: activeFilterCount > 0 ? cfg.accentDark : '#0f172a',
+                        border: activeFilterCount > 0 ? `1.5px solid ${theme.accentDark}` : '1px solid #cbd5e1',
+                        background: activeFilterCount > 0 ? theme.softBg : '#ffffff',
+                        color: activeFilterCount > 0 ? theme.accentDark : '#0f172a',
                         fontSize: 12,
                         fontWeight: 800,
                         cursor: 'pointer',
@@ -698,7 +740,7 @@ function ProductsListPage() {
                     <button
                       type="button"
                       onClick={() => setCatSlug('')}
-                      className="sv-btn-tap"
+                      className="sv-btn-press"
                       style={{
                         flexShrink: 0,
                         display: 'inline-flex',
@@ -707,7 +749,7 @@ function ProductsListPage() {
                         padding: '7px 14px',
                         borderRadius: 999,
                         border: !catSlug ? 'none' : '1px solid #e2e8f0',
-                        background: !catSlug ? cfg.accentDark : '#ffffff',
+                        background: !catSlug ? theme.accentDark : '#ffffff',
                         color: !catSlug ? '#ffffff' : '#334155',
                         fontSize: 12,
                         fontWeight: 800,
@@ -724,13 +766,13 @@ function ProductsListPage() {
                           key={c.id || c.slug}
                           type="button"
                           onClick={() => setCatSlug(c.slug)}
-                          className="sv-btn-tap"
+                          className="sv-btn-press"
                           style={{
                             flexShrink: 0,
                             padding: '7px 14px',
                             borderRadius: 999,
                             border: active ? 'none' : '1px solid #e2e8f0',
-                            background: active ? cfg.accentDark : '#ffffff',
+                            background: active ? theme.accentDark : '#ffffff',
                             color: active ? '#ffffff' : '#334155',
                             fontSize: 12,
                             fontWeight: 700,
@@ -745,12 +787,12 @@ function ProductsListPage() {
                   </div>
 
                   {showFilterMenu && (
-                    <div className="sv-smooth-reveal" style={{
+                    <div className="sv-fade-up" style={{
                       marginTop: 10,
                       background: '#ffffff',
                       borderRadius: 16,
                       padding: 14,
-                      border: `1px solid ${cfg.cardBorder}`,
+                      border: `1px solid ${theme.cardBorder}`,
                       boxShadow: '0 12px 28px rgba(15, 23, 42, 0.08)',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #f1f5f9' }}>
@@ -784,7 +826,7 @@ function ProductsListPage() {
                         Price Budget
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7, marginBottom: 12 }}>
-                        {cfg.budgets.map(b => {
+                        {theme.budgets.map(b => {
                           const active = budgetCap === b.id
                           return (
                             <button
@@ -794,8 +836,8 @@ function ProductsListPage() {
                               style={{
                                 height: 36,
                                 borderRadius: 10,
-                                border: active ? `1.5px solid ${cfg.accentDark}` : '1px solid #e2e8f0',
-                                background: active ? cfg.accentDark : '#f8fafc',
+                                border: active ? `1.5px solid ${theme.accentDark}` : '1px solid #e2e8f0',
+                                background: active ? theme.accentDark : '#f8fafc',
                                 color: active ? '#ffffff' : '#334155',
                                 fontSize: 12,
                                 fontWeight: 800,
@@ -826,9 +868,9 @@ function ProductsListPage() {
                               style={{
                                 height: 36,
                                 borderRadius: 10,
-                                border: active ? `1.5px solid ${cfg.accentDark}` : '1px solid #e2e8f0',
-                                background: active ? cfg.softBg : '#f8fafc',
-                                color: active ? cfg.accentDark : '#334155',
+                                border: active ? `1.5px solid ${theme.accentDark}` : '1px solid #e2e8f0',
+                                background: active ? theme.softBg : '#f8fafc',
+                                color: active ? theme.accentDark : '#334155',
                                 fontSize: 11.5,
                                 fontWeight: 800,
                                 cursor: 'pointer',
@@ -868,347 +910,3 @@ function ProductsListPage() {
                 </div>
               )
             })()}
-
-            {isInitialLoading ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 11 }}>
-                {[1, 2, 3, 4].map(n => (
-                  <div key={n} style={{ background: '#ffffff', borderRadius: 16, padding: 10, border: '1px solid #e2e8f0' }}>
-                    <div className="sv-skel-box" style={{ height: 120, borderRadius: 12, marginBottom: 10 }} />
-                    <div className="sv-skel-box" style={{ height: 14, width: '78%', borderRadius: 6, marginBottom: 6 }} />
-                    <div className="sv-skel-box" style={{ height: 12, width: '48%', borderRadius: 6 }} />
-                  </div>
-                ))}
-              </div>
-            ) : list.length === 0 ? (
-              <div style={{
-                background: '#ffffff',
-                borderRadius: 18,
-                border: `1px solid ${cfg.cardBorder}`,
-                padding: '34px 16px',
-                textAlign: 'center',
-              }}>
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>No items found</div>
-                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 12 }}>Try clearing your search or category filter.</div>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: cfg.accentDark,
-                      color: '#ffffff',
-                      fontSize: 12,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Show All Items
-                  </button>
-                )}
-              </div>
-            ) : cfg.styleMode === 'zomato' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {list.map((p, idx) => {
-                  const stock = Number(p.stock || 0)
-                  const qty = getCartQty(p.id)
-                  return (
-                    <Link
-                      key={p.id}
-                      to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-smooth-reveal"
-                      style={{
-                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
-                        background: '#ffffff',
-                        borderRadius: 18,
-                        padding: '14px',
-                        border: '1px solid #ffe4e6',
-                        boxShadow: '0 4px 16px rgba(226, 55, 68, 0.07)',
-                        textDecoration: 'none',
-                        color: 'inherit',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 14,
-                      }}
-                    >
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                          <span style={{ width: 15, height: 15, border: '1.5px solid #16a34a', borderRadius: 4, display: 'grid', placeItems: 'center' }}>
-                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a' }} />
-                          </span>
-                          <span style={{ fontSize: 10, fontWeight: 900, color: '#e23744', background: '#fff1f2', border: '1px solid #fecdd3', padding: '1.5px 6px', borderRadius: 5 }}>
-                            BESTSELLER
-                          </span>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10, fontWeight: 800, color: '#b45309', background: '#fef3c7', padding: '1.5px 6px', borderRadius: 5 }}>
-                            <Star size={10} fill="#b45309" /> 4.7
-                          </span>
-                        </div>
-
-                        <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1c1c1c', margin: '0 0 3px', lineHeight: 1.25 }}>
-                          {p.name}
-                        </h3>
-                        <div style={{ fontSize: 15.5, fontWeight: 900, color: '#1c1c1c', marginBottom: 4 }}>
-                          ₹{Number(p.price).toFixed(0)}
-                        </div>
-                        <p style={{ fontSize: 12, color: '#696969', margin: 0, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                          {p.description || 'Cooked fresh on order · Hot 45 min doorstep delivery.'}
-                        </p>
-                      </div>
-
-                      <div style={{ width: 116, flexShrink: 0, position: 'relative', paddingBottom: 15 }}>
-                        <div style={{ width: 116, height: 106, borderRadius: 16, overflow: 'hidden', background: '#fff1f2', border: '1px solid #ffe4e6' }}>
-                          <ProductArtwork product={p} />
-                        </div>
-
-                        <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 96 }}>
-                          {stock <= 0 ? (
-                            <div style={{ background: '#f1f5f9', color: '#94a3b8', fontSize: 10, fontWeight: 800, textAlign: 'center', padding: '5px 0', borderRadius: 9, border: '1px solid #e2e8f0' }}>
-                              SOLD OUT
-                            </div>
-                          ) : qty > 0 ? (
-                            <div style={{ background: '#e23744', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 10px', borderRadius: 9, fontSize: 13, fontWeight: 900, boxShadow: '0 6px 14px rgba(226,55,68,0.34)' }}>
-                              <span onClick={e => handleDecrement(e, p, qty)} style={{ cursor: 'pointer', padding: '0 3px' }}>−</span>
-                              <span>{qty}</span>
-                              <span onClick={e => handleIncrement(e, p, qty)} style={{ cursor: 'pointer', padding: '0 3px' }}>+</span>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={e => handleIncrement(e, p, 0)}
-                              className="sv-btn-tap"
-                              style={{ width: '100%', background: '#ffffff', border: '1.5px solid #e23744', color: '#e23744', fontSize: 12.5, fontWeight: 900, padding: '5px 0', borderRadius: 9, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
-                            >
-                              ADD +
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            ) : cfg.styleMode === 'blinkit' ? (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 10,
-              }}>
-                {list.map((p, idx) => {
-                  const stock = Number(p.stock || 0)
-                  const qty = getCartQty(p.id)
-                  return (
-                    <Link
-                      key={p.id}
-                      to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-smooth-reveal"
-                      style={{
-                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
-                        background: '#ffffff',
-                        borderRadius: 15,
-                        padding: 10,
-                        border: '1px solid #e5e7eb',
-                        boxShadow: '0 2px 10px rgba(12, 131, 31, 0.05)',
-                        textDecoration: 'none',
-                        color: 'inherit',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <div>
-                        <div style={{ height: 120, borderRadius: 11, background: '#f8fafc', overflow: 'hidden', marginBottom: 8 }}>
-                          <ProductArtwork product={p} />
-                        </div>
-
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 9.5, fontWeight: 900, color: '#0c831f', background: '#ecfdf5', padding: '2px 6px', borderRadius: 5, marginBottom: 5 }}>
-                          <Zap size={10} fill="#0c831f" /> {cfg.etaBadge}
-                        </div>
-
-                        <h3 style={{ fontSize: 13.5, fontWeight: 700, color: '#1c1c1c', margin: '0 0 3px', lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 }}>
-                          {p.name}
-                        </h3>
-
-                        <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 600, marginBottom: 8 }}>
-                          {stock > 0 ? `1 Pack · ${stock} left` : 'Out of stock'}
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: 15, fontWeight: 900, color: '#1c1c1c' }}>₹{Number(p.price).toFixed(0)}</span>
-
-                        {stock <= 0 ? (
-                          <span style={{ fontSize: 10.5, fontWeight: 700, color: '#9ca3af' }}>Out</span>
-                        ) : qty > 0 ? (
-                          <div onClick={e => { e.preventDefault(); e.stopPropagation() }} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: '#0c831f', color: '#fff', padding: '5px 9px', borderRadius: 8, fontSize: 12, fontWeight: 900 }}>
-                            <button type="button" onClick={e => handleDecrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Minus size={12} /></button>
-                            <span>{qty}</span>
-                            <button type="button" onClick={e => handleIncrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Plus size={12} /></button>
-                          </div>
-                        ) : (
-                          <button type="button" onClick={e => handleIncrement(e, p, 0)} className="sv-btn-tap" style={{ padding: '5px 14px', borderRadius: 8, border: '1.5px solid #0c831f', background: '#f7fff9', color: '#0c831f', fontSize: 12, fontWeight: 900, cursor: 'pointer' }}>
-                            ADD
-                          </button>
-                        )}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            ) : (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                gap: 9,
-              }}>
-                {list.map((p, idx) => {
-                  const stock = Number(p.stock || 0)
-                  const qty = getCartQty(p.id)
-                  return (
-                    <Link
-                      key={p.id}
-                      to={`/product/${p.id}/`}
-                      className="sv-card-tap sv-smooth-reveal"
-                      style={{
-                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
-                        background: '#ffffff',
-                        borderRadius: 10,
-                        overflow: 'hidden',
-                        border: '1px solid #e0e4eb',
-                        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                        textDecoration: 'none',
-                        color: 'inherit',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <div>
-                        <div style={{ position: 'relative', height: 146, background: '#f8fafc', overflow: 'hidden' }}>
-                          <ProductArtwork product={p} />
-                          <span style={{
-                            position: 'absolute', bottom: 6, left: 6,
-                            background: '#2874f0', color: '#ffffff',
-                            fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 4,
-                          }}>
-                            ✓ Assured
-                          </span>
-                        </div>
-
-                        <div style={{ padding: '9px 10px 4px' }}>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', marginBottom: 2 }}>
-                            {p.category_name || 'ShopVerse'}
-                          </div>
-
-                          <h3 style={{ fontSize: 13.5, fontWeight: 600, color: '#111827', margin: '0 0 5px', lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                            {p.name}
-                          </h3>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: '#388e3c', color: '#ffffff', fontSize: 10.5, fontWeight: 800, padding: '1.5px 6px', borderRadius: 4 }}>
-                              4.5 <Star size={9} fill="#ffffff" />
-                            </span>
-                            <span style={{ fontSize: 10.5, color: stock > 0 ? '#6b7280' : '#dc2626', fontWeight: 600 }}>
-                              {stock > 0 ? `(${stock} left)` : 'Out of stock'}
-                            </span>
-                          </div>
-
-                          <div style={{ fontSize: 16, fontWeight: 900, color: '#111827' }}>
-                            ₹{Number(p.price).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                          </div>
-                          <div style={{ fontSize: 10.5, color: '#388e3c', fontWeight: 700, marginTop: 1 }}>
-                            Free 2-Day Delivery
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ padding: '6px 10px 10px' }}>
-                        {stock <= 0 ? (
-                          <div style={{ width: '100%', textAlign: 'center', padding: '6px 0', borderRadius: 6, background: '#f1f5f9', color: '#94a3b8', fontSize: 11.5, fontWeight: 800 }}>
-                            Out of Stock
-                          </div>
-                        ) : qty > 0 ? (
-                          <div onClick={e => { e.preventDefault(); e.stopPropagation() }} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#2874f0', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 900 }}>
-                            <button type="button" onClick={e => handleDecrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Minus size={13} /></button>
-                            <span>{qty} in Cart</span>
-                            <button type="button" onClick={e => handleIncrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Plus size={13} /></button>
-                          </div>
-                        ) : (
-                          <button type="button" onClick={e => handleIncrement(e, p, 0)} className="sv-btn-tap" style={{ width: '100%', padding: '7px 0', borderRadius: 6, border: 'none', background: '#2874f0', color: '#ffffff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
-                            Add to Cart
-                          </button>
-                        )}
-                      </div>
-                    </Link>
-                  )
-                })}
-              </div>
-            )}
-          </main>
-        </div>
-      )}
-
-      {storeCartCount > 0 && liveStatus.isOpen && (
-        <div
-          className="sv-cart-bar"
-          style={{
-            position: 'fixed',
-            bottom: 14,
-            left: 12,
-            right: 12,
-            maxWidth: 520,
-            margin: '0 auto',
-            zIndex: 30,
-          }}
-        >
-          <Link
-            to="/cart/"
-            className="sv-btn-tap"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              background: cfg.heroGrad,
-              color: '#ffffff',
-              textDecoration: 'none',
-              padding: '12px 15px',
-              borderRadius: 16,
-              boxShadow: '0 14px 34px rgba(15, 23, 42, 0.36)',
-              border: '1px solid rgba(255,255,255,0.24)',
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 900 }}>
-                {storeCartCount} {storeCartCount === 1 ? 'Item' : 'Items'} · ₹{storeCartTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-              </div>
-              <div style={{ fontSize: 10.5, opacity: 0.88, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {selectedArea} · {cfg.title}
-              </div>
-            </div>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              background: '#ffffff',
-              color: cfg.accentDark,
-              fontSize: 12,
-              fontWeight: 900,
-              padding: '8px 14px',
-              borderRadius: 10,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-            }}>
-              <span>View Cart</span>
-              <ArrowRight size={14} />
-            </span>
-          </Link>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export default ProductsListPage
