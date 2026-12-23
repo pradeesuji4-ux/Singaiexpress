@@ -9,6 +9,7 @@ import { getStoreConfigs, saveStoreConfig, formatHour12 } from '../utils/storeTi
 import { getStoreOffers, saveStoreOffer } from '../utils/storeOffers'
 import { getDeliveryAreas, saveDeliveryAreas } from '../utils/deliveryAreas'
 import { getPaymentSettings, savePaymentSettings } from '../utils/paymentSettings'
+import { SINGAMPUNARI_CENTER, getDeliveryRadiusKm, setDeliveryRadiusKm } from '../utils/singampunariRadius'
 
 const getApiBase = () => {
   if (process.env.REACT_APP_API_URL) return process.env.REACT_APP_API_URL.replace(/\/$/, '');
