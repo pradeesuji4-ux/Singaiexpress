@@ -717,100 +717,125 @@ function ProductsListPage() {
                     })}
                   </div>
 
-                  {showFilterMenu && (
+                                    {showFilterMenu && (
                     <div className="sv-page-enter" style={{
                       marginTop: 10,
                       background: '#ffffff',
                       borderRadius: 16,
-                      padding: 13,
+                      padding: 14,
                       border: `1px solid ${cfg.cardBorder}`,
-                      boxShadow: '0 10px 26px rgba(15, 23, 42, 0.08)',
+                      boxShadow: '0 12px 28px rgba(15, 23, 42, 0.08)',
                     }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-                        {cfg.budgets.map(b => (
-                          <button
-                            key={b.id}
-                            type="button"
-                            onClick={() => setBudgetCap(b.id)}
-                            style={{
-                              padding: '5px 11px',
-                              borderRadius: 999,
-                              border: budgetCap === b.id ? 'none' : '1px solid #cbd5e1',
-                              background: budgetCap === b.id ? cfg.accentDark : '#f8fafc',
-                              color: budgetCap === b.id ? '#ffffff' : '#334155',
-                              fontSize: 11.5,
-                              fontWeight: 800,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            {b.label}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => setOnlyInStock(v => !v)}
-                          style={{
-                            padding: '5px 11px',
-                            borderRadius: 999,
-                            border: onlyInStock ? 'none' : '1px solid #cbd5e1',
-                            background: onlyInStock ? '#059669' : '#f8fafc',
-                            color: onlyInStock ? '#ffffff' : '#334155',
-                            fontSize: 11.5,
-                            fontWeight: 800,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {onlyInStock ? '✓ In Stock Only' : 'In Stock Only'}
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          {[
-                            { id: 'featured', label: 'Featured' },
-                            { id: 'price_asc', label: 'Price: Low → High' },
-                            { id: 'price_desc', label: 'Price: High → Low' },
-                          ].map(s => (
-                            <button
-                              key={s.id}
-                              type="button"
-                              onClick={() => setSortBy(s.id)}
-                              style={{
-                                padding: '5px 10px',
-                                borderRadius: 8,
-                                border: sortBy === s.id ? `1.5px solid ${cfg.accentDark}` : '1px solid #e2e8f0',
-                                background: sortBy === s.id ? cfg.softBg : '#ffffff',
-                                color: sortBy === s.id ? cfg.accentDark : '#475569',
-                                fontSize: 11,
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              {s.label}
-                            </button>
-                          ))}
-                        </div>
-
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid #f1f5f9' }}>
+                        <span style={{ fontSize: 12, fontWeight: 900, color: '#0f172a', letterSpacing: '0.02em' }}>
+                          REFINE & SORT ITEMS
+                        </span>
                         {hasActiveFilters && (
                           <button
                             type="button"
                             onClick={resetAllFilters}
                             style={{
-                              border: 'none',
-                              background: 'transparent',
+                              border: '1px solid #fecaca',
+                              background: '#fef2f2',
                               color: '#dc2626',
-                              fontSize: 11.5,
+                              fontSize: 11,
                               fontWeight: 800,
+                              padding: '4px 10px',
+                              borderRadius: 999,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: 4,
                               cursor: 'pointer',
                             }}
                           >
-                            <RotateCcw size={12} /> Reset
+                            <RotateCcw size={11} /> Reset All
                           </button>
                         )}
                       </div>
+
+                      <div style={{ fontSize: 10.5, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                        Price Budget
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 7, marginBottom: 12 }}>
+                        {cfg.budgets.map(b => {
+                          const active = budgetCap === b.id
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => setBudgetCap(b.id)}
+                              style={{
+                                height: 36,
+                                borderRadius: 10,
+                                border: active ? `1.5px solid ${cfg.accentDark}` : '1px solid #e2e8f0',
+                                background: active ? cfg.accentDark : '#f8fafc',
+                                color: active ? '#ffffff' : '#334155',
+                                fontSize: 12,
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {b.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <div style={{ fontSize: 10.5, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                        Sort Order
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginBottom: 12 }}>
+                        {[
+                          { id: 'featured', label: 'Featured' },
+                          { id: 'price_asc', label: 'Low → High' },
+                          { id: 'price_desc', label: 'High → Low' },
+                        ].map(s => {
+                          const active = sortBy === s.id
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setSortBy(s.id)}
+                              style={{
+                                height: 36,
+                                borderRadius: 10,
+                                border: active ? `1.5px solid ${cfg.accentDark}` : '1px solid #e2e8f0',
+                                background: active ? cfg.softBg : '#f8fafc',
+                                color: active ? cfg.accentDark : '#334155',
+                                fontSize: 11.5,
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {s.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setOnlyInStock(v => !v)}
+                        style={{
+                          width: '100%',
+                          height: 38,
+                          borderRadius: 10,
+                          border: onlyInStock ? '1.5px solid #059669' : '1px solid #e2e8f0',
+                          background: onlyInStock ? '#ecfdf5' : '#f8fafc',
+                          color: onlyInStock ? '#047857' : '#334155',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <CheckCircle2 size={14} />
+                        <span>{onlyInStock ? 'Showing In-Stock Items Only' : 'Show In-Stock Items Only'}</span>
+                      </button>
                     </div>
                   )}
                 </div>

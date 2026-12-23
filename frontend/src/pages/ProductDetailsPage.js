@@ -202,7 +202,7 @@ function ProductDetailsPage() {
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
       {/* STICKY TOP HEADER (Safe right padding for floating menu button) */}
-      <div style={{ background: theme.bg, color: '#fff', padding: '12px 74px 12px 14px', position: 'sticky', top: 0, zIndex: 25, boxShadow: '0 4px 16px rgba(15,23,42,0.16)' }}>
+      <div style={{ background: theme.bg, color: '#fff', padding: '12px 76px 12px 14px', position: 'sticky', top: 0, zIndex: 25, boxShadow: '0 4px 16px rgba(15,23,42,0.16)' }}>
         <div style={{ maxWidth: 1020, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Link
             to={`/home?business=${bType}`}
@@ -211,13 +211,13 @@ function ProductDetailsPage() {
               display: 'inline-flex', alignItems: 'center', gap: 6,
               color: '#fff', textDecoration: 'none', fontWeight: 800, fontSize: 12.5,
               background: 'rgba(255,255,255,0.16)', padding: '6px 12px', borderRadius: 999,
-              whiteSpace: 'nowrap',
+              whiteSpace: 'nowrap', flexShrink: 0,
             }}
           >
             <ArrowLeft size={14} /> {theme.storeName}
           </Link>
 
-          <span style={{ fontSize: 10.5, fontWeight: 900, background: 'rgba(15,23,42,0.42)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 10.5, fontWeight: 900, background: 'rgba(15,23,42,0.42)', padding: '5px 10px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0 }}>
             {theme.badge}
           </span>
         </div>
