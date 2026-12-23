@@ -910,3 +910,347 @@ function ProductsListPage() {
                 </div>
               )
             })()}
+
+            {isInitialLoading ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 11 }}>
+                {[1, 2, 3, 4].map(n => (
+                  <div key={n} style={{ background: '#ffffff', borderRadius: 16, padding: 10, border: '1px solid #e2e8f0' }}>
+                    <div className="sv-skel" style={{ height: 120, borderRadius: 12, marginBottom: 10 }} />
+                    <div className="sv-skel" style={{ height: 14, width: '78%', borderRadius: 6, marginBottom: 6 }} />
+                    <div className="sv-skel" style={{ height: 12, width: '48%', borderRadius: 6 }} />
+                  </div>
+                ))}
+              </div>
+            ) : list.length === 0 ? (
+              <div style={{
+                background: '#ffffff',
+                borderRadius: 18,
+                border: `1px solid ${theme.cardBorder}`,
+                padding: '34px 16px',
+                textAlign: 'center',
+              }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 4 }}>No items found</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginBottom: 12 }}>Try clearing your search or category filter.</div>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: theme.accentDark,
+                      color: '#ffffff',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Show All Items
+                  </button>
+                )}
+              </div>
+            ) : theme.mode === 'cloud_kitchen' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {list.map((p, idx) => {
+                  const stock = Number(p.stock || 0)
+                  const qty = getCartQty(p.id)
+                  return (
+                    <Link
+                      key={p.id}
+                      to={`/product/${p.id}/`}
+                      className="sv-card-press sv-fade-up"
+                      style={{
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
+                        background: '#ffffff',
+                        borderRadius: 18,
+                        padding: '14px',
+                        border: '1px solid #ffe4e6',
+                        boxShadow: '0 4px 16px rgba(226, 55, 68, 0.07)',
+                        textDecoration: 'none',
+                        color: 'inherit',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 14,
+                      }}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                          <span style={{ width: 15, height: 15, border: '1.5px solid #16a34a', borderRadius: 4, display: 'grid', placeItems: 'center' }}>
+                            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a' }} />
+                          </span>
+                          <span style={{ fontSize: 10, fontWeight: 900, color: '#e23744', background: '#fff1f2', border: '1px solid #fecdd3', padding: '1.5px 6px', borderRadius: 5 }}>
+                            BESTSELLER
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10, fontWeight: 800, color: '#b45309', background: '#fef3c7', padding: '1.5px 6px', borderRadius: 5 }}>
+                            <Star size={10} fill="#b45309" /> 4.7
+                          </span>
+                        </div>
+
+                        <h3 style={{ fontSize: 16, fontWeight: 800, color: '#1c1c1c', margin: '0 0 3px', lineHeight: 1.25 }}>
+                          {p.name}
+                        </h3>
+                        <div style={{ fontSize: 15.5, fontWeight: 900, color: '#1c1c1c', marginBottom: 4 }}>
+                          ₹{Number(p.price).toFixed(0)}
+                        </div>
+                        <p style={{ fontSize: 12, color: '#696969', margin: 0, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          {p.description || 'Cooked fresh on order · Hot 45 min doorstep delivery.'}
+                        </p>
+                      </div>
+
+                      <div style={{ width: 116, flexShrink: 0, position: 'relative', paddingBottom: 15 }}>
+                        <div style={{ width: 116, height: 106, borderRadius: 16, overflow: 'hidden', background: '#fff1f2', border: '1px solid #ffe4e6' }}>
+                          <ProductArtwork product={p} />
+                        </div>
+
+                        <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 96 }}>
+                          {stock <= 0 ? (
+                            <div style={{ background: '#f1f5f9', color: '#94a3b8', fontSize: 10, fontWeight: 800, textAlign: 'center', padding: '5px 0', borderRadius: 9, border: '1px solid #e2e8f0' }}>
+                              SOLD OUT
+                            </div>
+                          ) : qty > 0 ? (
+                            <div style={{ background: '#e23744', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 10px', borderRadius: 9, fontSize: 13, fontWeight: 900, boxShadow: '0 6px 14px rgba(226,55,68,0.34)' }}>
+                              <span onClick={e => handleDecrement(e, p, qty)} style={{ cursor: 'pointer', padding: '0 3px' }}>−</span>
+                              <span>{qty}</span>
+                              <span onClick={e => handleIncrement(e, p, qty)} style={{ cursor: 'pointer', padding: '0 3px' }}>+</span>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={e => handleIncrement(e, p, 0)}
+                              className="sv-btn-press"
+                              style={{ width: '100%', background: '#ffffff', border: '1.5px solid #e23744', color: '#e23744', fontSize: 12.5, fontWeight: 900, padding: '5px 0', borderRadius: 9, cursor: 'pointer', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                            >
+                              ADD +
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : theme.mode === 'express_grocery' ? (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 10,
+              }}>
+                {list.map((p, idx) => {
+                  const stock = Number(p.stock || 0)
+                  const qty = getCartQty(p.id)
+                  return (
+                    <Link
+                      key={p.id}
+                      to={`/product/${p.id}/`}
+                      className="sv-card-press sv-fade-up"
+                      style={{
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
+                        background: '#ffffff',
+                        borderRadius: 15,
+                        padding: 10,
+                        border: '1px solid #e5e7eb',
+                        boxShadow: '0 2px 10px rgba(12, 131, 31, 0.05)',
+                        textDecoration: 'none',
+                        color: 'inherit',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <div>
+                        <div style={{ height: 120, borderRadius: 11, background: '#f8fafc', overflow: 'hidden', marginBottom: 8 }}>
+                          <ProductArtwork product={p} />
+                        </div>
+
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 9.5, fontWeight: 900, color: '#0c831f', background: '#ecfdf5', padding: '2px 6px', borderRadius: 5, marginBottom: 5 }}>
+                          <Zap size={10} fill="#0c831f" /> {theme.eta}
+                        </div>
+
+                        <h3 style={{ fontSize: 13.5, fontWeight: 700, color: '#1c1c1c', margin: '0 0 3px', lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 34 }}>
+                          {p.name}
+                        </h3>
+
+                        <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 600, marginBottom: 8 }}>
+                          {stock > 0 ? `1 Pack · ${stock} left` : 'Out of stock'}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: 15, fontWeight: 900, color: '#1c1c1c' }}>₹{Number(p.price).toFixed(0)}</span>
+
+                        {stock <= 0 ? (
+                          <span style={{ fontSize: 10.5, fontWeight: 700, color: '#9ca3af' }}>Out</span>
+                        ) : qty > 0 ? (
+                          <div onClick={e => { e.preventDefault(); e.stopPropagation() }} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: '#0c831f', color: '#fff', padding: '5px 9px', borderRadius: 8, fontSize: 12, fontWeight: 900 }}>
+                            <button type="button" onClick={e => handleDecrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Minus size={12} /></button>
+                            <span>{qty}</span>
+                            <button type="button" onClick={e => handleIncrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Plus size={12} /></button>
+                          </div>
+                        ) : (
+                          <button type="button" onClick={e => handleIncrement(e, p, 0)} className="sv-btn-press" style={{ padding: '5px 14px', borderRadius: 8, border: '1.5px solid #0c831f', background: '#f7fff9', color: '#0c831f', fontSize: 12, fontWeight: 900, cursor: 'pointer' }}>
+                            ADD
+                          </button>
+                        )}
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: 9,
+              }}>
+                {list.map((p, idx) => {
+                  const stock = Number(p.stock || 0)
+                  const qty = getCartQty(p.id)
+                  return (
+                    <Link
+                      key={p.id}
+                      to={`/product/${p.id}/`}
+                      className="sv-card-press sv-fade-up"
+                      style={{
+                        animationDelay: `${Math.min(idx * 20, 180)}ms`,
+                        background: '#ffffff',
+                        borderRadius: 10,
+                        overflow: 'hidden',
+                        border: '1px solid #e0e4eb',
+                        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                        textDecoration: 'none',
+                        color: 'inherit',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <div>
+                        <div style={{ position: 'relative', height: 146, background: '#f8fafc', overflow: 'hidden' }}>
+                          <ProductArtwork product={p} />
+                          <span style={{
+                            position: 'absolute', bottom: 6, left: 6,
+                            background: '#2874f0', color: '#ffffff',
+                            fontSize: 9, fontWeight: 800, padding: '2px 7px', borderRadius: 4,
+                          }}>
+                            ✓ Assured
+                          </span>
+                        </div>
+
+                        <div style={{ padding: '9px 10px 4px' }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', marginBottom: 2 }}>
+                            {p.category_name || 'ShopVerse'}
+                          </div>
+
+                          <h3 style={{ fontSize: 13.5, fontWeight: 600, color: '#111827', margin: '0 0 5px', lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                            {p.name}
+                          </h3>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, background: '#388e3c', color: '#ffffff', fontSize: 10.5, fontWeight: 800, padding: '1.5px 6px', borderRadius: 4 }}>
+                              4.5 <Star size={9} fill="#ffffff" />
+                            </span>
+                            <span style={{ fontSize: 10.5, color: stock > 0 ? '#6b7280' : '#dc2626', fontWeight: 600 }}>
+                              {stock > 0 ? `(${stock} left)` : 'Out of stock'}
+                            </span>
+                          </div>
+
+                          <div style={{ fontSize: 16, fontWeight: 900, color: '#111827' }}>
+                            ₹{Number(p.price).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                          </div>
+                          <div style={{ fontSize: 10.5, color: '#388e3c', fontWeight: 700, marginTop: 1 }}>
+                            Free 2-Day Delivery
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: '6px 10px 10px' }}>
+                        {stock <= 0 ? (
+                          <div style={{ width: '100%', textAlign: 'center', padding: '6px 0', borderRadius: 6, background: '#f1f5f9', color: '#94a3b8', fontSize: 11.5, fontWeight: 800 }}>
+                            Out of Stock
+                          </div>
+                        ) : qty > 0 ? (
+                          <div onClick={e => { e.preventDefault(); e.stopPropagation() }} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#2874f0', color: '#fff', padding: '6px 12px', borderRadius: 6, fontSize: 12.5, fontWeight: 900 }}>
+                            <button type="button" onClick={e => handleDecrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Minus size={13} /></button>
+                            <span>{qty} in Cart</span>
+                            <button type="button" onClick={e => handleIncrement(e, p, qty)} style={{ border: 'none', background: 'transparent', color: '#fff', padding: 0, display: 'flex', cursor: 'pointer' }}><Plus size={13} /></button>
+                          </div>
+                        ) : (
+                          <button type="button" onClick={e => handleIncrement(e, p, 0)} className="sv-btn-press" style={{ width: '100%', padding: '7px 0', borderRadius: 6, border: 'none', background: '#2874f0', color: '#ffffff', fontSize: 12, fontWeight: 800, cursor: 'pointer' }}>
+                            Add to Cart
+                          </button>
+                        )}
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </main>
+        </div>
+      )}
+
+      {storeCartCount > 0 && liveStatus.isOpen && (
+        <div
+          className="sv-cart-float"
+          style={{
+            position: 'fixed',
+            bottom: 14,
+            left: 12,
+            right: 12,
+            maxWidth: 520,
+            margin: '0 auto',
+            zIndex: 30,
+          }}
+        >
+          <Link
+            to="/cart/"
+            className="sv-btn-press"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              background: theme.heroGrad,
+              color: '#ffffff',
+              textDecoration: 'none',
+              padding: '12px 15px',
+              borderRadius: 16,
+              boxShadow: '0 14px 34px rgba(15, 23, 42, 0.36)',
+              border: '1px solid rgba(255,255,255,0.24)',
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 900 }}>
+                {storeCartCount} {storeCartCount === 1 ? 'Item' : 'Items'} · ₹{storeCartTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+              </div>
+              <div style={{ fontSize: 10.5, opacity: 0.88, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {selectedArea} · {theme.title}
+              </div>
+            </div>
+            <span style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              background: '#ffffff',
+              color: theme.accentDark,
+              fontSize: 12,
+              fontWeight: 900,
+              padding: '8px 14px',
+              borderRadius: 10,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+            }}>
+              <span>View Cart</span>
+              <ArrowRight size={14} />
+            </span>
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default ProductsListPage
