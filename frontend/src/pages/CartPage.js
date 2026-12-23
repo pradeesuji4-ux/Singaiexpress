@@ -130,7 +130,7 @@ function CartPage() {
     }
 
     if (cartTab === 'standard') {
-      localStorage.setItem('sv_active_store', 'standard')
+      localStorage.setItem('sv_active_store', 'standard'); window.dispatchEvent(new Event('sv-store-changed'))
       history.push('/checkout/cart/?business=standard')
       return
     }
@@ -207,7 +207,7 @@ function CartPage() {
 
       {/* 1. CLEAN TOP HEADER */}
       <header style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 20 }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', padding: '13px 76px 13px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ maxWidth: 760, margin: '0 auto', padding: '13px 72px 13px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
             onClick={() => history.push(backTarget)}
@@ -261,7 +261,7 @@ function CartPage() {
             onClick={() => {
               setCartTab('standard')
               localStorage.setItem('sv_last_cart_tab', 'standard')
-              localStorage.setItem('sv_active_store', 'standard')
+              localStorage.setItem('sv_active_store', 'standard'); window.dispatchEvent(new Event('sv-store-changed'))
             }}
             style={{
               background: cartTab === 'standard' ? '#ffffff' : '#e2e8f0',
@@ -287,7 +287,7 @@ function CartPage() {
             onClick={() => {
               setCartTab('express')
               localStorage.setItem('sv_last_cart_tab', 'express')
-              localStorage.setItem('sv_active_store', expressSubFilter === 'nightbite' ? 'nightbite' : 'daily_needs')
+              localStorage.setItem('sv_active_store', expressSubFilter === 'nightbite' ? 'nightbite' : 'daily_needs'); window.dispatchEvent(new Event('sv-store-changed'))
             }}
             style={{
               background: cartTab === 'express' ? '#ffffff' : '#e2e8f0',
@@ -407,8 +407,8 @@ function CartPage() {
                     type="button"
                     onClick={() => {
                       setExpressSubFilter(opt.id)
-                      if (opt.id === 'nightbite') localStorage.setItem('sv_active_store', 'nightbite')
-                      if (opt.id === 'daily_needs') localStorage.setItem('sv_active_store', 'daily_needs')
+                      if (opt.id === 'nightbite') { localStorage.setItem('sv_active_store', 'nightbite'); window.dispatchEvent(new Event('sv-store-changed')); }
+                      if (opt.id === 'daily_needs') { localStorage.setItem('sv_active_store', 'daily_needs'); window.dispatchEvent(new Event('sv-store-changed')); }
                     }}
                     style={{
                       border: isSel ? `1.5px solid ${opt.activeBg}` : '1px solid #cbd5e1',

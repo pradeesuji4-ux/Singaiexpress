@@ -17,10 +17,19 @@ function FloatingMenu() {
 
   const { userInfo } = useSelector(state => state.userLoginReducer || {})
   const cartItems = useSelector(state => state.cartReducer?.cartItems || [])
-  const wishlistCount = useSelector(state => state.wishlistReducer?.products?.length || 0)
 
   const queryParams = new URLSearchParams(location.search)
   const rawBiz = queryParams.get('business')
+  const [, setStoreSyncTick] = useState(0)
+  useEffect(() => {
+    const onStoreChange = () => setStoreSyncTick(t => t + 1)
+    window.addEventListener('sv-store-changed', onStoreChange)
+    window.addEventListener('storage', onStoreChange)
+    return () => {
+      window.removeEventListener('sv-store-changed', onStoreChange)
+      window.removeEventListener('storage', onStoreChange)
+    }
+  }, [])
   const activeBusiness = (rawBiz && rawBiz !== 'express_combo')
     ? rawBiz
     : (localStorage.getItem('sv_active_store') || 'standard')
@@ -319,25 +328,6 @@ function FloatingMenu() {
                       <div style={{ fontSize: 10.5, color: '#64748b' }}>Live tracking & history</div>
                     </div>
                     <ChevronRight size={15} color="#94a3b8" />
-                  </Link>
-
-                  <Link
-                    to="/wishlist/"
-                    className={`fm-nav-row ${isActive('/wishlist') ? 'active' : ''}`}
-                    onClick={() => setOpen(false)}
-                  >
-                    <span className="fm-ico-box" style={{ background: '#fff1f2', color: '#e11d48' }}>
-                      <Heart size={16} />
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 800 }}>Saved Wishlist</div>
-                      <div style={{ fontSize: 10.5, color: '#64748b' }}>Your favorite items</div>
-                    </div>
-                    {wishlistCount > 0 && (
-                      <span style={{ background: '#ffe4e6', color: '#be123c', fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 999 }}>
-                        {wishlistCount}
-                      </span>
-                    )}
                   </Link>
 
                   <Link

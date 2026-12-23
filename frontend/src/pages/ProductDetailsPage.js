@@ -239,22 +239,6 @@ function ProductDetailsPage() {
           <div style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: '#f8fafc', border: '1px solid #e2e8f0', minHeight: 260, maxHeight: 380 }}>
             <ProductArtwork product={product} />
 
-            <button
-              type="button"
-              onClick={handleWishlist}
-              className="sv-btn-tap"
-              style={{
-                position: 'absolute', top: 12, right: 12,
-                width: 38, height: 38, borderRadius: '50%',
-                border: '1px solid #e2e8f0', background: 'rgba(255,255,255,0.92)',
-                display: 'grid', placeItems: 'center', cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
-              }}
-              aria-label="Wishlist"
-            >
-              <Heart size={18} color={isWishlisted ? '#e11d48' : '#64748b'} fill={isWishlisted ? '#e11d48' : 'none'} />
-            </button>
-
             <span style={{
               position: 'absolute', bottom: 12, left: 12,
               background: stock > 0 ? '#0f172a' : '#dc2626',
