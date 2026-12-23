@@ -12,12 +12,12 @@ import {
     DELETE_USER_ADDRESS_RESET,
     GET_SINGLE_ADDRESS_RESET
 } from '../constants/index'
-import { useHistory } from 'react-router-dom'
+import { useHistory, useLocation } from 'react-router-dom'
 import CreateAddressComponent from '../components/CreateAddressComponent'
 import './AddressSettings.css'
 
 function AllAddressesOfUserPage() {
-    const history = useHistory()
+    const history = useHistory, useLocation()
     const dispatch = useDispatch()
 
     const [deleteAddress, setDeleteAddress] = useState(null)
@@ -36,6 +36,12 @@ function AllAddressesOfUserPage() {
 
     const tokenReducer = useSelector(state => state.checkTokenValidationReducer)
     const { error: tokenError } = tokenReducer
+
+    useEffect(() => {
+        if (location.search.includes('autoGps=1') || sessionStorage.getItem('sv_gps_address_draft')) {
+            setCreateAddress(true)
+        }
+    }, [location.search])
 
     useEffect(() => {
         if (!userInfo) {
