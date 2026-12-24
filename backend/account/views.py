@@ -1427,8 +1427,20 @@ class SuperAdminAICopilotView(APIView):
                 "max_tokens": 450
             }).encode("utf-8")
 
+            is_groq = api_key.startswith("gsk_")
+            api_url = "https://groq.com" if is_groq else "https://openai.com"
+            model_name = "llama-3.3-70b-versatile" if is_groq else "gpt-4o-mini"
+            payload = json.dumps({
+                "model": model_name,
+                "messages": [
+                    {"role": "system", "content": system_msg},
+                    {"role": "user", "content": f"LIVE WEBSITE DATA: {json.dumps(context_data)[:9000]}\n\nOWNER QUESTION/COMMAND: {prompt}"}
+                ],
+                "temperature": 0.4,
+                "max_tokens": 450
+            }).encode("utf-8")
             req = urllib.request.Request(
-                "https://openai.com",
+                api_url,
                 data=payload,
                 headers={
                     "Content-Type": "application/json",
