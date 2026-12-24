@@ -104,6 +104,7 @@ function SuperAdminDashboardPage() {
   const [voiceCommandText, setVoiceCommandText] = useState('')
   const [voiceFeedback, setVoiceFeedback] = useState('Tap Mic or type: "Ella shop product kaatu", "Total users ethana peru", or "Add product Chicken Biryani price 180 in NightBite"')
   const [voiceBusy, setVoiceBusy] = useState(false)
+  const [chatHistory, setChatHistory] = useState([{ q: 'System Ready', a: 'Ask anything about Sales, Users, Orders, Stock, or say "Add product Chicken Biryani price 180 in NightBite"' }])
   const recognitionRef = useRef(null)
 
   const [orderFilter, setOrderFilter] = useState('all')
@@ -142,6 +143,10 @@ function SuperAdminDashboardPage() {
   }
   const authHeader = { headers: { Authorization: `Bearer ${getToken()}` } }
 
+  const pushReply = (question, answer) => {
+    setVoiceFeedback(answer)
+    setChatHistory(prev => [...prev.slice(-2), { q: question, a: answer }])
+  }
   const speakResponse = (msg) => {
     setVoiceFeedback(msg)
   }
@@ -241,24 +246,25 @@ function SuperAdminDashboardPage() {
     const cmd = String(rawText || '').trim()
     if (!cmd) return
     const lower = cmd.toLowerCase()
-    setVoiceCommandText(cmd)
+    setVoiceCommandText('')
+    const replyAndLog = (ans) => pushReply(cmd, ans)
 
     if ((lower.includes('user') || lower.includes('customer') || lower.includes('peru')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many'))) {
       const totalU = data?.users?.length || 0
       const activeU = (data?.users || []).filter(u => u.is_active).length
       selectModule('users')
-      setVoiceFeedback(`👥 Total Registered Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Showing full user list below!`)
+      replyAndLog(`👥 Total Registered Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Showing full user list below!`)
       return
     }
     if (lower.includes('revenue') || lower.includes('sales') || lower.includes('income') || lower.includes('evlo') || lower.includes('yevadu') || lower.includes('today') || lower.includes('inki')) {
       const rev = Number(data?.summary?.total_revenue ?? (data?.orders || []).reduce((a, o) => a + Number(o.total_price || 0), 0))
       selectModule('analytics')
-      setVoiceFeedback(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} across ${(data?.orders || []).length} orders.`)
+      replyAndLog(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} across ${(data?.orders || []).length} orders.`)
       return
     }
     if ((lower.includes('order') || lower.includes('product')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many'))) {
       selectModule(lower.includes('product') ? 'visualizer' : 'orders')
-      setVoiceFeedback(`📊 Total Orders: ${(data?.orders || []).length} | Total Products: ${(data?.products || []).length} across all 3 stores.`)
+      replyAndLog(`📊 Total Orders: ${(data?.orders || []).length} | Total Products: ${(data?.products || []).length} across all 3 stores.`)
       return
     }
 
@@ -266,7 +272,7 @@ function SuperAdminDashboardPage() {
     if (lower.includes('pending') || lower.includes('active order') || lower.includes('new order')) {
       const pendingList = (data?.orders || []).filter(o => !String(o.status || '').toLowerCase().includes('deliver') && !String(o.status || '').toLowerCase().includes('cancel') && !String(o.status || '').toLowerCase().includes('not accepted'))
       selectModule('orders')
-      setVoiceFeedback(`📦 Active / Pending Orders: ${pendingList.length} orders waiting for dispatch (Total Orders: ${(data?.orders || []).length}).`)
+      replyAndLog(`📦 Active / Pending Orders: ${pendingList.length} orders waiting for dispatch (Total Orders: ${(data?.orders || []).length}).`)
       return
     }
     if (lower.includes('low stock') || lower.includes('out of stock') || lower.includes('stock')) {
@@ -292,14 +298,14 @@ function SuperAdminDashboardPage() {
       const todayEntry = (data?.daily_sales || [])[(data?.daily_sales || []).length - 1]
       const todayInfo = todayEntry ? ` | Latest Day (${todayEntry.date}): ₹${Number(todayEntry.revenue || 0).toLocaleString('en-IN')}` : ''
       selectModule('analytics')
-      setVoiceFeedback(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} (${(data?.orders || []).length} orders)${todayInfo}.`)
+      replyAndLog(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} (${(data?.orders || []).length} orders)${todayInfo}.`)
       return
     }
     if ((lower.includes('user') || lower.includes('customer') || lower.includes('peru')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many') || lower.includes('list'))) {
       const totalU = data?.users?.length || 0
       const activeU = (data?.users || []).filter(u => u.is_active).length
       selectModule('users')
-      setVoiceFeedback(`👥 Total Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Full customer list opened below!`)
+      replyAndLog(`👥 Total Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Full customer list opened below!`)
       return
     }
 
@@ -324,7 +330,7 @@ function SuperAdminDashboardPage() {
       cleanName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
 
       setVoiceBusy(true)
-      setVoiceFeedback(`⏳ Creating "${cleanName}" (₹${price}) in ${businessType} with auto-selected HD image...`)
+      replyAndLog(`⏳ Creating "${cleanName}" (₹${price}) in ${businessType} with auto-selected HD image...`)
 
       try {
         const autoImg = generateSmartProductImage(cleanName, businessType)
@@ -340,7 +346,7 @@ function SuperAdminDashboardPage() {
         selectModule('visualizer')
       } catch (err) {
         const errMsg = err.response?.data?.detail || 'Could not add product via voice.'
-        setVoiceFeedback(`❌ ${errMsg}`)
+        replyAndLog(`❌ ${errMsg}`)
         setAlert({ type: 'error', title: 'Voice Add Failed', message: errMsg, id: Date.now() })
       } finally {
         setVoiceBusy(false)
@@ -351,40 +357,40 @@ function SuperAdminDashboardPage() {
     if (lower.includes('ella shop') || lower.includes('all shop') || lower.includes('all store') || lower.includes('visual') || (lower.includes('product') && lower.includes('kaatu'))) {
       setProductStoreFilter('all')
       selectModule('visualizer')
-      setVoiceFeedback('👁️ Showing live 3-Store Visual Command Board with all products!')
+      replyAndLog('👁️ Showing live 3-Store Visual Command Board with all products!')
       return
     }
 
     if (lower.includes('open') || lower.includes('close')) {
       const mode = lower.includes('close') ? 'force_closed' : 'always_open'
       const label = mode === 'force_closed' ? 'CLOSED' : 'OPEN NOW'
-      if (lower.includes('night')) { handleTimingChange('nightbite', 'manualOverride', mode); setVoiceFeedback(`✅ NightBite store set to ${label}`); selectModule('visualizer'); return }
-      if (lower.includes('daily') || lower.includes('singai')) { handleTimingChange('daily_needs', 'manualOverride', mode); setVoiceFeedback(`✅ Daily Needs store set to ${label}`); selectModule('visualizer'); return }
-      if (lower.includes('shopverse') || lower.includes('standard')) { handleTimingChange('standard', 'manualOverride', mode); setVoiceFeedback(`✅ ShopVerse store set to ${label}`); selectModule('visualizer'); return }
+      if (lower.includes('night')) { handleTimingChange('nightbite', 'manualOverride', mode); replyAndLog(`✅ NightBite store set to ${label}`); selectModule('visualizer'); return }
+      if (lower.includes('daily') || lower.includes('singai')) { handleTimingChange('daily_needs', 'manualOverride', mode); replyAndLog(`✅ Daily Needs store set to ${label}`); selectModule('visualizer'); return }
+      if (lower.includes('shopverse') || lower.includes('standard')) { handleTimingChange('standard', 'manualOverride', mode); replyAndLog(`✅ ShopVerse store set to ${label}`); selectModule('visualizer'); return }
     }
 
     const orderNumMatch = lower.match(/order\s*#?\s*(\d+)/)
     if (orderNumMatch) {
       const oid = Number(orderNumMatch[1])
-      if (lower.includes('deliver')) { await handleOrderStatusChange(oid, 'delivered'); setVoiceFeedback(`✅ Order #${oid} marked DELIVERED!`); return }
-      if (lower.includes('ship') || lower.includes('dispatch')) { await handleOrderStatusChange(oid, 'shipped'); setVoiceFeedback(`✅ Order #${oid} marked OUT FOR DELIVERY!`); return }
-      if (lower.includes('accept') || lower.includes('paid')) { await handleOrderStatusChange(oid, 'paid'); setVoiceFeedback(`✅ Order #${oid} ACCEPTED & PAID!`); return }
+      if (lower.includes('deliver')) { await handleOrderStatusChange(oid, 'delivered'); replyAndLog(`✅ Order #${oid} marked DELIVERED!`); return }
+      if (lower.includes('ship') || lower.includes('dispatch')) { await handleOrderStatusChange(oid, 'shipped'); replyAndLog(`✅ Order #${oid} marked OUT FOR DELIVERY!`); return }
+      if (lower.includes('accept') || lower.includes('paid')) { await handleOrderStatusChange(oid, 'paid'); replyAndLog(`✅ Order #${oid} ACCEPTED & PAID!`); return }
     }
 
-    if (lower.includes('order')) { selectModule('orders'); setVoiceFeedback('🛒 Opened Order Management'); return }
-    if (lower.includes('pos') || lower.includes('bill')) { selectModule('pos'); setVoiceFeedback('🧾 Opened Quick POS Billing'); return }
-    if (lower.includes('product') || lower.includes('stock')) { selectModule('products'); setVoiceFeedback('📦 Opened Product Management'); return }
-    if (lower.includes('timing') || lower.includes('store')) { selectModule('timings'); setVoiceFeedback('⏰ Opened 3-Store Switchboard'); return }
-    if (lower.includes('offer') || lower.includes('banner')) { selectModule('offers'); setVoiceFeedback('🏷️ Opened Offers & Banners'); return }
-    if (lower.includes('zone') || lower.includes('village') || lower.includes('area')) { selectModule('zones'); setVoiceFeedback('📍 Opened Delivery Zones'); return }
-    if (lower.includes('payment') || lower.includes('upi')) { selectModule('payments'); setVoiceFeedback('💳 Opened Payments & UPI'); return }
-    if (lower.includes('user') || lower.includes('customer')) { selectModule('users'); setVoiceFeedback('👥 Opened Users & Customers'); return }
-    if (lower.includes('role') || lower.includes('staff')) { selectModule('roles'); setVoiceFeedback('🛡️ Opened Staff & Roles'); return }
-    if (lower.includes('report') || lower.includes('analytic') || lower.includes('sales')) { selectModule('analytics'); setVoiceFeedback('📊 Opened Sales Analytics'); return }
-    if (lower.includes('profit') || lower.includes('cost')) { selectModule('profit'); setVoiceFeedback('🧮 Opened Cost & Profit'); return }
-    if (lower.includes('system') || lower.includes('health')) { selectModule('system'); setVoiceFeedback('🖥️ Opened System Status'); return }
+    if (lower.includes('order')) { selectModule('orders'); replyAndLog('🛒 Opened Order Management'); return }
+    if (lower.includes('pos') || lower.includes('bill')) { selectModule('pos'); replyAndLog('🧾 Opened Quick POS Billing'); return }
+    if (lower.includes('product') || lower.includes('stock')) { selectModule('products'); replyAndLog('📦 Opened Product Management'); return }
+    if (lower.includes('timing') || lower.includes('store')) { selectModule('timings'); replyAndLog('⏰ Opened 3-Store Switchboard'); return }
+    if (lower.includes('offer') || lower.includes('banner')) { selectModule('offers'); replyAndLog('🏷️ Opened Offers & Banners'); return }
+    if (lower.includes('zone') || lower.includes('village') || lower.includes('area')) { selectModule('zones'); replyAndLog('📍 Opened Delivery Zones'); return }
+    if (lower.includes('payment') || lower.includes('upi')) { selectModule('payments'); replyAndLog('💳 Opened Payments & UPI'); return }
+    if (lower.includes('user') || lower.includes('customer')) { selectModule('users'); replyAndLog('👥 Opened Users & Customers'); return }
+    if (lower.includes('role') || lower.includes('staff')) { selectModule('roles'); replyAndLog('🛡️ Opened Staff & Roles'); return }
+    if (lower.includes('report') || lower.includes('analytic') || lower.includes('sales')) { selectModule('analytics'); replyAndLog('📊 Opened Sales Analytics'); return }
+    if (lower.includes('profit') || lower.includes('cost')) { selectModule('profit'); replyAndLog('🧮 Opened Cost & Profit'); return }
+    if (lower.includes('system') || lower.includes('health')) { selectModule('system'); replyAndLog('🖥️ Opened System Status'); return }
 
-    setVoiceFeedback(`Heard: "${cmd}". Try: "Total users ethana peru", "Ella shop product kaatu", or "Add product Biryani price 150 in NightBite".`)
+    replyAndLog(`Heard: "${cmd}". Try: "Total users ethana peru", "Ella shop product kaatu", or "Add product Biryani price 150 in NightBite".`)
   }
 
   const toggleVoiceMic = () => {
@@ -398,9 +404,9 @@ function SuperAdminDashboardPage() {
     recognition.lang = 'en-IN'
     recognition.interimResults = false
     recognition.maxAlternatives = 1
-    recognition.onstart = () => { setIsListening(true); setVoiceFeedback('🎙️ Listening... Speak your command now!') }
+    recognition.onstart = () => { setIsListening(true); replyAndLog('🎙️ Listening... Speak your command now!') }
     recognition.onresult = (event) => { const transcript = event.results[0][0].transcript; setIsListening(false); executeVoiceCommand(transcript) }
-    recognition.onerror = () => { setIsListening(false); setVoiceFeedback('⚠️ Could not hear clearly. Tap Mic again or type command below.') }
+    recognition.onerror = () => { setIsListening(false); replyAndLog('⚠️ Could not hear clearly. Tap Mic again or type command below.') }
     recognition.onend = () => setIsListening(false)
     recognitionRef.current = recognition
     recognition.start()
@@ -557,51 +563,61 @@ function SuperAdminDashboardPage() {
   return (
     <div className="container pb-5" style={{ maxWidth: 1080 }}>
       <style>{`
-        .sa-shell { padding: 8px 10px 80px; overflow-x: hidden; background: #f1f5f9; min-height: 100vh; }
+        .sa-shell { padding: 10px 10px 90px; overflow-x: hidden; background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 40%, #f1f5f9 100%); min-height: 100vh; }
         .sa-hero {
-          background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 48%, #050811 100%);
-          border: 1px solid rgba(148, 163, 184, 0.22);
-          box-shadow: 0 22px 50px rgba(2, 6, 23, 0.45);
+          background: radial-gradient(circle at 12% 10%, rgba(79, 70, 229, 0.38) 0%, transparent 45%),
+                      radial-gradient(circle at 88% 18%, rgba(16, 185, 129, 0.22) 0%, transparent 42%),
+                      linear-gradient(155deg, #040711 0%, #0b1224 55%, #131c36 100%);
+          border: 1px solid rgba(148, 163, 184, 0.25);
+          box-shadow: 0 24px 55px rgba(2, 6, 23, 0.5);
+        }
+        .sa-ai-box {
+          background: linear-gradient(145deg, rgba(30, 27, 75, 0.78), rgba(15, 23, 42, 0.92));
+          border: 1.5px solid rgba(129, 140, 248, 0.45);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 12px 30px rgba(30, 27, 75, 0.45);
+          backdrop-filter: blur(12px);
         }
         .pos-tile {
-          transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, background 0.32s ease, border-color 0.32s ease;
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, background 0.3s ease, border-color 0.3s ease;
           cursor: pointer;
           will-change: transform;
         }
         .pos-tile:hover {
           transform: translateY(-3px);
-          box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+          box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
         }
         .pos-tile:active {
           transform: scale(0.96);
         }
         .pos-panel {
-          animation: posSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08) !important;
+          animation: posSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+          box-shadow: 0 20px 45px rgba(15, 23, 42, 0.09) !important;
           border: 1px solid #e2e8f0 !important;
         }
         .sa-chip {
           transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .sa-chip:hover {
-          background: rgba(99, 102, 241, 0.32) !important;
-          border-color: rgba(165, 180, 252, 0.6) !important;
+          background: linear-gradient(135deg, rgba(99, 102, 241, 0.45), rgba(59, 130, 246, 0.35)) !important;
+          border-color: #a5b4fc !important;
           transform: translateY(-1.5px);
         }
         .sa-chip:active {
           transform: scale(0.95);
         }
+        .sa-bubble-in {
+          animation: bubblePop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        @keyframes bubblePop {
+          from { opacity: 0; transform: translateY(8px) scale(0.97); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
         @keyframes posSlideUp {
           from { opacity: 0; transform: translateY(16px) scale(0.985); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        @keyframes replyGlow {
-          0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
-          50% { box-shadow: 0 0 18px 2px rgba(52, 211, 153, 0.28); }
-          100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
-        }
         @keyframes micPulse {
-          0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+          0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
           70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
           100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
@@ -630,7 +646,7 @@ function SuperAdminDashboardPage() {
         </div>
 
         {/* AI VOICE COMMAND CONSOLE BAR */}
-        <div className="p-3 rounded-4 mb-3" style={{ background: 'rgba(37, 99, 235, 0.14)', border: '1.5px solid rgba(96, 165, 250, 0.4)' }}>
+        <div className="p-3 rounded-4 mb-3 sa-ai-box">
           <div className="d-flex align-items-center justify-content-between mb-2">
             <span className="small fw-bold text-info d-flex align-items-center gap-1">
               <Sparkles size={15} /> VOICE COMMAND CENTER (Tamil / English)
@@ -671,9 +687,13 @@ function SuperAdminDashboardPage() {
             </form>
           </div>
 
-          <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 12, background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(52, 211, 153, 0.45)', color: '#ecfdf5', fontSize: 13, fontWeight: 700, lineHeight: 1.4 }}>
-            <span style={{ color: '#34d399', fontSize: 11, display: 'block', marginBottom: 2 }}>💬 SYSTEM TEXT REPLY:</span>
-            {voiceFeedback}
+          <div className="mt-2 d-flex flex-column gap-2">
+            {chatHistory.map((item, idx) => (
+              <div key={idx} className="sa-bubble-in" style={{ padding: '9px 12px', borderRadius: 12, background: 'rgba(6, 11, 25, 0.85)', border: idx === chatHistory.length - 1 ? '1.5px solid rgba(52, 211, 153, 0.55)' : '1px solid rgba(148, 163, 184, 0.18)' }}>
+                <div style={{ fontSize: 11, color: '#93c5fd', fontWeight: 700, marginBottom: 2 }}>🧑‍💼 You: {item.q}</div>
+                <div style={{ fontSize: 13, color: '#ecfdf5', fontWeight: 700, lineHeight: 1.4 }}>{item.a}</div>
+              </div>
+            ))}
           </div>
 
           <div className="d-flex flex-wrap gap-1 mt-2">
