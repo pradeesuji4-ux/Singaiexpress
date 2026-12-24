@@ -94,7 +94,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     updateMarkerLabel(title)
 
     try {
-      const res = await fetch(`https://openstreetmap.org{lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`)
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`)
       const geo = await res.json()
       const a = geo.address || {}
       const shortName = a.village || a.suburb || a.neighbourhood || a.hamlet || a.road || a.town
@@ -169,10 +169,10 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         navigator.geolocation.getCurrentPosition(
           (pos2) => finishSuccess(pos2.coords.latitude, pos2.coords.longitude),
           (err) => handleFailure(err),
-          { enableHighAccuracy: false, timeout: 6000, maximumAge: 15000 }
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
         )
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
     )
   }
 
@@ -197,7 +197,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
     const timer = setTimeout(async () => {
       try {
-        const url = `https://openstreetmap.org{encodeURIComponent(q)}&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&limit=15&accept-language=en`
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&limit=15&accept-language=en`
         const res = await fetch(url)
         const list = await res.json()
         if (Array.isArray(list) && list.length > 0) {
@@ -235,7 +235,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    const googleStreet = L.tileLayer('https://google.com{x}&y={y}&z={z}', {
+    const googleStreet = L.tileLayer('https://mt1.google.com{x}&y={y}&z={z}', {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(map)
@@ -311,7 +311,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       mapObjRef.current.removeLayer(tileLayerRef.current)
     }
     const lyrs = nextStyle === 'hybrid' ? 'y' : 'm'
-    const newLayer = L.tileLayer(`https://google.com{lyrs}&x={x}&y={y}&z={z}`, {
+    const newLayer = L.tileLayer(`https://mt1.google.com{lyrs}&x={x}&y={y}&z={z}`, {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(mapObjRef.current)
