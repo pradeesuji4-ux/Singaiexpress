@@ -158,8 +158,11 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       if (settled) return
       settled = true
       setLocating(false)
-      setGpsError(err && err.code === 1 ? 'PERMISSION_DENIED' : 'GPS_OFF')
-      setShowLocationModal(true)
+      if (err && err.code === 1) {
+        setGpsError('Please allow Location permission in your browser to detect your location.')
+      } else {
+        setGpsError('Please turn on your device Location (GPS) and tap again.')
+      }
     }
 
     navigator.geolocation.getCurrentPosition(
@@ -465,6 +468,28 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
             <div ref={mapBoxRef} style={{ width: '100%', height: '315px', minHeight: '315px', zIndex: 1 }} />
 
+            {/* Clean inline GPS/Permission message */}
+            {gpsError && (
+              <div style={{
+                position: 'absolute',
+                bottom: 54,
+                left: 12,
+                right: 12,
+                zIndex: 820,
+                background: '#fef2f2',
+                border: '1px solid #fca5a5',
+                color: '#991b1b',
+                borderRadius: 10,
+                padding: '7px 12px',
+                fontSize: 12,
+                fontWeight: 700,
+                textAlign: 'center',
+                boxShadow: '0 4px 12px rgba(15,23,42,0.14)',
+              }}>
+                {gpsError}
+              </div>
+            )}
+
             {/* Locate me button */}
             <button
               type="button"
@@ -671,57 +696,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
         </form>
       )}
 
-      {showLocationModal && (
-        <div
-          onClick={() => setShowLocationModal(false)}
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)', zIndex: 1300,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%', maxWidth: 350,
-              background: '#ffffff', borderRadius: 20, padding: '20px 18px',
-              textAlign: 'center', boxShadow: '0 24px 48px rgba(15,23,42,0.32)',
-            }}
-          >
-            <div style={{
-              width: 48, height: 48, borderRadius: '50%', background: '#eff6ff', color: '#2563eb',
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10,
-            }}>
-              <Crosshair size={24} />
-            </div>
-            <h5 style={{ fontWeight: 900, fontSize: 16.5, color: '#0f172a', margin: '0 0 6px' }}>
-              Enable Location / GPS
-            </h5>
-            <p style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.45, margin: '0 0 14px' }}>
-              {gpsError === 'PERMISSION_DENIED'
-                ? 'Browser location permission is blocked. Tap the lock/settings icon in the address bar → Permissions → Location → Allow, or drag the map pin directly.'
-                : 'Turn ON your phone GPS location, then tap Retry GPS below or drag the pin on Google Maps.'}
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => setShowLocationModal(false)}
-                style={{ height: 40, borderRadius: 10, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
-              >
-                Drag Pin
-              </button>
-              <button
-                type="button"
-                onClick={() => { setShowLocationModal(false); handleUseCurrentLocation() }}
-                style={{ height: 40, borderRadius: 10, border: 'none', background: '#2563eb', color: '#ffffff', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}
-              >
-                Retry GPS
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      </div>
   )
 }
 
