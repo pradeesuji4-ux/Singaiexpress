@@ -106,6 +106,7 @@ function SuperAdminDashboardPage() {
   const [voiceCommandText, setVoiceCommandText] = useState('')
   const [voiceFeedback, setVoiceFeedback] = useState('Tap Mic or type: "Ella shop product kaatu", "Total users ethana peru", or "Add product Chicken Biryani price 180 in NightBite"')
   const [voiceBusy, setVoiceBusy] = useState(false)
+  const [openaiKey, setOpenaiKey] = useState(() => localStorage.getItem('sv_openai_key') || '')
   const [chatHistory, setChatHistory] = useState([{ q: 'System Ready', a: 'Ask anything about Sales, Users, Orders, Stock, or say "Add product Chicken Biryani price 180 in NightBite"' }])
   const recognitionRef = useRef(null)
 
@@ -262,6 +263,47 @@ function SuperAdminDashboardPage() {
     }
 
     try {
+      // Ask ChatGPT AI Copilot first if an API key is configured on backend or browser
+      const isDirectShortcut = lower.startsWith('add ') || lower.includes('add product') || lower.includes('podu') || lower.includes('delete') || lower.includes('open') || lower.includes('close')
+      if (!isDirectShortcut || openaiKey) {
+        try {
+          setVoiceBusy(true)
+          const liveSummary = {
+            revenue: data?.summary?.total_revenue,
+            total_orders: (data?.orders || []).length,
+            recent_orders: (data?.orders || []).slice(0, 8).map(o => ({ id: o.id, customer: o.customer_name, items: o.items, total: o.total_price, status: o.status, store: o.business_type })),
+            stores: data?.stores || [],
+            products: (data?.products || []).map(p => ({ id: p.id, name: p.name, price: p.price, stock: p.stock, profit: p.profit, store: p.business_type })),
+            total_users: (data?.users || []).length,
+          }
+          const aiRes = await axios.post(`${getApiBase()}/account/superadmin/ai-copilot/`, {
+            prompt: cmd,
+            context: liveSummary,
+            api_key: openaiKey,
+          }, authHeader)
+          setVoiceBusy(false)
+          if (aiRes.data && !aiRes.data.use_fallback && aiRes.data.reply) {
+            let replyClean = String(aiRes.data.reply)
+            const actionMatch = replyClean.match(/<ACTION>([\s\S]*?)<\/ACTION>/)
+            if (actionMatch) {
+              replyClean = replyClean.replace(actionMatch[0], '').trim()
+              try {
+                const act = JSON.parse(actionMatch[1])
+                if (act.type === 'store_toggle' && act.store) {
+                  handleTimingChange(act.store, 'manualOverride', act.mode || 'always_open')
+                } else if (act.type === 'order_status' && act.order_id) {
+                  await handleOrderStatusChange(Number(act.order_id), act.status || 'paid')
+                }
+              } catch {}
+            }
+            replyAndLog(`🤖 ChatGPT Analyst: ${replyClean}`)
+            return
+          }
+        } catch {
+          setVoiceBusy(false)
+        }
+      }
+
       // MODULE 15: CHECKOUT & DELIVERY FEES
       if (lower.includes('delivery charge') || lower.includes('delivery fee')) {
         const feeMatch = lower.match(/(\d+)/)
@@ -1657,6 +1699,14 @@ function SuperAdminDashboardPage() {
           <div>
             <h5 className="fw-bold mb-3">🖥️ System Management & Diagnostics</h5>
             <div className="p-3 rounded-4 border bg-light d-flex flex-column gap-3">
+              <div className="p-3 rounded-3 bg-white border">
+                <label className="small fw-bold text-dark d-block mb-1">🤖 ChatGPT (OpenAI) API Key — Live Website Analyst</label>
+                <div className="d-flex gap-2">
+                  <input type="password" className="form-control form-control-sm" placeholder="sk-proj-..." value={openaiKey} onChange={e => setOpenaiKey(e.target.value)} />
+                  <button type="button" onClick={() => { localStorage.setItem('sv_openai_key', openaiKey.trim()); setAlert({ type: 'success', title: 'ChatGPT Connected!', message: 'AI Analyst is now active for all questions.', id: Date.now() }) }} className="btn btn-sm btn-success fw-bold px-3">Save Key</button>
+                </div>
+                <small className="text-muted">Paste your OpenAI API key here (or set OPENAI_API_KEY on Render) to get full AI business analysis.</small>
+              </div>
               <div><strong>Backend Server:</strong> <span className="text-success fw-bold">{getApiBase()} (Connected)</span></div>
               <div><strong>Live Order Auto-Sync:</strong> <span className="badge bg-success">Active (Every 12 seconds + Sound Alert)</span></div>
               <div><strong>Delivery Center:</strong> {SINGAMPUNARI_CENTER.name} ({deliveryRadiusKm} km)</div>

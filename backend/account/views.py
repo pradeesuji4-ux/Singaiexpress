@@ -1382,3 +1382,62 @@ class UserProfilePhotoView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class SuperAdminAICopilotView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        allowed_emails = {"pradeepsivakumar004@gmail.com", "pradeesuji4@gmail.com"}
+        if not (user.is_superuser or user.is_staff or str(user.email).lower() in allowed_emails):
+            return Response({"detail": "SuperAdmin access required."}, status=status.HTTP_403_FORBIDDEN)
+
+        prompt = str(request.data.get("prompt", "")).strip()
+        context_data = request.data.get("context", {})
+        custom_key = str(request.data.get("api_key", "")).strip()
+        api_key = custom_key or os.environ.get("OPENAI_API_KEY", "").strip()
+
+        if not prompt:
+            return Response({"detail": "Prompt is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not api_key:
+            return Response({"use_fallback": True, "reply": ""}, status=status.HTTP_200_OK)
+
+        try:
+            import urllib.request
+            system_msg = (
+                "You are the AI Business Analyst & Operations Copilot for SingaiExpress (an e-commerce app in Singampunari with 3 stores: standard/ShopVerse, daily_needs/SingaiExpress, and nightbite/NightBite). "
+                "Analyze the live website JSON metrics provided and answer the owner's question clearly in friendly Tamil + English (Tanglish). "
+                "Keep answers concise, insightful, and action-oriented. "
+                "If the user explicitly asks to perform an action, include a JSON block at the very end wrapped in <ACTION>{...}</ACTION> with one of these formats: "
+                '{"type":"add_product","name":"...","price":100,"store":"nightbite|daily_needs|standard"} or '
+                '{"type":"update_product","name":"...","price":100,"stock":25,"new_name":"..."} or '
+                '{"type":"delete_product","name":"..."} or '
+                '{"type":"order_status","order_id":1,"status":"paid|shipped|delivered|rejected"} or '
+                '{"type":"store_toggle","store":"nightbite|daily_needs|standard|all","mode":"always_open|force_closed"}'
+            )
+            payload = json.dumps({
+                "model": "gpt-4o-mini",
+                "messages": [
+                    {"role": "system", "content": system_msg},
+                    {"role": "user", "content": f"LIVE WEBSITE DATA: {json.dumps(context_data)[:9000]}\n\nOWNER QUESTION/COMMAND: {prompt}"}
+                ],
+                "temperature": 0.4,
+                "max_tokens": 450
+            }).encode("utf-8")
+
+            req = urllib.request.Request(
+                "https://openai.com",
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}"
+                }
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                reply_text = body["choices"][0]["message"]["content"].strip()
+                return Response({"use_fallback": False, "reply": reply_text}, status=status.HTTP_200_OK)
+        except Exception as exc:
+            return Response({"use_fallback": True, "reply": "", "error": str(exc)}, status=status.HTTP_200_OK)
