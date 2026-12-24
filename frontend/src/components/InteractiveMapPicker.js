@@ -235,7 +235,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    const googleStreet = L.tileLayer('https://mt1.google.com{x}&y={y}&z={z}', {
+    const googleStreet = L.tileLayer('https://google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(map)
@@ -311,7 +311,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       mapObjRef.current.removeLayer(tileLayerRef.current)
     }
     const lyrs = nextStyle === 'hybrid' ? 'y' : 'm'
-    const newLayer = L.tileLayer(`https://mt1.google.com{lyrs}&x={x}&y={y}&z={z}`, {
+    const newLayer = L.tileLayer(`https://google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`, {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(mapObjRef.current)
