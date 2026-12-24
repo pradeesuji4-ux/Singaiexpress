@@ -852,6 +852,8 @@ function generateSmartProductImage(productName, storeType) {
         )}
       </div>
     </div>
+      </AuthAlertPopup>
+      </div>
   )
 }
 
