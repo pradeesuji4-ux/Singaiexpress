@@ -262,6 +262,47 @@ function SuperAdminDashboardPage() {
       return
     }
 
+    // SMART AUTO-RESPONSE ENGINE (Instant Answers in Text Reply Box)
+    if (lower.includes('pending') || lower.includes('active order') || lower.includes('new order')) {
+      const pendingList = (data?.orders || []).filter(o => !String(o.status || '').toLowerCase().includes('deliver') && !String(o.status || '').toLowerCase().includes('cancel') && !String(o.status || '').toLowerCase().includes('not accepted'))
+      selectModule('orders')
+      setVoiceFeedback(`📦 Active / Pending Orders: ${pendingList.length} orders waiting for dispatch (Total Orders: ${(data?.orders || []).length}).`)
+      return
+    }
+    if (lower.includes('low stock') || lower.includes('out of stock') || lower.includes('stock')) {
+      const lowItems = (data?.products || []).filter(p => Number(p.stock || 0) <= 5)
+      setLowStockOnly(true)
+      selectModule('products')
+      setVoiceFeedback(lowItems.length > 0
+        ? `⚠️ Low Stock Alert: ${lowItems.length} item(s) running low (${lowItems.map(i => i.name).join(', ')}).`
+        : `✅ All ${(data?.products || []).length} products have healthy stock levels!`)
+      return
+    }
+    if (lower.includes('best store') || lower.includes('top store') || lower.includes('store comparison')) {
+      const sortedStores = [...(data?.stores || [])].sort((a, b) => Number(b.revenue || 0) - Number(a.revenue || 0))
+      const top = sortedStores[0]
+      selectModule('analytics')
+      setVoiceFeedback(top
+        ? `🏆 Top Performing Store: ${String(top.business_type).toUpperCase()} with ₹${Number(top.revenue || 0).toLocaleString('en-IN')} (${top.orders_count} orders).`
+        : '📊 Store analytics loaded below.')
+      return
+    }
+    if (lower.includes('revenue') || lower.includes('sales') || lower.includes('income') || lower.includes('evlo') || lower.includes('yevadu') || lower.includes('today') || lower.includes('inki')) {
+      const rev = Number(data?.summary?.total_revenue ?? (data?.orders || []).reduce((a, o) => a + Number(o.total_price || 0), 0))
+      const todayEntry = (data?.daily_sales || [])[(data?.daily_sales || []).length - 1]
+      const todayInfo = todayEntry ? ` | Latest Day (${todayEntry.date}): ₹${Number(todayEntry.revenue || 0).toLocaleString('en-IN')}` : ''
+      selectModule('analytics')
+      setVoiceFeedback(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} (${(data?.orders || []).length} orders)${todayInfo}.`)
+      return
+    }
+    if ((lower.includes('user') || lower.includes('customer') || lower.includes('peru')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many') || lower.includes('list'))) {
+      const totalU = data?.users?.length || 0
+      const activeU = (data?.users || []).filter(u => u.is_active).length
+      selectModule('users')
+      setVoiceFeedback(`👥 Total Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Full customer list opened below!`)
+      return
+    }
+
     if (lower.includes('add product') || lower.includes('product add') || lower.includes('create product')) {
       let businessType = 'standard'
       if (lower.includes('nightbite') || lower.includes('night bite')) businessType = 'nightbite'
@@ -516,17 +557,59 @@ function SuperAdminDashboardPage() {
   return (
     <div className="container pb-5" style={{ maxWidth: 1080 }}>
       <style>{`
-        .pos-tile { transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer; }
-        .pos-tile:hover { transform: translateY(-2px); }
-        .pos-tile:active { transform: scale(0.98); }
-        .pos-panel { animation: posFade 0.28s ease both; }
-        @keyframes posFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        .sa-shell { padding: 8px 10px 80px; overflow-x: hidden; background: #f1f5f9; min-height: 100vh; }
+        .sa-hero {
+          background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 48%, #050811 100%);
+          border: 1px solid rgba(148, 163, 184, 0.22);
+          box-shadow: 0 22px 50px rgba(2, 6, 23, 0.45);
+        }
+        .pos-tile {
+          transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, background 0.32s ease, border-color 0.32s ease;
+          cursor: pointer;
+          will-change: transform;
+        }
+        .pos-tile:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 12px 26px rgba(0, 0, 0, 0.32);
+        }
+        .pos-tile:active {
+          transform: scale(0.96);
+        }
+        .pos-panel {
+          animation: posSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08) !important;
+          border: 1px solid #e2e8f0 !important;
+        }
+        .sa-chip {
+          transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .sa-chip:hover {
+          background: rgba(99, 102, 241, 0.32) !important;
+          border-color: rgba(165, 180, 252, 0.6) !important;
+          transform: translateY(-1.5px);
+        }
+        .sa-chip:active {
+          transform: scale(0.95);
+        }
+        @keyframes posSlideUp {
+          from { opacity: 0; transform: translateY(16px) scale(0.985); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes replyGlow {
+          0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
+          50% { box-shadow: 0 0 18px 2px rgba(52, 211, 153, 0.28); }
+          100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.25); }
+        }
+        @keyframes micPulse {
+          0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+          70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
       `}</style>
       <AuthAlertPopup alert={alert} onClose={() => setAlert(null)} />
 
       {/* MASTER COMMAND HEADER + AI VOICE ASSISTANT */}
-      <div className="rounded-4 shadow-sm p-3 p-md-4 mb-3" style={{ background: 'linear-gradient(145deg, #070b14 0%, #131d31 100%)', color: '#ffffff', border: '1px solid #334155' }}>
+      <div className="rounded-4 sa-hero p-3 p-md-4 mb-3" style={{ color: '#ffffff' }}>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', paddingRight: 48 }}>
           <div className="d-flex align-items-center gap-3">
             <div style={{ width: 48, height: 48, borderRadius: 14, background: 'linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(245, 158, 11, 0.12))', color: '#facc15', display: 'grid', placeItems: 'center', border: '1px solid rgba(250, 204, 21, 0.4)' }}>
@@ -595,10 +678,11 @@ function SuperAdminDashboardPage() {
 
           <div className="d-flex flex-wrap gap-1 mt-2">
             {[
-              { label: '👁️ Ella Shop Product Kaatu', cmd: 'Ella shop product kaatu' },
-              { label: '🛒 Orders Kaatu', cmd: 'Orders kaatu' },
-              { label: '🍲 + Add Biryani (NightBite)', cmd: 'Add product Chicken Biryani price 180 in NightBite' },
-              { label: '🍅 + Add Tomato (Daily Needs)', cmd: 'Add product Fresh Tomato price 40 in Daily Needs' },
+              { label: '💰 Inki Evlo Sales?', cmd: 'Inki evlo sales' },
+              { label: '👥 Total Users Ethana?', cmd: 'Total users ethana peru' },
+              { label: '👁️ Ella Shop Products', cmd: 'Ella shop product kaatu' },
+              { label: '📦 Pending Orders', cmd: 'Pending orders evlo' },
+              { label: '🍲 + Biryani ₹180', cmd: 'Add product Chicken Biryani price 180 in NightBite' },
               { label: '🟢 Open Daily Needs', cmd: 'Daily needs open pannu' },
             ].map((chip) => (
               <button
