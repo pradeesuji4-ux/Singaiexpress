@@ -165,16 +165,20 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
 
     navigator.geolocation.getCurrentPosition(
       (pos) => finishSuccess(pos.coords.latitude, pos.coords.longitude),
-      () => {
+      (err) => {
+        if (err && err.code === 1) {
+          handleFailure(err)
+          return
+        }
         navigator.geolocation.getCurrentPosition(
           (pos2) => finishSuccess(pos2.coords.latitude, pos2.coords.longitude),
-          (err) => handleFailure(err),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+          (err2) => handleFailure(err2),
+          { enableHighAccuracy: false, timeout: 3500, maximumAge: 0 }
         )
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 3500, maximumAge: 0 }
     )
-  }
+  }}
 
   useEffect(() => {
     const q = searchText.trim()
@@ -235,7 +239,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    const googleStreet = L.tileLayer('https://google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    const googleStreet = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(map)
@@ -311,7 +315,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       mapObjRef.current.removeLayer(tileLayerRef.current)
     }
     const lyrs = nextStyle === 'hybrid' ? 'y' : 'm'
-    const newLayer = L.tileLayer(`https://google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`, {
+    const newLayer = L.tileLayer(`https://mt1.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`, {
       maxZoom: 20,
       attribution: '&copy; Google Maps',
     }).addTo(mapObjRef.current)
