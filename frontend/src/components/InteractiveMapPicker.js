@@ -157,28 +157,28 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       settled = true
       setLocating(false)
       if (err && err.code === 1) {
-        setGpsError('Please allow Location permission in your browser to detect your location.')
+        setGpsError('Please allow Location permission in your browser.')
       } else {
         setGpsError('Please turn on your device Location (GPS) and tap again.')
       }
     }
 
+    const hardTimer = setTimeout(() => {
+      handleFailure({ code: 2 })
+    }, 4500)
+
     navigator.geolocation.getCurrentPosition(
-      (pos) => finishSuccess(pos.coords.latitude, pos.coords.longitude),
-      (err) => {
-        if (err && err.code === 1) {
-          handleFailure(err)
-          return
-        }
-        navigator.geolocation.getCurrentPosition(
-          (pos2) => finishSuccess(pos2.coords.latitude, pos2.coords.longitude),
-          (err2) => handleFailure(err2),
-          { enableHighAccuracy: false, timeout: 3500, maximumAge: 0 }
-        )
+      (pos) => {
+        clearTimeout(hardTimer)
+        finishSuccess(pos.coords.latitude, pos.coords.longitude)
       },
-      { enableHighAccuracy: true, timeout: 3500, maximumAge: 0 }
+      (err) => {
+        clearTimeout(hardTimer)
+        handleFailure(err)
+      },
+      { enableHighAccuracy: false, timeout: 4000, maximumAge: 0 }
     )
-  }}
+  }
 
   useEffect(() => {
     const q = searchText.trim()
@@ -291,10 +291,6 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     const t1 = setTimeout(() => { try { map.invalidateSize() } catch {} }, 120)
     const t2 = setTimeout(() => { try { map.invalidateSize() } catch {} }, 400)
     const t3 = setTimeout(() => { try { map.invalidateSize() } catch {} }, 900)
-
-    if (typeof initialLat !== 'number') {
-      setTimeout(() => { handleUseCurrentLocation() }, 350)
-    }
 
     return () => {
       clearTimeout(t1)
