@@ -850,11 +850,6 @@ function generateSmartProductImage(productName, storeType) {
             </div>
           </div>
         )}
-
-      </div>
-      </div>
-      </div>
-      </div>
       </div>
     </div>
   )
