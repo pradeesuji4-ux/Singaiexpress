@@ -6,7 +6,7 @@ import { getAllAddress } from '../actions/userActions'
 import { SINGAMPUNARI_CENTER, getDeliveryRadiusKm, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 import InteractiveMapPicker from './InteractiveMapPicker'
 
-const LOCAL_HUBS = [
+const BASE_HUBS = [
   { name: 'Singampunari Bus Stand', sub: 'Main Road, Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2016, lng: 78.4319 },
   { name: 'Singampunari Town', sub: 'Singampunari, Sivaganga District, Tamil Nadu 630502', pin: '630502', lat: 10.2022, lng: 78.4328 },
   { name: 'Amman Kovil Theru, Singampunari', sub: 'Singampunari, Tamil Nadu 630502', pin: '630502', lat: 10.2008, lng: 78.4305 },
@@ -17,8 +17,15 @@ const LOCAL_HUBS = [
   { name: 'S.S. Kottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.2320, lng: 78.4490 },
   { name: 'Mallakottai', sub: 'Singampunari Taluk, Tamil Nadu 630502', pin: '630502', lat: 10.1810, lng: 78.4040 },
   { name: 'Piranmalai', sub: 'Singampunari Taluk, Tamil Nadu 630501', pin: '630501', lat: 10.2440, lng: 78.4380 },
+  { name: 'Eriyur', sub: 'Singampunari Taluk, Sivaganga, Tamil Nadu 630502', pin: '630502', lat: 10.2580, lng: 78.4120 },
+  { name: 'Kottampatti', sub: 'Melur Taluk, Madurai District, Tamil Nadu 625103', pin: '625103', lat: 10.1815, lng: 78.3485 },
+  { name: 'Keelavalavu', sub: 'Melur Taluk, Madurai District, Tamil Nadu 625102', pin: '625102', lat: 10.1235, lng: 78.4190 },
   { name: 'Tirupattur', sub: 'Sivaganga District, Tamil Nadu 630211', pin: '630211', lat: 10.1050, lng: 78.5980 },
+  { name: 'Ponnamaravathi', sub: 'Pudukkottai District, Tamil Nadu 622407', pin: '622407', lat: 10.2775, lng: 78.5415 },
+  { name: 'Natham', sub: 'Dindigul District, Tamil Nadu 624401', pin: '624401', lat: 10.2265, lng: 78.2315 },
   { name: 'Melur', sub: 'Madurai District, Tamil Nadu 625106', pin: '625106', lat: 10.0315, lng: 78.3385 },
+  { name: 'Karaiyur', sub: 'Pudukkottai District, Tamil Nadu 622408', pin: '622408', lat: 10.3120, lng: 78.4980 },
+  { name: 'Pattamangalam', sub: 'Tirupattur Taluk, Sivaganga, Tamil Nadu 630211', pin: '630211', lat: 10.0980, lng: 78.5720 },
 ]
 
 function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation }) {
@@ -27,6 +34,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
   const { addresses } = useSelector(state => state.getAllAddressesOfUserReducer || {})
 
   const [radiusKm, setRadiusKm] = useState(getDeliveryRadiusKm())
+  const [zoneMapPlaces, setZoneMapPlaces] = useState(BASE_HUBS)
   const [searchQuery, setSearchQuery] = useState('')
   const [liveResults, setLiveResults] = useState([])
   const [searchLoading, setSearchLoading] = useState(false)
@@ -48,6 +56,59 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
   }, [open, dispatch, userInfo])
 
+  // Fetch ALL villages/towns/places on the map within the exact configured radiusKm (e.g., 20 km)
+  useEffect(() => {
+    if (!open) return
+    const cacheKey = `sv_zone_places_${radiusKm}km`
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null')
+      if (Array.isArray(cached) && cached.length > 0) {
+        setZoneMapPlaces(cached)
+        return
+      }
+    } catch {}
+
+    const radiusMeters = Math.round(radiusKm * 1000)
+    const overpassQuery = `[out:json][timeout:12];node["place"~"^(city|town|village|hamlet|suburb|locality)$"]["name"](around:${radiusMeters},${SINGAMPUNARI_CENTER.lat},${SINGAMPUNARI_CENTER.lng});out body;`
+
+    fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: 'data=' + encodeURIComponent(overpassQuery),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (!data || !Array.isArray(data.elements)) return
+        const fetched = data.elements
+          .map(el => {
+            const name = el.tags?.['name:en'] || el.tags?.name
+            if (!name) return null
+            const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, el.lat, el.lon)
+            if (dist > radiusKm) return null
+            const district = el.tags?.['addr:district'] || 'Singampunari Region'
+            const pin = el.tags?.['addr:postcode'] || '630502'
+            return {
+              name,
+              sub: `${name}, ${district}, Tamil Nadu ${pin} (${dist.toFixed(1)} km)`,
+              pin,
+              lat: el.lat,
+              lng: el.lon,
+              dist,
+            }
+          })
+          .filter(Boolean)
+
+        const combined = [...BASE_HUBS]
+        fetched.forEach(fp => {
+          if (!combined.some(c => c.name.toLowerCase() === fp.name.toLowerCase())) {
+            combined.push(fp)
+          }
+        })
+        setZoneMapPlaces(combined)
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(combined)) } catch {}
+      })
+      .catch(() => {})
+  }, [open, radiusKm])
+
   useEffect(() => {
     const q = searchQuery.trim()
     if (!q) {
@@ -55,12 +116,18 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       return
     }
 
-    const localMatches = LOCAL_HUBS.filter(p => {
-      const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, p.lat, p.lng)
-      return dist <= radiusKm && `${p.name} ${p.sub} ${p.pin || ''}`.toLowerCase().includes(q.toLowerCase())
-    })
+    const localMatches = zoneMapPlaces
+      .filter(p => {
+        const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, p.lat, p.lng)
+        return dist <= radiusKm && `${p.name} ${p.sub} ${p.pin || ''}`.toLowerCase().includes(q.toLowerCase())
+      })
+      .sort((a, b) => {
+        const dA = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, a.lat, a.lng)
+        const dB = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, b.lat, b.lng)
+        return dA - dB
+      })
 
-    setLiveResults(localMatches)
+    setLiveResults(localMatches.slice(0, 15))
 
     const degDelta = (radiusKm + 2) / 111.0
     const minLon = (SINGAMPUNARI_CENTER.lng - degDelta).toFixed(4)
@@ -69,10 +136,11 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     const maxLat = (SINGAMPUNARI_CENTER.lat + degDelta).toFixed(4)
 
     const timer = setTimeout(async () => {
-      if (q.length < 3) return
+      if (q.length < 2) return
       setSearchLoading(true)
       try {
-        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q)}&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&limit=20&accept-language=en`)
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&limit=20&accept-language=en`
+        const res = await fetch(url)
         const rows = await res.json()
         if (Array.isArray(rows) && rows.length > 0) {
           const remoteMapped = rows
@@ -86,10 +154,11 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                 sub: r.display_name,
                 lat,
                 lng,
-                deliverable: dist <= radiusKm,
+                dist,
               }
             })
-            .filter(item => item.deliverable)
+            .filter(item => item.dist <= radiusKm)
+            .sort((a, b) => a.dist - b.dist)
 
           const merged = [...localMatches]
           remoteMapped.forEach(rm => {
@@ -97,14 +166,14 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
               merged.push(rm)
             }
           })
-          setLiveResults(merged.slice(0, 7))
+          setLiveResults(merged.slice(0, 15))
         }
       } catch {}
       setSearchLoading(false)
-    }, 300)
+    }, 280)
 
     return () => clearTimeout(timer)
-  }, [searchQuery, radiusKm])
+  }, [searchQuery, radiusKm, zoneMapPlaces])
 
   if (!open) return null
 
@@ -128,7 +197,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         setGpsLoading(false)
         setMapMode(true)
       },
-      { enableHighAccuracy: true, timeout: 4500, maximumAge: 30000 }
+      { enableHighAccuracy: false, timeout: 4000, maximumAge: 30000 }
     )
   }
 
@@ -209,7 +278,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         <div className="d-flex align-items-center justify-content-between mb-3">
           <div>
             <h5 className="fw-bold mb-0 text-dark">Select delivery location</h5>
-            <small className="text-muted">Singampunari & surrounding areas</small>
+            <small className="text-muted">Singampunari & surrounding areas ({radiusKm} km)</small>
           </div>
           <button
             type="button"
@@ -260,7 +329,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search village, street name, or pin code"
+                placeholder={`Search village, street, or pin within ${radiusKm} km`}
                 style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5 }}
               />
               {searchQuery && (
@@ -272,10 +341,10 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
             {searchQuery.trim().length > 0 && (
               <div className="mb-3">
-                {searchLoading && <div className="small text-muted mb-2">Searching locations...</div>}
+                {searchLoading && <div className="small text-muted mb-2">Searching map places within {radiusKm} km...</div>}
                 {liveResults.length === 0 && !searchLoading ? (
                   <div className="p-3 rounded-3 bg-light border small text-muted text-center">
-                    No deliverable locations found for "{searchQuery}".
+                    No places found within {radiusKm} km for "{searchQuery}".
                   </div>
                 ) : (
                   <div className="d-flex flex-column gap-1">
