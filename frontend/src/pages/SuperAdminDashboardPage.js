@@ -527,9 +527,9 @@ function SuperAdminDashboardPage() {
     recognition.lang = 'en-IN'
     recognition.interimResults = false
     recognition.maxAlternatives = 1
-    recognition.onstart = () => { setIsListening(true); replyAndLog('🎙️ Listening... Speak your command now!') }
+    recognition.onstart = () => { setIsListening(true); setVoiceFeedback('🎙️ Listening... Speak your command now!') }
     recognition.onresult = (event) => { const transcript = event.results[0][0].transcript; setIsListening(false); executeVoiceCommand(transcript) }
-    recognition.onerror = () => { setIsListening(false); replyAndLog('⚠️ Could not hear clearly. Tap Mic again or type command below.') }
+    recognition.onerror = () => { setIsListening(false); setVoiceFeedback('⚠️ Could not hear clearly. Tap Mic again or type command below.') }
     recognition.onend = () => setIsListening(false)
     recognitionRef.current = recognition
     recognition.start()
