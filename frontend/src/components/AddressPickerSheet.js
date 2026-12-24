@@ -62,6 +62,12 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
     setLiveResults(localMatches)
 
+    const degDelta = (radiusKm + 2) / 111.0
+    const minLon = (SINGAMPUNARI_CENTER.lng - degDelta).toFixed(4)
+    const maxLon = (SINGAMPUNARI_CENTER.lng + degDelta).toFixed(4)
+    const minLat = (SINGAMPUNARI_CENTER.lat - degDelta).toFixed(4)
+    const maxLat = (SINGAMPUNARI_CENTER.lat + degDelta).toFixed(4)
+
     const timer = setTimeout(async () => {
       if (q.length < 3) return
       setSearchLoading(true)
