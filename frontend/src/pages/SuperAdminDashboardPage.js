@@ -91,6 +91,385 @@ function generateSmartProductImage(productName, storeType) {
   } catch { return '' }
 }
 
+
+function SuperAdminDashboardPage() {
+  const history = useHistory()
+  const { userInfo } = useSelector(state => state.userLoginReducer || {})
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [activeMod, setActiveMod] = useState('visualizer')
+  const [alert, setAlert] = useState(null)
+
+  const [isListening, setIsListening] = useState(false)
+  const [voiceCommandText, setVoiceCommandText] = useState('')
+  const [voiceFeedback, setVoiceFeedback] = useState('Tap Mic or type: "Ella shop product kaatu", "Total users ethana peru", or "Add product Chicken Biryani price 180 in NightBite"')
+  const [voiceBusy, setVoiceBusy] = useState(false)
+  const recognitionRef = useRef(null)
+
+  const [orderFilter, setOrderFilter] = useState('all')
+  const [orderSearch, setOrderSearch] = useState('')
+  const [productSearch, setProductSearch] = useState('')
+  const [productStoreFilter, setProductStoreFilter] = useState('all')
+  const [lowStockOnly, setLowStockOnly] = useState(false)
+  const [userSearch, setUserSearch] = useState('')
+
+  const [posCustomerName, setPosCustomerName] = useState('')
+  const [posCustomerPhone, setPosCustomerPhone] = useState('')
+  const [posCart, setPosCart] = useState([])
+  const [posSearch, setPosSearch] = useState('')
+
+  const [newUsername, setNewUsername] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [newIsStaff, setNewIsStaff] = useState(false)
+  const [roleEmail, setRoleEmail] = useState('')
+  const [roleStore, setRoleStore] = useState('standard')
+  const [roleName, setRoleName] = useState('staff')
+
+  const [timingConfigs, setTimingConfigs] = useState(() => getStoreConfigs())
+  const [deliveryRadiusKm, setDeliveryRadiusKmState] = useState(() => getDeliveryRadiusKm())
+  const [offerConfigs, setOfferConfigs] = useState(() => getStoreOffers())
+  const [deliveryAreas, setDeliveryAreas] = useState(() => getDeliveryAreas())
+  const [paySettings, setPaySettings] = useState(() => getPaymentSettings())
+  const [newAreaInput, setNewAreaInput] = useState('')
+
+  const [siteNotice, setSiteNotice] = useState(() => localStorage.getItem('sv_site_notice') || 'Fast Delivery across Singampunari & surrounding villages!')
+  const [supportPhone, setSupportPhone] = useState(() => localStorage.getItem('sv_support_phone') || '')
+
+  const getToken = () => {
+    if (userInfo?.token) return userInfo.token
+    try { return JSON.parse(localStorage.getItem('userInfo') || '{}')?.token || '' } catch { return '' }
+  }
+  const authHeader = { headers: { Authorization: `Bearer ${getToken()}` } }
+
+  const speakResponse = (msg) => {
+    setVoiceFeedback(msg)
+  }
+
+  const playNewOrderRingtone = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (!AudioCtx) return
+      const ctx = new AudioCtx()
+      const notes = [880, 1108.73, 1318.51, 880, 1318.51]
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.18)
+        gain.gain.setValueAtTime(0.28, ctx.currentTime + idx * 0.18)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.16)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(ctx.currentTime + idx * 0.18)
+        osc.stop(ctx.currentTime + idx * 0.18 + 0.17)
+      })
+    } catch {}
+  }
+
+  const loadData = async (silent = false) => {
+    if (!getToken()) return
+    if (!silent) setLoading(true)
+    try {
+      const res = await axios.get(`${getApiBase()}/account/superadmin/overview/`, authHeader)
+      setData(res.data)
+      const ordersArr = res.data?.orders || []
+      if (ordersArr.length > 0) {
+        const latestId = Number(ordersArr[0].id || 0)
+        const prevId = Number(localStorage.getItem('sv_last_seen_order_id') || 0)
+        if (prevId > 0 && latestId > prevId) {
+          playNewOrderRingtone()
+          setAlert({
+            type: 'success',
+            title: `🔔 NEW ORDER #${latestId} RECEIVED!`,
+            message: `${ordersArr[0].customer_name || 'Customer'} ordered ${ordersArr[0].items || 'items'} (₹${ordersArr[0].total_price})`,
+            id: Date.now(),
+          })
+        }
+        if (latestId > prevId) localStorage.setItem('sv_last_seen_order_id', String(latestId))
+      }
+    } catch (err) {
+      if (!silent) {
+        setAlert({ type: 'error', title: 'Access Denied', message: err.response?.data?.detail || 'SuperAdmin access required.', id: Date.now() })
+      }
+    } finally {
+      if (!silent) setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    const isAdminUser = Boolean(
+      userInfo?.is_superuser || userInfo?.admin || userInfo?.is_staff ||
+      ['pradeepsivakumar004@gmail.com', 'pradeesuji4@gmail.com'].includes(String(userInfo?.email || '').toLowerCase())
+    )
+    if (!isAdminUser) {
+      history.replace('/home?business=standard')
+      return
+    }
+    loadData(false)
+    const poller = setInterval(() => loadData(true), 12000)
+    return () => clearInterval(poller)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userInfo, history])
+
+  const selectModule = (id) => {
+    setActiveMod(id)
+    setTimeout(() => {
+      document.getElementById('sa-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+  }
+
+  const handleTimingChange = (bKey, field, val) => {
+    const parsedVal = (field === 'openHour' || field === 'closeHour') ? Number(val) : val
+    const updated = { ...timingConfigs[bKey], [field]: parsedVal }
+    const allSaved = saveStoreConfig(bKey, updated)
+    setTimingConfigs(allSaved)
+    setAlert({ type: 'success', title: 'Store Timing Updated!', message: `${allSaved[bKey].name} updated live!`, id: Date.now() })
+  }
+
+  const handleOrderStatusChange = async (orderId, newStatus) => {
+    try {
+      await axios.post(`${getApiBase()}/account/order-status/${orderId}/`, { status: newStatus }, authHeader)
+      setAlert({ type: 'success', title: `Order #${orderId} Updated`, message: `Status changed to ${newStatus.toUpperCase()}`, id: Date.now() })
+      loadData(true)
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Update Failed', message: err.response?.data?.detail || 'Could not update order.', id: Date.now() })
+    }
+  }
+
+  const executeVoiceCommand = async (rawText) => {
+    const cmd = String(rawText || '').trim()
+    if (!cmd) return
+    const lower = cmd.toLowerCase()
+    setVoiceCommandText(cmd)
+
+    if ((lower.includes('user') || lower.includes('customer') || lower.includes('peru')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many'))) {
+      const totalU = data?.users?.length || 0
+      const activeU = (data?.users || []).filter(u => u.is_active).length
+      selectModule('users')
+      setVoiceFeedback(`👥 Total Registered Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Showing full user list below!`)
+      return
+    }
+    if ((lower.includes('revenue') || lower.includes('sales') || lower.includes('income') || lower.includes('evlo')) && (lower.includes('total') || lower.includes('evlo') || lower.includes('how much'))) {
+      const rev = Number(data?.summary?.total_revenue ?? (data?.orders || []).reduce((a, o) => a + Number(o.total_price || 0), 0))
+      selectModule('analytics')
+      setVoiceFeedback(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} across ${(data?.orders || []).length} orders.`)
+      return
+    }
+    if ((lower.includes('order') || lower.includes('product')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many'))) {
+      selectModule(lower.includes('product') ? 'visualizer' : 'orders')
+      setVoiceFeedback(`📊 Total Orders: ${(data?.orders || []).length} | Total Products: ${(data?.products || []).length} across all 3 stores.`)
+      return
+    }
+
+    if (lower.includes('add product') || lower.includes('product add') || lower.includes('create product')) {
+      let businessType = 'standard'
+      if (lower.includes('nightbite') || lower.includes('night bite')) businessType = 'nightbite'
+      else if (lower.includes('daily') || lower.includes('singai')) businessType = 'daily_needs'
+
+      const priceMatch = lower.match(/(?:price|rs|rupees|₹)\s*(\d+)/) || lower.match(/(\d+)\s*(?:rupees|rs)/)
+      const price = priceMatch ? Number(priceMatch[1]) : 99
+
+      let cleanName = cmd
+        .replace(/add product|product add|create product/gi, '')
+        .replace(/(?:price|rs|rupees|₹)\s*\d+/gi, '')
+        .replace(/\d+\s*(?:rupees|rs)/gi, '')
+        .replace(/\b(?:in|to|for)\s+(?:nightbite|night bite|daily needs|daily|singaiexpress|shopverse|shop verse)\b/gi, '')
+        .replace(/\b(?:nightbite|night bite|daily needs|shopverse)\b/gi, '')
+        .replace(/image.*$/gi, '')
+        .trim()
+
+      if (!cleanName) cleanName = 'New Store Item'
+      cleanName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
+
+      setVoiceBusy(true)
+      setVoiceFeedback(`⏳ Creating "${cleanName}" (₹${price}) in ${businessType} with auto-selected HD image...`)
+
+      try {
+        const autoImg = generateSmartProductImage(cleanName, businessType)
+        await axios.post(
+          `${getApiBase()}/api/product-create/`,
+          { name: cleanName, description: `${cleanName} - Added via SuperAdmin Voice Control`, price: price, business_type: businessType, stock: 25, image_data: autoImg },
+          { headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' } }
+        )
+        const msg = `✅ Added "${cleanName}" (₹${price}) with image to ${businessType.toUpperCase()}!`
+        setVoiceFeedback(msg)
+        setAlert({ type: 'success', title: 'Voice Product Added!', message: msg, id: Date.now() })
+        await loadData(true)
+        selectModule('visualizer')
+      } catch (err) {
+        const errMsg = err.response?.data?.detail || 'Could not add product via voice.'
+        setVoiceFeedback(`❌ ${errMsg}`)
+        setAlert({ type: 'error', title: 'Voice Add Failed', message: errMsg, id: Date.now() })
+      } finally {
+        setVoiceBusy(false)
+      }
+      return
+    }
+
+    if (lower.includes('ella shop') || lower.includes('all shop') || lower.includes('all store') || lower.includes('visual') || (lower.includes('product') && lower.includes('kaatu'))) {
+      setProductStoreFilter('all')
+      selectModule('visualizer')
+      setVoiceFeedback('👁️ Showing live 3-Store Visual Command Board with all products!')
+      return
+    }
+
+    if (lower.includes('open') || lower.includes('close')) {
+      const mode = lower.includes('close') ? 'force_closed' : 'always_open'
+      const label = mode === 'force_closed' ? 'CLOSED' : 'OPEN NOW'
+      if (lower.includes('night')) { handleTimingChange('nightbite', 'manualOverride', mode); setVoiceFeedback(`✅ NightBite store set to ${label}`); selectModule('visualizer'); return }
+      if (lower.includes('daily') || lower.includes('singai')) { handleTimingChange('daily_needs', 'manualOverride', mode); setVoiceFeedback(`✅ Daily Needs store set to ${label}`); selectModule('visualizer'); return }
+      if (lower.includes('shopverse') || lower.includes('standard')) { handleTimingChange('standard', 'manualOverride', mode); setVoiceFeedback(`✅ ShopVerse store set to ${label}`); selectModule('visualizer'); return }
+    }
+
+    const orderNumMatch = lower.match(/order\s*#?\s*(\d+)/)
+    if (orderNumMatch) {
+      const oid = Number(orderNumMatch[1])
+      if (lower.includes('deliver')) { await handleOrderStatusChange(oid, 'delivered'); setVoiceFeedback(`✅ Order #${oid} marked DELIVERED!`); return }
+      if (lower.includes('ship') || lower.includes('dispatch')) { await handleOrderStatusChange(oid, 'shipped'); setVoiceFeedback(`✅ Order #${oid} marked OUT FOR DELIVERY!`); return }
+      if (lower.includes('accept') || lower.includes('paid')) { await handleOrderStatusChange(oid, 'paid'); setVoiceFeedback(`✅ Order #${oid} ACCEPTED & PAID!`); return }
+    }
+
+    if (lower.includes('order')) { selectModule('orders'); setVoiceFeedback('🛒 Opened Order Management'); return }
+    if (lower.includes('pos') || lower.includes('bill')) { selectModule('pos'); setVoiceFeedback('🧾 Opened Quick POS Billing'); return }
+    if (lower.includes('product') || lower.includes('stock')) { selectModule('products'); setVoiceFeedback('📦 Opened Product Management'); return }
+    if (lower.includes('timing') || lower.includes('store')) { selectModule('timings'); setVoiceFeedback('⏰ Opened 3-Store Switchboard'); return }
+    if (lower.includes('offer') || lower.includes('banner')) { selectModule('offers'); setVoiceFeedback('🏷️ Opened Offers & Banners'); return }
+    if (lower.includes('zone') || lower.includes('village') || lower.includes('area')) { selectModule('zones'); setVoiceFeedback('📍 Opened Delivery Zones'); return }
+    if (lower.includes('payment') || lower.includes('upi')) { selectModule('payments'); setVoiceFeedback('💳 Opened Payments & UPI'); return }
+    if (lower.includes('user') || lower.includes('customer')) { selectModule('users'); setVoiceFeedback('👥 Opened Users & Customers'); return }
+    if (lower.includes('role') || lower.includes('staff')) { selectModule('roles'); setVoiceFeedback('🛡️ Opened Staff & Roles'); return }
+    if (lower.includes('report') || lower.includes('analytic') || lower.includes('sales')) { selectModule('analytics'); setVoiceFeedback('📊 Opened Sales Analytics'); return }
+    if (lower.includes('profit') || lower.includes('cost')) { selectModule('profit'); setVoiceFeedback('🧮 Opened Cost & Profit'); return }
+    if (lower.includes('system') || lower.includes('health')) { selectModule('system'); setVoiceFeedback('🖥️ Opened System Status'); return }
+
+    setVoiceFeedback(`Heard: "${cmd}". Try: "Total users ethana peru", "Ella shop product kaatu", or "Add product Biryani price 150 in NightBite".`)
+  }
+
+  const toggleVoiceMic = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setAlert({ type: 'info', title: 'Voice Input', message: 'Browser mic not supported here — type your command in the bar below!', id: Date.now() })
+      return
+    }
+    if (isListening && recognitionRef.current) { recognitionRef.current.stop(); setIsListening(false); return }
+    const recognition = new SpeechRecognition()
+    recognition.lang = 'en-IN'
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+    recognition.onstart = () => { setIsListening(true); setVoiceFeedback('🎙️ Listening... Speak your command now!') }
+    recognition.onresult = (event) => { const transcript = event.results[0][0].transcript; setIsListening(false); executeVoiceCommand(transcript) }
+    recognition.onerror = () => { setIsListening(false); setVoiceFeedback('⚠️ Could not hear clearly. Tap Mic again or type command below.') }
+    recognition.onend = () => setIsListening(false)
+    recognitionRef.current = recognition
+    recognition.start()
+  }
+
+  const runAction = async (payload, onSuccessReset = null) => {
+    try {
+      const res = await axios.post(`${getApiBase()}/account/superadmin/action/`, payload, authHeader)
+      setAlert({ type: 'success', title: 'Updated', message: res.data.detail, id: Date.now() })
+      if (onSuccessReset) onSuccessReset()
+      loadData(true)
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Action Failed', message: err.response?.data?.detail || 'Could not complete action.', id: Date.now() })
+    }
+  }
+
+  const handleEditUser = (u) => {
+    const editedName = window.prompt('Edit Username:', u.username)
+    if (editedName === null) return
+    const editedEmail = window.prompt('Edit Email:', u.email)
+    if (editedEmail === null) return
+    runAction({ action: 'edit_user', user_id: u.id, username: editedName, email: editedEmail })
+  }
+
+  const handleDeleteProduct = async (prodId, prodName) => {
+    if (!window.confirm(`Delete "${prodName}" permanently?`)) return
+    try {
+      await axios.delete(`${getApiBase()}/api/product-delete/${prodId}/`, authHeader)
+      setAlert({ type: 'success', title: 'Deleted', message: `${prodName} removed from store.`, id: Date.now() })
+      loadData(true)
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Delete Failed', message: err.response?.data?.detail || 'Could not delete.', id: Date.now() })
+    }
+  }
+
+  const handleRejectOrderWithReason = (orderId) => {
+    const reason = window.prompt('Enter reason why this order cannot be accepted (shown to customer):', 'Product currently out of stock')
+    if (reason === null) return
+    handleOrderStatusChange(orderId, `Not Accepted: ${reason.trim() || 'Product currently out of stock'}`)
+  }
+
+  const handleDirectPhotoUpload = async (prodId, prodName, file) => {
+    if (!file) return
+    try {
+      const { dataUrl } = await compressImageFile(file, 720, 0.8)
+      if (!dataUrl || !dataUrl.startsWith('data:image')) {
+        setAlert({ type: 'error', title: 'Invalid Image', message: 'Please pick a valid photo.', id: Date.now() })
+        return
+      }
+      await axios.post(`${getApiBase()}/api/product-photo/${prodId}/`, { image_data: dataUrl }, authHeader)
+      setAlert({ type: 'success', title: 'Photo Updated!', message: `Live photo updated for "${prodName}"!`, id: Date.now() })
+      loadData(true)
+    } catch (err) {
+      setAlert({ type: 'error', title: 'Upload Failed', message: err.response?.data?.detail || 'Could not upload photo.', id: Date.now() })
+    }
+  }
+
+  const handleOfferFieldChange = (bType, field, value) => {
+    setOfferConfigs(saveStoreOffer(bType, { ...offerConfigs[bType], [field]: value }))
+  }
+
+  const handleAddDeliveryArea = (e) => {
+    e.preventDefault()
+    const trimmed = newAreaInput.trim()
+    if (!trimmed) return
+    setDeliveryAreas(saveDeliveryAreas([...deliveryAreas, trimmed]))
+    setNewAreaInput('')
+    setAlert({ type: 'success', title: 'Delivery Area Added', message: `"${trimmed}" is now live!`, id: Date.now() })
+  }
+
+  const handleRemoveDeliveryArea = (areaName) => {
+    if (deliveryAreas.length <= 1) {
+      setAlert({ type: 'error', title: 'Cannot Remove', message: 'At least 1 delivery area is required.', id: Date.now() })
+      return
+    }
+    setDeliveryAreas(saveDeliveryAreas(deliveryAreas.filter(a => a !== areaName)))
+    setAlert({ type: 'info', title: 'Area Removed', message: `"${areaName}" removed.`, id: Date.now() })
+  }
+
+  const openWhatsAppBill = (order) => {
+    const rawPhone = String(order.customer_phone || '').replace(/\D/g, '')
+    const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone
+    const text = encodeURIComponent(
+      `🧾 *SingaiExpress Order Receipt #${order.id}*\nCustomer: ${order.customer_name}\nItems: ${order.items}\nTotal: ₹${Number(order.total_price || 0).toFixed(2)}\nStatus: ${String(order.status || '').toUpperCase()}\nThank you for shopping with us!`
+    )
+    window.open(phone ? `https://wa.me{phone}?text=${text}` : `https://wa.me{text}`, '_blank')
+  }
+
+  const addToPosCart = (prod) => {
+    setPosCart(prev => {
+      const existing = prev.find(i => i.id === prod.id)
+      if (existing) return prev.map(i => i.id === prod.id ? { ...i, qty: i.qty + 1 } : i)
+      return [...prev, { id: prod.id, name: prod.name, price: Number(prod.price || 0), qty: 1 }]
+    })
+  }
+
+  const updatePosQty = (id, delta) => {
+    setPosCart(prev => prev.map(i => i.id === id ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0))
+  }
+
+  const sendPosWhatsAppReceipt = () => {
+    if (posCart.length === 0) return
+    const total = posCart.reduce((acc, i) => acc + i.price * i.qty, 0)
+    const lines = posCart.map(i => `• ${i.name} x${i.qty} = ₹${(i.price * i.qty).toFixed(0)}`).join('\n')
+    const rawPhone = posCustomerPhone.replace(/\D/g, '')
+    const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone
+    const msg = encodeURIComponent(`🧾 *SingaiExpress Quick Bill*\nCustomer: ${posCustomerName || 'Walk-in Customer'}\n${lines}\n--------------------\n*Grand Total: ₹${total.toFixed(2)}*\nThank you! Visit again.`)
+    window.open(phone ? `https://wa.me{phone}?text=${msg}` : `https://wa.me{msg}`, '_blank')
+  }
+
   if (loading) {
     return (
       <div className="container py-5 text-center">
