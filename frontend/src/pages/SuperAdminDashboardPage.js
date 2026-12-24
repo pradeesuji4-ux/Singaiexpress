@@ -258,18 +258,113 @@ function SuperAdminDashboardPage() {
     }
 
     try {
-      // 1. CHANGE APP / WEBSITE BRAND NAME GLOBALLY
+      // MODULE 14: SYSTEM & HEALTH
+      if (lower.includes('sync') || lower.includes('reload database') || lower.includes('refresh data')) {
+        await loadData(false)
+        selectModule('system')
+        replyAndLog('🔄 Database synced & reloaded with latest live records!')
+        return
+      }
+      if (lower.includes('ringtone') || lower.includes('test sound') || lower.includes('alarm')) {
+        playNewOrderRingtone()
+        selectModule('system')
+        replyAndLog('🔔 Played new order alert ringtone!')
+        return
+      }
+      if (lower.includes('system status') || lower.includes('server status')) {
+        selectModule('system')
+        replyAndLog(`🖥️ Server Connected (${getApiBase()}) · Live Auto-Sync: Active (12s) · Radius: ${deliveryRadiusKm} km`)
+        return
+      }
+
+      // MODULE 3: QUICK POS BILLING (Add item, Set Bill Customer Name/Phone, Send WhatsApp, Clear)
+      if (lower.startsWith('bill customer ') || lower.startsWith('pos customer ')) {
+        const rest = cmd.replace(/^(?:bill|pos)\s+customer\s+/i, '').trim()
+        const phMatch = rest.match(/(\d{10})/)
+        const cname = rest.replace(/\d{10}/g, '').trim()
+        if (cname) setPosCustomerName(cname)
+        if (phMatch) setPosCustomerPhone(phMatch[1])
+        selectModule('pos')
+        replyAndLog(`🧾 POS Bill Customer set: ${cname || posCustomerName || 'Walk-in'} ${phMatch ? '(' + phMatch[1] + ')' : ''}`)
+        return
+      }
+      if (lower.includes('to bill') || lower.includes('bill la') || lower.includes('pos add')) {
+        const matchedProd = (data?.products || []).find(p => lower.includes(String(p.name || '').toLowerCase()))
+        if (matchedProd) {
+          addToPosCart(matchedProd)
+          selectModule('pos')
+          replyAndLog(`🧾 Added "${matchedProd.name}" (₹${Number(matchedProd.price).toFixed(0)}) to Quick POS Bill!`)
+          return
+        }
+      }
+      if (lower.includes('clear bill') || lower.includes('reset bill')) {
+        setPosCart([]); setPosCustomerName(''); setPosCustomerPhone('')
+        selectModule('pos')
+        replyAndLog('🧹 Quick POS Bill cleared!')
+        return
+      }
+      if (lower.includes('send pos') || lower.includes('whatsapp receipt')) {
+        sendPosWhatsAppReceipt()
+        selectModule('pos')
+        replyAndLog('📲 Opened WhatsApp to send Quick POS Bill receipt!')
+        return
+      }
+
+      // MODULE 2: WHATSAPP BILL FOR ORDER #
+      if (lower.includes('whatsapp') && lower.match(/order\s*#?\s*(\d+)/)) {
+        const oid = Number(lower.match(/order\s*#?\s*(\d+)/)[1])
+        const ord = (data?.orders || []).find(o => Number(o.id) === oid)
+        if (ord) {
+          openWhatsAppBill(ord)
+          selectModule('orders')
+          replyAndLog(`📲 Opened WhatsApp bill for Order #${oid} (${ord.customer_name})!`)
+          return
+        }
+      }
+
+      // MODULE 12: GLOBAL BRAND NAME, SITE NOTICE & SUPPORT PHONE
       if (lower.includes('app name') || lower.includes('website name') || lower.includes('brand name') || lower.includes('site name')) {
         const newBrand = cmd.replace(/^(?:change|set|update)?\s*(?:app|website|brand|site)\s*name\s*(?:to|as)?\s*/i, '').replace(/mathu|panu|pannu/gi, '').trim()
         if (newBrand) {
           localStorage.setItem('sv_brand_name', newBrand)
           broadcastAppUpdate()
-          replyAndLog(`🌐 App Brand Name updated globally across all pages to: "${newBrand}"!`)
+          replyAndLog(`🌐 App Brand Name updated globally to: "${newBrand}"!`)
+          return
+        }
+      }
+      if (lower.includes('support') || lower.includes('care number') || lower.includes('whatsapp number')) {
+        const phMatch = cmd.match(/(\d{10})/)
+        if (phMatch) {
+          setSupportPhone(phMatch[1])
+          localStorage.setItem('sv_support_phone', phMatch[1])
+          broadcastAppUpdate()
+          selectModule('broadcast')
+          replyAndLog(`📞 Customer Support WhatsApp number updated to: ${phMatch[1]}`)
+          return
+        }
+      }
+      if (lower.startsWith('notice ') || lower.startsWith('announcement ') || lower.startsWith('banner ')) {
+        const noticeText = cmd.replace(/^(?:notice|announcement|banner)\s+/i, '').trim()
+        if (noticeText) {
+          setSiteNotice(noticeText)
+          localStorage.setItem('sv_site_notice', noticeText)
+          broadcastAppUpdate()
+          selectModule('broadcast')
+          replyAndLog(`📢 Live banner updated across entire app: "${noticeText}"`)
           return
         }
       }
 
-      // 2. ASSIGN STAFF / MANAGER / STORE ADMIN ROLE BY COMMAND
+      // MODULE 10: STAFF & ROLES (Assign / Remove role)
+      if ((lower.includes('remove role') || lower.includes('delete role')) && (data?.memberships || []).length > 0) {
+        const matchedMem = (data?.memberships || []).find(m => lower.includes(String(m.email || '').toLowerCase()) || lower.includes(String(m.username || '').toLowerCase()))
+        if (matchedMem) {
+          await runAction({ action: 'remove_role', membership_id: matchedMem.id })
+          selectModule('roles')
+          replyAndLog(`🗑️ Removed ${matchedMem.role} role from ${matchedMem.username}!`)
+          return
+        }
+      }
       if ((lower.includes('make ') || lower.includes('assign ')) && (lower.includes('staff') || lower.includes('manager') || lower.includes('admin'))) {
         const emailMatch = cmd.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/)
         if (emailMatch) {
@@ -282,48 +377,58 @@ function SuperAdminDashboardPage() {
         }
       }
 
-      // 3. CREATE NEW USER BY COMMAND (e.g., "Create user Arun email arun@gmail.com")
+      // MODULE 9: USERS & CUSTOMERS (Create / Edit / Block / Unblock / Delete)
       if (lower.startsWith('create user') || lower.startsWith('add user')) {
         const emailMatch = cmd.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/)
         const namePart = cmd.replace(/^(?:create|add)\s+user\s+/i, '').replace(/email.*$/i, '').trim() || 'NewUser'
         const emailVal = emailMatch ? emailMatch[1] : `${namePart.toLowerCase().replace(/\s+/g, '')}@singai.com`
         await runAction({ action: 'create_user', username: namePart, email: emailVal, password: 'User@1234', is_staff: lower.includes('staff') })
         selectModule('users')
-        replyAndLog(`👤 Created new user "${namePart}" (${emailVal}) with default password User@1234!`)
+        replyAndLog(`👤 Created user "${namePart}" (${emailVal}) · Password: User@1234`)
         return
       }
+      if (lower.startsWith('edit user ')) {
+        const matchedUser = (data?.users || []).find(u => !u.is_superuser && lower.includes(String(u.username || '').toLowerCase()))
+        if (matchedUser) {
+          const newUName = cmd.replace(/^edit\s+user\s+/i, '').replace(new RegExp(matchedUser.username, 'i'), '').replace(/\b(?:to|as|name)\b/gi, '').trim()
+          if (newUName) {
+            await runAction({ action: 'edit_user', user_id: matchedUser.id, username: newUName, email: matchedUser.email })
+            selectModule('users')
+            replyAndLog(`✏️ Updated user "${matchedUser.username}" ➔ "${newUName}"!`)
+            return
+          }
+        }
+      }
+      if ((lower.includes('block') || lower.includes('unblock') || lower.includes('delete user')) && (data?.users || []).length > 0) {
+        const matchedUser = (data?.users || []).find(u => !u.is_superuser && (lower.includes(String(u.username || '').toLowerCase()) || lower.includes(String(u.email || '').toLowerCase())))
+        if (matchedUser) {
+          const act = lower.includes('delete') ? 'delete_user' : 'toggle_user_block'
+          await runAction({ action: act, user_id: matchedUser.id })
+          selectModule('users')
+          replyAndLog(`✅ User "${matchedUser.username}" ${act === 'delete_user' ? 'deleted' : 'status toggled'}!`)
+          return
+        }
+      }
 
-      // 4. RENAME PRODUCT IN ANY SHOP
+      // MODULE 4: PRODUCT MANAGEMENT (Rename, Price, Stock, Delete, Add with Auto HD Image)
       if ((lower.includes('name') || lower.includes('peru') || lower.includes('rename')) && (lower.includes('to ') || lower.includes('mathu') || lower.includes('change') || lower.includes('nu '))) {
         const matchedProd = (data?.products || []).find(p => lower.includes(String(p.name || '').toLowerCase()))
         if (matchedProd) {
           const oldName = String(matchedProd.name || '')
           const regexOld = new RegExp(oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-          let newName = cmd
-            .replace(regexOld, '')
-            .replace(/change|rename|product|name|peru|to|nu|mathu|panu|pannu|in|shop|la|irukura|athu|ipdi/gi, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
+          let newName = cmd.replace(regexOld, '').replace(/change|rename|product|name|peru|to|nu|mathu|panu|pannu|in|shop|la|irukura|athu|ipdi/gi, ' ').replace(/\s+/g, ' ').trim()
           if (newName && newName.length >= 2) {
             newName = newName.charAt(0).toUpperCase() + newName.slice(1)
             setVoiceBusy(true)
             await axios.put(`${getApiBase()}/api/product-update/${matchedProd.id}/`, {
-              name: newName,
-              description: matchedProd.description || newName,
-              price: Number(matchedProd.price),
-              stock: Number(matchedProd.stock),
-              business_type: matchedProd.business_type,
+              name: newName, description: matchedProd.description || newName, price: Number(matchedProd.price), stock: Number(matchedProd.stock), business_type: matchedProd.business_type,
             }, authHeader)
-            await loadData(true)
-            selectModule('visualizer')
+            await loadData(true); selectModule('visualizer')
             replyAndLog(`✏️ Renamed "${oldName}" ➔ "${newName}" in ${matchedProd.business_type.toUpperCase()}!`)
-            setVoiceBusy(false)
-            return
+            setVoiceBusy(false); return
           }
         }
       }
-
-      // 5. UPDATE PRODUCT PRICE OR STOCK
       if ((lower.includes('price') || lower.includes('stock') || lower.includes('rate') || lower.includes('vilai')) && !lower.includes('add') && !lower.includes('podu') && !lower.includes('new')) {
         const numMatch = lower.match(/(\d+(?:\.\d+)?)/)
         const val = numMatch ? Number(numMatch[1]) : null
@@ -332,35 +437,27 @@ function SuperAdminDashboardPage() {
           setVoiceBusy(true)
           const isStock = lower.includes('stock')
           await axios.put(`${getApiBase()}/api/product-update/${matchedProd.id}/`, {
-            name: matchedProd.name,
-            description: matchedProd.description || matchedProd.name,
-            price: isStock ? Number(matchedProd.price) : val,
-            stock: isStock ? val : Number(matchedProd.stock),
-            business_type: matchedProd.business_type,
+            name: matchedProd.name, description: matchedProd.description || matchedProd.name, price: isStock ? Number(matchedProd.price) : val, stock: isStock ? val : Number(matchedProd.stock), business_type: matchedProd.business_type,
           }, authHeader)
-          await loadData(true)
-          selectModule('products')
-          replyAndLog(`✅ Updated "${matchedProd.name}" ${isStock ? 'Stock to ' + val : 'Price to ₹' + val} across the app!`)
-          setVoiceBusy(false)
-          return
+          await loadData(true); selectModule('products')
+          replyAndLog(`✅ Updated "${matchedProd.name}" ${isStock ? 'Stock to ' + val : 'Price to ₹' + val}!`)
+          setVoiceBusy(false); return
         }
       }
-
-      // 6. DELETE PRODUCT
       if (lower.includes('delete') || lower.includes('remove') || lower.includes('neekku') || lower.includes('thooku')) {
+        if (lower.includes('village') || lower.includes('area')) {
+          const areaToDel = deliveryAreas.find(a => lower.includes(a.toLowerCase()))
+          if (areaToDel) { handleRemoveDeliveryArea(areaToDel); selectModule('zones'); replyAndLog(`🗑️ Removed "${areaToDel}" from delivery zones!`); return }
+        }
         const matchedProd = (data?.products || []).find(p => lower.includes(String(p.name || '').toLowerCase()))
         if (matchedProd) {
           setVoiceBusy(true)
           await axios.delete(`${getApiBase()}/api/product-delete/${matchedProd.id}/`, authHeader)
-          await loadData(true)
-          selectModule('visualizer')
+          await loadData(true); selectModule('visualizer')
           replyAndLog(`🗑️ Deleted "${matchedProd.name}" from ${matchedProd.business_type.toUpperCase()}!`)
-          setVoiceBusy(false)
-          return
+          setVoiceBusy(false); return
         }
       }
-
-      // 7. ADD NEW PRODUCT WITH AUTO HD IMAGE
       const isAddIntent = lower.includes('add') || lower.includes('podu') || lower.includes('create') || lower.includes('new product') || lower.includes('vaikkanum') || (lower.includes('price') && /\d+/.test(lower))
       if (isAddIntent && !lower.includes('village') && !lower.includes('area')) {
         let businessType = 'standard'
@@ -369,52 +466,32 @@ function SuperAdminDashboardPage() {
 
         const priceMatch = lower.match(/(?:price|rate|rs|rupees|₹|vilai)?\s*(\d+(?:\.\d+)?)/)
         const price = priceMatch ? Number(priceMatch[1]) : 99
-
         let cleanName = cmd
           .replace(/add product|product add|create product|new product|add panu|add pannu|podu|vaikkanum|add|intha|oru|shop|la|irukura|neeye|image|vachi|nalla|nalalatha|set|panu|pannu/gi, ' ')
           .replace(/(?:price|rate|rs|rupees|₹|vilai)\s*\d+(?:\.\d+)?/gi, ' ')
           .replace(/\d+(?:\.\d+)?\s*(?:rupees|rs)?/gi, ' ')
           .replace(/\b(?:in|to|for|la)\s+(?:nightbite|night bite|daily needs|daily|singaiexpress|shopverse|shop verse)\b/gi, ' ')
           .replace(/\b(?:nightbite|night bite|daily needs|shopverse)\b/gi, ' ')
-          .replace(/\s+/g, ' ')
-          .trim()
+          .replace(/\s+/g, ' ').trim()
 
         if (!cleanName || cleanName.length < 2) cleanName = 'Special Item'
         cleanName = cleanName.replace(/\b\w/g, l => l.toUpperCase())
 
         setVoiceBusy(true)
         const autoImg = generateSmartProductImage(cleanName, businessType)
-        await axios.post(
-          `${getApiBase()}/api/product-create/`,
-          { name: cleanName, description: `${cleanName} - Freshly added`, price: price, business_type: businessType, stock: 25, image_data: autoImg },
-          { headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' } }
-        )
-        await loadData(true)
-        selectModule('visualizer')
+        await axios.post(`${getApiBase()}/api/product-create/`, {
+          name: cleanName, description: `${cleanName} - Freshly added`, price: price, business_type: businessType, stock: 25, image_data: autoImg
+        }, { headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' } })
+        await loadData(true); selectModule('visualizer')
         replyAndLog(`✅ Added "${cleanName}" (₹${price}) with HD image in ${businessType.toUpperCase()}!`)
-        setVoiceBusy(false)
-        return
+        setVoiceBusy(false); return
       }
 
-      // 8. USER BLOCK / UNBLOCK / DELETE
-      if ((lower.includes('block') || lower.includes('unblock') || lower.includes('delete user')) && (data?.users || []).length > 0) {
-        const matchedUser = (data?.users || []).find(u => !u.is_superuser && (lower.includes(String(u.username || '').toLowerCase()) || lower.includes(String(u.email || '').toLowerCase())))
-        if (matchedUser) {
-          const act = lower.includes('delete') ? 'delete_user' : 'toggle_user_block'
-          await runAction({ action: act, user_id: matchedUser.id })
-          selectModule('users')
-          replyAndLog(`✅ User "${matchedUser.username}" ${act === 'delete_user' ? 'deleted' : 'status updated'}!`)
-          return
-        }
-      }
-
-      // 9. ORDER STATUS CONTROL (Accept All, Order #, or Customer Name)
+      // MODULE 2: LIVE ORDERS (Accept All, Order #, or Customer Name)
       if (lower.includes('accept all') || lower.includes('all order accept')) {
         const pending = (data?.orders || []).filter(o => String(o.status || '').toLowerCase() === 'pending')
         for (const o of pending) { await handleOrderStatusChange(o.id, 'paid') }
-        selectModule('orders')
-        replyAndLog(`✅ Accepted all ${pending.length} pending order(s)!`)
-        return
+        selectModule('orders'); replyAndLog(`✅ Accepted all ${pending.length} pending order(s)!`); return
       }
       const orderNumMatch = lower.match(/order\s*#?\s*(\d+)/)
       if (orderNumMatch) {
@@ -428,24 +505,32 @@ function SuperAdminDashboardPage() {
         const matchedOrder = (data?.orders || []).find(o => lower.includes(String(o.customer_name || '').toLowerCase()))
         if (matchedOrder) {
           const st = lower.includes('deliver') ? 'delivered' : lower.includes('ship') ? 'shipped' : 'paid'
-          await handleOrderStatusChange(matchedOrder.id, st)
-          selectModule('orders')
-          replyAndLog(`✅ Order #${matchedOrder.id} (${matchedOrder.customer_name}) updated to ${st.toUpperCase()}!`)
-          return
+          await handleOrderStatusChange(matchedOrder.id, st); selectModule('orders')
+          replyAndLog(`✅ Order #${matchedOrder.id} (${matchedOrder.customer_name}) updated to ${st.toUpperCase()}!`); return
         }
       }
 
-      // 10. OFFERS, STORES OPEN/CLOSE, ZONES, UPI, GLOBAL NOTICE
-      if (lower.includes('offer') && !lower.includes('kaatu')) {
+      // MODULE 6: OFFERS & BANNERS (Headline & Subtitle)
+      if ((lower.includes('subtitle') || lower.includes('offer') || lower.includes('promo')) && !lower.includes('kaatu')) {
         let targetStore = lower.includes('night') ? 'nightbite' : (lower.includes('daily') || lower.includes('singai')) ? 'daily_needs' : 'standard'
-        const offerHeadline = cmd.replace(/^(?:set|change)?\s*offer\s+/i, '').replace(/\b(?:in|for|la)\s+(?:nightbite|daily needs|shopverse)\b/gi, '').trim()
-        if (offerHeadline) {
-          handleOfferFieldChange(targetStore, 'title', offerHeadline)
-          broadcastAppUpdate()
-          selectModule('offers')
-          replyAndLog(`🏷️ Offer updated across app for ${targetStore.toUpperCase()}: "${offerHeadline}"`)
-          return
+        const isSub = lower.includes('subtitle')
+        const offerText = cmd.replace(/^(?:set|change)?\s*(?:offer|subtitle|promo)\s+/i, '').replace(/\b(?:in|for|la)\s+(?:nightbite|daily needs|shopverse)\b/gi, '').trim()
+        if (offerText) {
+          handleOfferFieldChange(targetStore, isSub ? 'subtitle' : 'title', offerText); broadcastAppUpdate(); selectModule('offers')
+          replyAndLog(`🏷️ Offer ${isSub ? 'Subtitle' : 'Headline'} updated for ${targetStore.toUpperCase()}: "${offerText}"`); return
         }
+      }
+
+      // MODULE 5: 3-STORE SWITCH & OPERATING HOURS
+      const hoursMatch = lower.match(/(\d{1,2})\s*(?:to|-)\s*(\d{1,2})/)
+      if (hoursMatch && (lower.includes('hour') || lower.includes('time') || lower.includes('night') || lower.includes('daily') || lower.includes('shopverse'))) {
+        let targetStore = lower.includes('night') ? 'nightbite' : (lower.includes('daily') || lower.includes('singai')) ? 'daily_needs' : 'standard'
+        handleTimingChange(targetStore, 'openHour', Number(hoursMatch[1]))
+        handleTimingChange(targetStore, 'closeHour', Number(hoursMatch[2]))
+        handleTimingChange(targetStore, 'manualOverride', 'auto')
+        selectModule('timings')
+        replyAndLog(`⏰ Updated ${targetStore.toUpperCase()} schedule to ${hoursMatch[1]}:00 – ${hoursMatch[2]}:00!`)
+        return
       }
       if (lower.includes('open') || lower.includes('close')) {
         const mode = lower.includes('close') ? 'force_closed' : 'always_open'
@@ -458,10 +543,12 @@ function SuperAdminDashboardPage() {
           broadcastAppUpdate(); selectModule('visualizer'); replyAndLog(`✅ All 3 stores set to ${label}!`); return
         }
       }
+
+      // MODULE 7 & 8: DELIVERY ZONES & UPI
       const kmMatch = lower.match(/(\d+(?:\.\d+)?)\s*km/)
       if (kmMatch) {
         const saved = setDeliveryRadiusKm(kmMatch[1]); setDeliveryRadiusKmState(saved); broadcastAppUpdate(); selectModule('zones')
-        replyAndLog(`📍 Delivery radius updated across app to ${saved} KM!`); return
+        replyAndLog(`📍 Delivery radius updated to ${saved} KM!`); return
       }
       if (lower.startsWith('add village ') || lower.startsWith('add area ')) {
         const area = cmd.replace(/^add\s+(?:village|area)\s+/i, '').trim()
@@ -469,14 +556,16 @@ function SuperAdminDashboardPage() {
       }
       if (lower.includes('upi')) {
         const upiMatch = cmd.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+)/)
-        if (upiMatch) { setPaySettings(savePaymentSettings({ upiId: upiMatch[1] })); broadcastAppUpdate(); selectModule('payments'); replyAndLog(`💳 UPI ID updated across checkout to: ${upiMatch[1]}`); return }
-      }
-      if (lower.startsWith('notice ') || lower.startsWith('announcement ') || lower.startsWith('banner ')) {
-        const noticeText = cmd.replace(/^(?:notice|announcement|banner)\s+/i, '').trim()
-        if (noticeText) { setSiteNotice(noticeText); localStorage.setItem('sv_site_notice', noticeText); broadcastAppUpdate(); selectModule('broadcast'); replyAndLog(`📢 Live banner updated across entire app: "${noticeText}"`); return }
+        if (upiMatch) { setPaySettings(savePaymentSettings({ upiId: upiMatch[1] })); broadcastAppUpdate(); selectModule('payments'); replyAndLog(`💳 UPI ID updated to: ${upiMatch[1]}`); return }
       }
 
-      // 11. LIVE Q&A ANSWERS & MODULE NAVIGATION
+      // MODULES 1, 11, 13: LIVE Q&A ANSWERS & NAVIGATION ACROSS ALL 14 MODULES
+      if (lower.includes('profit') || lower.includes('margin') || lower.includes('cost')) {
+        const bestMarginProd = [...(data?.products || [])].sort((a, b) => Number(b.profit || 0) - Number(a.profit || 0))[0]
+        selectModule('profit')
+        replyAndLog(`🧮 Total Unit Margin Sum: ₹${totalProfitEst.toFixed(0)}${bestMarginProd ? ` · Top Margin Item: ${bestMarginProd.name} (+₹${Number(bestMarginProd.profit).toFixed(0)})` : ''}.`)
+        return
+      }
       if (lower.includes('pending') || lower.includes('active order') || lower.includes('new order')) {
         const pendingList = (data?.orders || []).filter(o => !String(o.status || '').toLowerCase().includes('deliver') && !String(o.status || '').toLowerCase().includes('cancel') && !String(o.status || '').toLowerCase().includes('not accepted'))
         selectModule('orders'); replyAndLog(`📦 Active / Pending Orders: ${pendingList.length} waiting (Total: ${(data?.orders || []).length}).`); return
@@ -495,7 +584,7 @@ function SuperAdminDashboardPage() {
         selectModule('users'); replyAndLog(`👥 Total Users: ${totalU} registered across your app.`); return
       }
 
-      if (lower.includes('ella shop') || lower.includes('all shop') || lower.includes('all store') || lower.includes('visual') || (lower.includes('product') && lower.includes('kaatu'))) { setProductStoreFilter('all'); selectModule('visualizer'); replyAndLog('👁️ Showing all 3 stores & products visually!'); return }
+      if (lower.includes('ella shop') || lower.includes('all shop') || lower.includes('all store') || lower.includes('visual') || (lower.includes('product') && lower.includes('kaatu'))) { setProductStoreFilter('all'); selectModule('visualizer'); replyAndLog('👁️ Showing 3-Store Visual Board!'); return }
       if (lower.includes('order')) { selectModule('orders'); replyAndLog('🛒 Opened Order Management'); return }
       if (lower.includes('pos') || lower.includes('bill')) { selectModule('pos'); replyAndLog('🧾 Opened Quick POS Billing'); return }
       if (lower.includes('product') || lower.includes('stock')) { selectModule('products'); replyAndLog('📦 Opened Product Management'); return }
@@ -506,10 +595,9 @@ function SuperAdminDashboardPage() {
       if (lower.includes('user')) { selectModule('users'); replyAndLog('👥 Opened Users & Customers'); return }
       if (lower.includes('role') || lower.includes('staff')) { selectModule('roles'); replyAndLog('🛡️ Opened Staff & Roles'); return }
       if (lower.includes('analytic') || lower.includes('report')) { selectModule('analytics'); replyAndLog('📊 Opened Sales Analytics'); return }
-      if (lower.includes('profit') || lower.includes('cost')) { selectModule('profit'); replyAndLog('🧮 Opened Cost & Profit'); return }
       if (lower.includes('system')) { selectModule('system'); replyAndLog('🖥️ Opened System Status'); return }
 
-      replyAndLog(`Ready! Try: "NightBite la Shawarma price 120 add panu", "Notice Free Delivery Today", "Accept all orders", or "Daily needs open pannu".`)
+      replyAndLog(`All 14 modules ready! Try: "Bill customer Ramesh 9876543210", "Add Biryani to bill", "Edit user Arun to Arun Kumar", "NightBite la Shawarma price 120 add panu", or "Sync database".`)
     } catch (err) {
       setVoiceBusy(false)
       replyAndLog(`❌ Error: ${err.response?.data?.detail || err.message || 'Action failed'}`)
