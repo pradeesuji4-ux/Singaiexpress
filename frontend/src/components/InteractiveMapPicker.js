@@ -216,25 +216,11 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
       zoomControl: false,
     })
 
-    // Google Maps Streets layer (lyrs=m) with reliable CartoDB Voyager fallback
-    const googleStreet = L.tileLayer('https://google.com{x}&y={y}&z={z}', {
-      maxZoom: 20,
-      attribution: '&copy; Google Maps',
-    })
-
-    googleStreet.on('tileerror', () => {
-      if (tileLayerRef.current === googleStreet) {
-        map.removeLayer(googleStreet)
-        const cartoFallback = L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-        }).addTo(map)
-        tileLayerRef.current = cartoFallback
-      }
-    })
-
-    googleStreet.addTo(map)
-    tileLayerRef.current = googleStreet
+    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map)
+    tileLayerRef.current = streetLayer
 
     const radiusKm = getDeliveryRadiusKm()
     L.circle([SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng], {
@@ -300,10 +286,12 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     if (tileLayerRef.current) {
       mapObjRef.current.removeLayer(tileLayerRef.current)
     }
-    const lyrs = nextStyle === 'hybrid' ? 'y' : 'm'
-    const newLayer = L.tileLayer(`https://google.com{lyrs}&x={x}&y={y}&z={z}`, {
-      maxZoom: 20,
-      attribution: '&copy; Google Maps',
+    const url = nextStyle === 'hybrid'
+      ? 'https://arcgisonline.com{z}/{y}/{x}'
+      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+    const newLayer = L.tileLayer(url, {
+      maxZoom: 19,
+      attribution: nextStyle === 'hybrid' ? '&copy; Esri Satellite' : '&copy; OpenStreetMap',
     }).addTo(mapObjRef.current)
     tileLayerRef.current = newLayer
   }
@@ -475,7 +463,7 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
               <span>{mapStyle === 'street' ? 'Satellite' : 'Map'}</span>
             </button>
 
-            <div ref={mapBoxRef} style={{ width: '100%', height: '100%' }} />
+            <div ref={mapBoxRef} style={{ width: '100%', height: '315px', minHeight: '315px', zIndex: 1 }} />
 
             {/* Locate me button */}
             <button

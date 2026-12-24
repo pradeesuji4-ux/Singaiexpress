@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
-import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react'
+import { X, Search, Crosshair, Home, MapPin, Plus, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { getAllAddress } from '../actions/userActions'
 import { SINGAMPUNARI_CENTER, getDeliveryRadiusKm, calculateDistanceKm, checkSingampunariServiceability } from '../utils/singampunariRadius'
 import InteractiveMapPicker from './InteractiveMapPicker'
@@ -48,11 +48,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
     }
   }, [open, dispatch, userInfo])
 
-  const activeHubs = LOCAL_HUBS.map(h => {
-    const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, h.lat, h.lng)
-    return { ...h, distanceKm: Number(dist.toFixed(1)), deliverable: dist <= radiusKm }
-  }).filter(h => h.deliverable)
-
   useEffect(() => {
     const q = searchQuery.trim()
     if (!q) {
@@ -60,43 +55,42 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       return
     }
 
-    const localMatches = LOCAL_HUBS.filter(p =>
-      `${p.name} ${p.sub} ${p.pin || ''}`.toLowerCase().includes(q.toLowerCase())
-    ).map(p => {
+    const localMatches = LOCAL_HUBS.filter(p => {
       const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, p.lat, p.lng)
-      return { ...p, distanceKm: Number(dist.toFixed(1)), deliverable: dist <= radiusKm }
-    }).sort((a, b) => Number(b.deliverable) - Number(a.deliverable))
+      return dist <= radiusKm && `${p.name} ${p.sub} ${p.pin || ''}`.toLowerCase().includes(q.toLowerCase())
+    })
 
     setLiveResults(localMatches)
 
     const timer = setTimeout(async () => {
-      if (q.length < 2) return
+      if (q.length < 3) return
       setSearchLoading(true)
       try {
         const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q + ', Singampunari, Tamil Nadu')}&limit=6&accept-language=en`)
         const rows = await res.json()
         if (Array.isArray(rows) && rows.length > 0) {
-          const remoteMapped = rows.map(r => {
-            const lat = parseFloat(r.lat)
-            const lng = parseFloat(r.lon)
-            const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, lat, lng)
-            const shortName = (r.display_name || '').split(',')[0]
-            return {
-              name: shortName,
-              sub: r.display_name,
-              lat,
-              lng,
-              distanceKm: Number(dist.toFixed(1)),
-              deliverable: dist <= radiusKm,
-            }
-          })
+          const remoteMapped = rows
+            .map(r => {
+              const lat = parseFloat(r.lat)
+              const lng = parseFloat(r.lon)
+              const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, lat, lng)
+              const shortName = (r.display_name || '').split(',')[0]
+              return {
+                name: shortName,
+                sub: r.display_name,
+                lat,
+                lng,
+                deliverable: dist <= radiusKm,
+              }
+            })
+            .filter(item => item.deliverable)
+
           const merged = [...localMatches]
           remoteMapped.forEach(rm => {
             if (!merged.some(m => m.name.toLowerCase() === rm.name.toLowerCase())) {
               merged.push(rm)
             }
           })
-          merged.sort((a, b) => Number(b.deliverable) - Number(a.deliverable))
           setLiveResults(merged.slice(0, 7))
         }
       } catch {}
@@ -133,21 +127,13 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
   }
 
   const handleQuickSelectHub = (hub) => {
-    const dist = calculateDistanceKm(SINGAMPUNARI_CENTER.lat, SINGAMPUNARI_CENTER.lng, hub.lat, hub.lng)
-    const isOk = dist <= radiusKm
-
-    if (!isOk) {
-      setStatusError(`Sorry, we only deliver within ${radiusKm} km of Singampunari. "${hub.name}" (${dist.toFixed(1)} km) is outside our delivery area.`)
-      return
-    }
-
     localStorage.setItem('sv_last_exact_gps', JSON.stringify({
       lat: hub.lat,
       lng: hub.lng,
       label: hub.name,
     }))
 
-    const locObj = {
+    onSelectLocation({
       id: `hub-${hub.name}`,
       tag: 'HOME',
       title: hub.name,
@@ -156,9 +142,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       lng: hub.lng,
       deliverable: true,
       warning: '',
-    }
-
-    onSelectLocation(locObj)
+    })
     setStatusError('')
     setSearchQuery('')
     onClose()
@@ -177,20 +161,17 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       title: `${addr.house_no}, ${addr.city}`,
       subtitle: `${fullStr} - ${addr.pin_code}`,
       deliverable: check.deliverable,
-      warning: check.deliverable ? '' : `Only available within ${radiusKm} km of Singampunari.`,
+      warning: check.deliverable ? '' : 'Sorry, we do not deliver to this location yet.',
     }
 
     onSelectLocation(nextLoc)
     if (!check.deliverable) {
-      setStatusError(`Only available within ${radiusKm} km of Singampunari.`)
+      setStatusError('Sorry, we do not deliver to this location yet.')
     } else {
       setStatusError('')
       onClose()
     }
   }
-
-  const deliverableMatches = liveResults.filter(p => p.deliverable)
-  const outsideMatches = liveResults.filter(p => !p.deliverable)
 
   return (
     <div style={{
@@ -222,7 +203,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
         <div className="d-flex align-items-center justify-content-between mb-3">
           <div>
             <h5 className="fw-bold mb-0 text-dark">Select delivery location</h5>
-            <small className="text-success fw-semibold">Active Zone: Within {radiusKm} km of Singampunari</small>
+            <small className="text-muted">Singampunari & surrounding areas</small>
           </div>
           <button
             type="button"
@@ -262,25 +243,22 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              border: searchQuery.trim()
-                ? (deliverableMatches.length > 0 ? '2px solid #16a34a' : '2px solid #f59e0b')
-                : '1.5px solid #cbd5e1',
+              border: '1.5px solid #cbd5e1',
               borderRadius: 12,
               padding: '9px 12px',
-              background: searchQuery.trim() && deliverableMatches.length > 0 ? '#f0fdf4' : '#ffffff',
+              background: '#ffffff',
               marginBottom: 12,
-              transition: 'all 0.2s ease',
             }}>
-              <Search size={16} color={searchQuery.trim() && deliverableMatches.length > 0 ? '#16a34a' : '#64748b'} />
+              <Search size={16} color="#64748b" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setStatusError('') }}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search village, street name, or pin code"
-                style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5, fontWeight: 600, color: '#0f172a' }}
+                style={{ border: 'none', outline: 'none', background: 'transparent', width: '100%', fontSize: 13.5 }}
               />
               {searchQuery && (
-                <button type="button" onClick={() => { setSearchQuery(''); setStatusError('') }} style={{ border: 'none', background: 'transparent', color: '#64748b', padding: 0, cursor: 'pointer' }}>
+                <button type="button" onClick={() => setSearchQuery('')} style={{ border: 'none', background: 'transparent', color: '#64748b', padding: 0, cursor: 'pointer' }}>
                   <X size={16} />
                 </button>
               )}
@@ -288,21 +266,24 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
             {searchQuery.trim().length > 0 && (
               <div className="mb-3">
-                {searchLoading && <div className="small text-muted mb-2">Checking serviceable areas...</div>}
-
-                {deliverableMatches.length > 0 && (
-                  <div className="d-flex flex-column gap-2 mb-2">
-                    {deliverableMatches.map((place, idx) => (
+                {searchLoading && <div className="small text-muted mb-2">Searching locations...</div>}
+                {liveResults.length === 0 && !searchLoading ? (
+                  <div className="p-3 rounded-3 bg-light border small text-muted text-center">
+                    No deliverable locations found for "{searchQuery}".
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-1">
+                    {liveResults.map((place, idx) => (
                       <button
-                        key={`ok-${place.name}-${idx}`}
+                        key={`${place.name}-${idx}`}
                         type="button"
                         onClick={() => handleQuickSelectHub(place)}
                         style={{
                           width: '100%',
-                          border: '1.5px solid #22c55e',
-                          borderRadius: 12,
-                          background: '#f0fdf4',
-                          padding: '10px 12px',
+                          border: 'none',
+                          borderBottom: '1px solid #f1f5f9',
+                          background: '#ffffff',
+                          padding: '10px 6px',
                           textAlign: 'left',
                           display: 'flex',
                           alignItems: 'flex-start',
@@ -310,15 +291,10 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                           cursor: 'pointer',
                         }}
                       >
-                        <MapPin size={18} color="#16a34a" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <MapPin size={18} color="#2874f0" style={{ marginTop: 2, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="d-flex align-items-center justify-content-between gap-2">
-                            <strong style={{ fontSize: 14, color: '#14532d' }}>{place.name}</strong>
-                            <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: '#dcfce7', color: '#15803d', whiteSpace: 'nowrap' }}>
-                              ✓ Deliverable ({place.distanceKm} km)
-                            </span>
-                          </div>
-                          <div style={{ fontSize: 12, color: '#166534', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <strong style={{ fontSize: 14, color: '#0f172a', display: 'block' }}>{place.name}</strong>
+                          <div style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {place.sub}
                           </div>
                         </div>
@@ -326,56 +302,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                     ))}
                   </div>
                 )}
-
-                {!searchLoading && deliverableMatches.length === 0 && (
-                  <div style={{
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    color: '#991b1b',
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    marginBottom: 8,
-                  }}>
-                    "{searchQuery}" is outside our {radiusKm} km delivery zone.
-                  </div>
-                )}
-
-                {/* Bottom Only Available For This Location Banner + Active Areas */}
-                <div style={{
-                  marginTop: 10,
-                  background: '#ecfdf5',
-                  border: '1.5px solid #6ee7b7',
-                  borderRadius: 12,
-                  padding: '10px 12px',
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 800, color: '#065f46', marginBottom: 6 }}>
-                    <ShieldCheck size={16} color="#059669" />
-                    <span>Only available for these locations ({radiusKm} km radius):</span>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {activeHubs.map(hub => (
-                      <button
-                        key={hub.name}
-                        type="button"
-                        onClick={() => handleQuickSelectHub(hub)}
-                        style={{
-                          border: '1px solid #10b981',
-                          background: '#ffffff',
-                          color: '#047857',
-                          borderRadius: 999,
-                          padding: '3px 10px',
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {hub.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
               </div>
             )}
 
@@ -432,7 +358,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
 
                 {savedList.length === 0 ? (
                   <div className="p-3 rounded-3 border bg-light text-center small text-muted">
-                    Tap <strong>Use my current location (Pin on Map)</strong>, search an area above, or tap <strong>+ Add New</strong>.
+                    Tap <strong>Use my current location (Pin on Map)</strong>, pick an area above, or tap <strong>+ Add New</strong>.
                   </div>
                 ) : (
                   <div className="d-flex flex-column gap-2">
@@ -471,11 +397,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                                   Selected
                                 </span>
                               )}
-                              {!check.deliverable && (
-                                <span style={{ fontSize: 10, fontWeight: 800, background: '#fee2e2', color: '#dc2626', padding: '1px 7px', borderRadius: 4 }}>
-                                  Not deliverable
-                                </span>
-                              )}
                             </div>
                             <div style={{ fontSize: 12, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {fullStr} - {addr.pin_code}
@@ -487,19 +408,6 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                     })}
                   </div>
                 )}
-
-                <div style={{
-                  marginTop: 14,
-                  background: '#ecfdf5',
-                  border: '1px solid #a7f3d0',
-                  borderRadius: 12,
-                  padding: '9px 12px',
-                  fontSize: 12,
-                  color: '#065f46',
-                  fontWeight: 700,
-                }}>
-                  Only available for locations within {radiusKm} km of Singampunari ({activeHubs.map(h => h.name).join(', ')})
-                </div>
               </>
             )}
           </>
