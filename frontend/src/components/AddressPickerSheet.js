@@ -327,40 +327,18 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
                   </div>
                 )}
 
-                {outsideMatches.length > 0 && (
-                  <div className="d-flex flex-column gap-1 mb-2">
-                    {outsideMatches.map((place, idx) => (
-                      <div
-                        key={`out-${place.name}-${idx}`}
-                        onClick={() => handleQuickSelectHub(place)}
-                        style={{
-                          width: '100%',
-                          border: '1px solid #fecaca',
-                          borderRadius: 10,
-                          background: '#fef2f2',
-                          padding: '8px 10px',
-                          textAlign: 'left',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: 8,
-                          opacity: 0.78,
-                          cursor: 'not-allowed',
-                        }}
-                      >
-                        <MapPin size={16} color="#dc2626" style={{ marginTop: 2, flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="d-flex align-items-center justify-content-between gap-2">
-                            <strong style={{ fontSize: 13, color: '#7f1d1d' }}>{place.name}</strong>
-                            <span style={{ fontSize: 10, fontWeight: 800, padding: '2px 7px', borderRadius: 999, background: '#fee2e2', color: '#dc2626' }}>
-                              Outside {radiusKm} km
-                            </span>
-                          </div>
-                          <div style={{ fontSize: 11.5, color: '#991b1b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {place.sub}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                {!searchLoading && deliverableMatches.length === 0 && (
+                  <div style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    color: '#991b1b',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    marginBottom: 8,
+                  }}>
+                    "{searchQuery}" is outside our {radiusKm} km delivery zone.
                   </div>
                 )}
 
