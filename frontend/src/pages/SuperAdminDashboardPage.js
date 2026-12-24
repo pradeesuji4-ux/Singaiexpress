@@ -250,7 +250,7 @@ function SuperAdminDashboardPage() {
       setVoiceFeedback(`👥 Total Registered Users: ${totalU} (Active: ${activeU}, Blocked: ${totalU - activeU}). Showing full user list below!`)
       return
     }
-    if ((lower.includes('revenue') || lower.includes('sales') || lower.includes('income') || lower.includes('evlo')) && (lower.includes('total') || lower.includes('evlo') || lower.includes('how much'))) {
+    if (lower.includes('revenue') || lower.includes('sales') || lower.includes('income') || lower.includes('evlo') || lower.includes('yevadu') || lower.includes('today') || lower.includes('inki')) {
       const rev = Number(data?.summary?.total_revenue ?? (data?.orders || []).reduce((a, o) => a + Number(o.total_price || 0), 0))
       selectModule('analytics')
       setVoiceFeedback(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} across ${(data?.orders || []).length} orders.`)
@@ -555,35 +555,35 @@ function SuperAdminDashboardPage() {
             {voiceBusy && <span className="badge bg-warning text-dark">Processing...</span>}
           </div>
 
-          <div className="d-flex gap-2 align-items-center">
+          <div className="d-flex gap-2 align-items-center" style={{ width: '100%' }}>
             <button
               type="button"
               onClick={toggleVoiceMic}
               style={{
-                width: 46, height: 46, borderRadius: '50%', border: 'none',
+                width: 42, height: 42, borderRadius: '50%', border: 'none',
                 background: isListening ? '#ef4444' : '#2563eb', color: '#ffffff',
                 display: 'grid', placeItems: 'center', flexShrink: 0, cursor: 'pointer',
                 animation: isListening ? 'micPulse 1.3s infinite' : 'none',
               }}
               title="Tap to Speak"
             >
-              {isListening ? <MicOff size={21} /> : <Mic size={21} />}
+              {isListening ? <MicOff size={19} /> : <Mic size={19} />}
             </button>
 
-            <form onSubmit={(e) => { e.preventDefault(); executeVoiceCommand(voiceCommandText) }} className="d-flex flex-fill gap-2">
+            <form onSubmit={(e) => { e.preventDefault(); executeVoiceCommand(voiceCommandText) }} className="d-flex align-items-center gap-2" style={{ flex: 1, minWidth: 0 }}>
               <input
                 type="text"
                 value={voiceCommandText}
                 onChange={(e) => setVoiceCommandText(e.target.value)}
-                placeholder='Say or type: "Add product Chicken Biryani price 180 in NightBite"...'
+                placeholder='Ask anything or give command...'
                 style={{
-                  flex: 1, height: 44, borderRadius: 12,
+                  flex: 1, minWidth: 0, width: '100%', height: 42, borderRadius: 12,
                   border: '1px solid rgba(255,255,255,0.22)', background: 'rgba(15, 23, 42, 0.85)',
-                  color: '#ffffff', padding: '0 14px', fontSize: 13.5, outline: 'none',
+                  color: '#ffffff', padding: '0 12px', fontSize: 13, outline: 'none',
                 }}
               />
-              <button type="submit" disabled={voiceBusy} className="btn btn-primary fw-bold px-3 d-inline-flex align-items-center gap-1" style={{ borderRadius: 12, height: 44 }}>
-                <Send size={15} /> Run
+              <button type="submit" disabled={voiceBusy} className="btn btn-primary fw-bold px-3 d-inline-flex align-items-center justify-content-center gap-1" style={{ borderRadius: 12, height: 42, flexShrink: 0 }}>
+                <Send size={14} /> Run
               </button>
             </form>
           </div>
@@ -617,7 +617,7 @@ function SuperAdminDashboardPage() {
         </div>
 
         {/* 4 LIVE KPI CARDS */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
           <div onClick={() => selectModule('payments')} className="pos-tile" style={{ background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: 14, padding: '11px 14px' }}>
             <div style={{ fontSize: 11, color: '#a7f3d0', fontWeight: 700 }}>TOTAL REVENUE</div>
             <div style={{ fontSize: 20, fontWeight: 900, color: '#34d399', marginTop: 2 }}>₹{totalRev.toLocaleString('en-IN')}</div>
@@ -651,7 +651,7 @@ function SuperAdminDashboardPage() {
         <div style={{ fontSize: 11, fontWeight: 800, color: '#94a3b8', letterSpacing: 0.7, marginBottom: 8 }}>
           ALL WEBSITE CONTROL MODULES ({MODULES.length}) — TAP OR USE VOICE
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           {MODULES.map(m => {
             const Icon = m.icon
             const isSelected = activeMod === m.id
@@ -666,9 +666,11 @@ function SuperAdminDashboardPage() {
                   background: isSelected ? m.color : 'rgba(255,255,255,0.06)',
                   border: isSelected ? '1.5px solid #ffffff' : '1px solid rgba(255,255,255,0.1)',
                   color: '#ffffff',
+                  minWidth: 0,
+                  overflow: 'hidden',
                 }}
               >
-                <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
                   <div style={{
                     width: 34, height: 34, borderRadius: 10,
                     background: isSelected ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.09)',
