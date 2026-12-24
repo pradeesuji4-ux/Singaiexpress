@@ -253,11 +253,25 @@ function InteractiveMapPicker({ initialLat, initialLng, initialSearch = '', onBa
     marker.on('dragend', () => {
       const p = marker.getLatLng()
       setCoords({ lat: p.lat, lng: p.lng })
+      map.panTo(p)
       reverseLookup(p.lat, p.lng)
+    })
+
+    map.on('move', () => {
+      const c = map.getCenter()
+      marker.setLatLng(c)
+    })
+
+    map.on('moveend', () => {
+      const c = map.getCenter()
+      marker.setLatLng(c)
+      setCoords({ lat: c.lat, lng: c.lng })
+      reverseLookup(c.lat, c.lng)
     })
 
     map.on('click', (e) => {
       marker.setLatLng(e.latlng)
+      map.panTo(e.latlng)
       setCoords({ lat: e.latlng.lat, lng: e.latlng.lng })
       reverseLookup(e.latlng.lat, e.latlng.lng)
     })
