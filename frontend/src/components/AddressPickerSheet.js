@@ -66,7 +66,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       if (q.length < 3) return
       setSearchLoading(true)
       try {
-        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q + ', Singampunari, Tamil Nadu')}&limit=6&accept-language=en`)
+        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q)}&viewbox=${minLon},${maxLat},${maxLon},${minLat}&bounded=1&limit=20&accept-language=en`)
         const rows = await res.json()
         if (Array.isArray(rows) && rows.length > 0) {
           const remoteMapped = rows
