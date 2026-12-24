@@ -687,7 +687,7 @@ function SuperAdminDashboardPage() {
         const rev = Number(data?.summary?.total_revenue ?? (data?.orders || []).reduce((a, o) => a + Number(o.total_price || 0), 0))
         selectModule('analytics'); replyAndLog(`💰 Total Revenue: ₹${rev.toLocaleString('en-IN')} across ${(data?.orders || []).length} orders.`); return
       }
-      if ((lower.includes('user') || lower.includes('customer') || lower.includes('peru')) && (lower.includes('ethana') || lower.includes('total') || lower.includes('count') || lower.includes('how many') || lower.includes('list'))) {
+      if ((lower.includes('user') || lower.includes('uses') || lower.includes('customer') || lower.includes('peru') || lower.includes('per ') || lower.includes('ganga')) && (lower.includes('ethana') || lower.includes('ethane') || lower.includes('total') || lower.includes('count') || lower.includes('how many') || lower.includes('list') || lower.includes('ganga'))) {
         const totalU = data?.users?.length || 0
         selectModule('users'); replyAndLog(`👥 Total Users: ${totalU} registered across your app.`); return
       }
