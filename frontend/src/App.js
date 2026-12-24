@@ -49,6 +49,10 @@ const AppLayout = () => {
       {!isAuthPage && <FloatingMenu />}
 
       <div className={isAuthPage ? 'login-fullscreen' : 'w-100 m-0 p-0'}>
+        {/* LIVE GLOBAL ADMIN ANNOUNCEMENT TICKER */}
+        <div id="sv_global_live_ticker" style={{ background: 'linear-gradient(90deg, #0f172a, #1e1b4b, #0f172a)', color: '#fde047', fontSize: 12, fontWeight: 700, textAlign: 'center', padding: '5px 12px', letterSpacing: 0.3, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+          📢 {localStorage.getItem('sv_site_notice') || 'Fast Delivery across Singampunari & surrounding villages!'}
+        </div>
         <Switch>
           <Route path="/" component={Login} exact />
           <ProtectedRoute path="/welcome" component={WelcomePage} exact />
