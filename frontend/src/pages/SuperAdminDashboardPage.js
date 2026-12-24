@@ -27,12 +27,14 @@ const MODULES = [
   { id: 'visualizer', title: '3-Store Visual Board', desc: 'All shops & products live view', icon: LayoutGrid, color: '#0284c7' },
   { id: 'orders', title: 'Order Management', desc: 'Accept, pack, dispatch & bills', icon: ShoppingCart, color: '#f59e0b' },
   { id: 'pos', title: 'Quick POS Bill', desc: 'Instant walk-in / phone bill', icon: Receipt, color: '#0ea5e9' },
-  { id: 'products', title: 'Product Management', desc: 'Add, price, photo & low stock', icon: Package, color: '#2563eb' },
+  { id: 'products', title: 'Product & Bulk Price', desc: 'Add, rename, photo & bulk %', icon: Package, color: '#2563eb' },
   { id: 'timings', title: '3-Store Switch', desc: 'Open/Close & live hours', icon: Clock, color: '#10b981' },
   { id: 'offers', title: 'Offers & Banners', desc: 'Edit promos & store deals', icon: Tag, color: '#ec4899' },
   { id: 'zones', title: 'Delivery Zones', desc: 'Singampunari KM & villages', icon: MapPin, color: '#06b6d4' },
+  { id: 'checkout_rules', title: 'Checkout & Fees', desc: 'Delivery fee & free limit', icon: Sparkles, color: '#f97316' },
   { id: 'payments', title: 'Payments & UPI', desc: 'UPI ID, ledger & settlements', icon: CreditCard, color: '#14b8a6' },
   { id: 'users', title: 'Users & Customers', desc: 'Create, edit, block & delete', icon: Users, color: '#8b5cf6' },
+  { id: 'crm', title: 'WhatsApp CRM', desc: 'Direct customer promo blast', icon: MessageCircle, color: '#16a34a' },
   { id: 'roles', title: 'Staff & Roles', desc: 'Store admin & staff access', icon: ShieldCheck, color: '#6366f1' },
   { id: 'analytics', title: 'Sales Analytics', desc: 'Store-wise & daily revenue', icon: BarChart3, color: '#f43f5e' },
   { id: 'broadcast', title: 'Site Banner Alert', desc: 'Live ticker & support phone', icon: Megaphone, color: '#d97706' },
@@ -135,6 +137,8 @@ function SuperAdminDashboardPage() {
   const [newAreaInput, setNewAreaInput] = useState('')
 
   const [siteNotice, setSiteNotice] = useState(() => localStorage.getItem('sv_site_notice') || 'Fast Delivery across Singampunari & surrounding villages!')
+  const [deliveryCharge, setDeliveryCharge] = useState(() => Number(localStorage.getItem('sv_delivery_charge') || 20))
+  const [freeDeliveryMin, setFreeDeliveryMin] = useState(() => Number(localStorage.getItem('sv_free_delivery_min') || 199))
   const [supportPhone, setSupportPhone] = useState(() => localStorage.getItem('sv_support_phone') || '')
 
   const getToken = () => {
@@ -258,6 +262,68 @@ function SuperAdminDashboardPage() {
     }
 
     try {
+      // MODULE 15: CHECKOUT & DELIVERY FEES
+      if (lower.includes('delivery charge') || lower.includes('delivery fee')) {
+        const feeMatch = lower.match(/(\d+)/)
+        if (feeMatch) {
+          const fee = Number(feeMatch[1])
+          setDeliveryCharge(fee)
+          localStorage.setItem('sv_delivery_charge', String(fee))
+          selectModule('checkout_rules')
+          replyAndLog(`🚚 Delivery Charge updated globally to ₹${fee}!`)
+          return
+        }
+      }
+      if (lower.includes('free delivery')) {
+        const minMatch = lower.match(/(\d+)/)
+        if (minMatch) {
+          const minAmt = Number(minMatch[1])
+          setFreeDeliveryMin(minAmt)
+          localStorage.setItem('sv_free_delivery_min', String(minAmt))
+          selectModule('checkout_rules')
+          replyAndLog(`🎁 Free Delivery threshold updated to orders above ₹${minAmt}!`)
+          return
+        }
+      }
+
+      // MODULE 4B: BULK STORE PRICE INCREASE / DISCOUNT BY %
+      if ((lower.includes('increase') || lower.includes('discount') || lower.includes('decrease')) && lower.includes('%')) {
+        const pctMatch = lower.match(/(\d+(?:\.\d+)?)\s*%/)
+        if (pctMatch) {
+          const pct = Number(pctMatch[1])
+          const isDec = lower.includes('discount') || lower.includes('decrease')
+          const factor = isDec ? (1 - pct / 100) : (1 + pct / 100)
+          const targetStore = lower.includes('night') ? 'nightbite' : (lower.includes('daily') || lower.includes('singai')) ? 'daily_needs' : lower.includes('shopverse') ? 'standard' : 'all'
+          const targets = (data?.products || []).filter(p => targetStore === 'all' || p.business_type === targetStore)
+          setVoiceBusy(true)
+          for (const p of targets) {
+            const newPrice = Math.max(1, Math.round(Number(p.price) * factor))
+            await axios.put(`${getApiBase()}/api/product-update/${p.id}/`, {
+              name: p.name, description: p.description || p.name, price: newPrice, stock: Number(p.stock), business_type: p.business_type
+            }, authHeader)
+          }
+          await loadData(true)
+          selectModule('products')
+          replyAndLog(`💹 Bulk ${isDec ? 'Discount' : 'Price Increase'} of ${pct}% applied to ${targets.length} item(s) in ${targetStore.toUpperCase()}!`)
+          setVoiceBusy(false)
+          return
+        }
+      }
+
+      // MODULE 16: WHATSAPP CRM DIRECT MESSAGE TO CUSTOMER
+      if (lower.startsWith('whatsapp customer ') || lower.startsWith('message customer ')) {
+        const matchedUser = (data?.users || []).find(u => lower.includes(String(u.username || '').toLowerCase()))
+        if (matchedUser) {
+          const rawPh = String(matchedUser.phone || '').replace(/\D/g, '')
+          const ph = rawPh.length === 10 ? `91${rawPh}` : rawPh
+          const msg = encodeURIComponent(`Hello ${matchedUser.username}! 🎉 Special offer live today on SingaiExpress: ${siteNotice}`)
+          window.open(ph ? `https://wa.me{ph}?text=${msg}` : `https://wa.me{msg}`, '_blank')
+          selectModule('crm')
+          replyAndLog(`💬 Opened WhatsApp promo chat with ${matchedUser.username}!`)
+          return
+        }
+      }
+
       // MODULE 14: SYSTEM & HEALTH
       if (lower.includes('sync') || lower.includes('reload database') || lower.includes('refresh data')) {
         await loadData(false)
@@ -1527,6 +1593,61 @@ function SuperAdminDashboardPage() {
                   <div className="text-end"><span className={`badge fs-6 ${Number(p.profit) > 0 ? 'bg-success' : 'bg-danger'}`}>+₹{Number(p.profit).toFixed(0)}</span></div>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* 15. CHECKOUT & DELIVERY FEES */}
+        {activeMod === 'checkout_rules' && (
+          <div>
+            <h5 className="fw-bold mb-1">✨ Checkout & Delivery Fee Controller</h5>
+            <small className="text-muted d-block mb-3">Set standard delivery fee and minimum order value for Free Delivery</small>
+            <div className="p-3 rounded-4 border bg-light d-flex flex-column gap-3">
+              <div>
+                <label className="small fw-bold text-dark d-block mb-1">Standard Delivery Fee (₹)</label>
+                <input type="number" className="form-control" value={deliveryCharge} onChange={e => setDeliveryCharge(Number(e.target.value))} />
+              </div>
+              <div>
+                <label className="small fw-bold text-dark d-block mb-1">Free Delivery Minimum Order (₹)</label>
+                <input type="number" className="form-control" value={freeDeliveryMin} onChange={e => setFreeDeliveryMin(Number(e.target.value))} />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem('sv_delivery_charge', String(deliveryCharge))
+                  localStorage.setItem('sv_free_delivery_min', String(freeDeliveryMin))
+                  setAlert({ type: 'success', title: 'Checkout Rules Saved!', message: `Fee ₹${deliveryCharge} · Free above ₹${freeDeliveryMin}`, id: Date.now() })
+                }}
+                className="btn btn-primary fw-bold align-self-start px-4"
+              >
+                Save Checkout Rules
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 16. WHATSAPP CRM */}
+        {activeMod === 'crm' && (
+          <div>
+            <h5 className="fw-bold mb-1">💬 Customer WhatsApp CRM & Promo Blast</h5>
+            <small className="text-muted d-block mb-3">Tap any customer to send direct WhatsApp offers or order follow-ups</small>
+            <div className="d-flex flex-column gap-2">
+              {users.filter(u => !u.is_superuser).map(u => {
+                const rawPh = String(u.phone || '').replace(/\D/g, '')
+                const ph = rawPh.length === 10 ? `91${rawPh}` : rawPh
+                const msg = encodeURIComponent(`Hi ${u.username}! 🎉 ${siteNotice}`)
+                return (
+                  <div key={u.id} className="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                      <strong>{u.username}</strong>
+                      <div className="small text-muted">📞 {u.phone || 'No Phone'} · {u.orders_count} orders · ₹{Number(u.total_spent || 0).toFixed(0)}</div>
+                    </div>
+                    <a href={ph ? `https://wa.me{ph}?text=${msg}` : `https://wa.me{msg}`} target="_blank" rel="noreferrer" className="btn btn-sm fw-bold" style={{ background: '#25D366', color: '#ffffff' }}>
+                      Send Offer
+                    </a>
+                  </div>
+                )
+              })}
             </div>
           </div>
         )}
