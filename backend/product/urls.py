@@ -45,6 +45,12 @@ urlpatterns = [
     ),
 
     path(
+        "product-photo/<int:pk>/",
+        views.ProductPhotoUploadView.as_view(),
+        name="product-photo"
+    ),
+
+    path(
         "product-update/<int:pk>/",
         views.ProductEditView.as_view(),
         name="product-update"

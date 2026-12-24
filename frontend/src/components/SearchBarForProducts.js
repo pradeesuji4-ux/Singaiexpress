@@ -10,7 +10,7 @@ function SearchBarForProducts() {
     const onSubmit = (e) => {
         e.preventDefault();
         if(searchTerm) {
-            history.push(`/?searchTerm=${searchTerm}`)
+            history.push(`/home?search=${encodeURIComponent(searchTerm)}`)
         }
     };
 

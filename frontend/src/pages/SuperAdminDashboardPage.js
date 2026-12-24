@@ -67,7 +67,7 @@ function SuperAdminDashboardPage() {
           setAlert({
             type: 'success',
             title: `🔔 NEW ORDER #${latestId} RECEIVED!`,
-            message: `${ordersArr[0].user_name || 'Customer'} ordered ${ordersArr[0].items_summary || 'items'} (₹${ordersArr[0].total_price})`,
+            message: `${ordersArr[0].customer_name || 'Customer'} ordered ${ordersArr[0].items || 'items'} (₹${ordersArr[0].total_price})`,
             id: Date.now(),
           })
         }
@@ -104,7 +104,7 @@ function SuperAdminDashboardPage() {
               setAlert({
                 type: 'success',
                 title: `🔔 NEW ORDER #${lid} RECEIVED!`,
-                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                message: `${ord[0].customer_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
                 id: Date.now(),
               })
             }
@@ -136,7 +136,7 @@ function SuperAdminDashboardPage() {
               setAlert({
                 type: 'success',
                 title: `🔔 NEW ORDER #${lid} RECEIVED!`,
-                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                message: `${ord[0].customer_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
                 id: Date.now(),
               })
             }
@@ -178,7 +178,7 @@ function SuperAdminDashboardPage() {
               setAlert({
                 type: 'success',
                 title: `🔔 NEW ORDER #${lid} RECEIVED!`,
-                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                message: `${ord[0].customer_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
                 id: Date.now(),
               })
             }
@@ -242,7 +242,7 @@ function SuperAdminDashboardPage() {
               setAlert({
                 type: 'success',
                 title: `🔔 NEW ORDER #${lid} RECEIVED!`,
-                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                message: `${ord[0].customer_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
                 id: Date.now(),
               })
             }
@@ -289,7 +289,7 @@ function SuperAdminDashboardPage() {
               setAlert({
                 type: 'success',
                 title: `🔔 NEW ORDER #${lid} RECEIVED!`,
-                message: `${ord[0].user_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
+                message: `${ord[0].customer_name || 'Customer'} placed a new order (₹${ord[0].total_price})`,
                 id: Date.now(),
               })
             }

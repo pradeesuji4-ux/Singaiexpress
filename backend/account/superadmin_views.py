@@ -293,4 +293,27 @@ class SuperAdminActionView(APIView):
             membership.delete()
             return Response({"detail": "Role removed."})
 
+
+        if action == "update_order_status":
+            order = OrderModel.objects.filter(pk=request.data.get("order_id")).first()
+            new_status = request.data.get("status")
+            if not order or new_status not in ("pending", "paid", "shipped", "delivered", "cancelled"):
+                return Response({"detail": "Invalid order or status."}, status=400)
+            order.status = new_status
+            if new_status in ("paid", "shipped", "delivered"):
+                order.paid_status = True
+            if new_status == "delivered":
+                order.is_delivered = True
+                order.delivered_at = timezone.now()
+            order.save()
+            return Response({"detail": f"Order #{order.id} updated to {new_status.upper()}."})
+
+        if action == "delete_product":
+            prod = Product.objects.filter(pk=request.data.get("product_id")).first()
+            if not prod:
+                return Response({"detail": "Product not found."}, status=404)
+            pname = prod.name
+            prod.delete()
+            return Response({"detail": f"Product '{pname}' deleted."})
+
         return Response({"detail": "Unknown action."}, status=400)

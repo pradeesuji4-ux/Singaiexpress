@@ -59,7 +59,7 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
       if (q.length < 3) return
       setSearchLoading(true)
       try {
-        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q + ' Tamil Nadu')}`)
+        const res = await fetch(`https://openstreetmap.org{encodeURIComponent(q + ' Tamil Nadu')}&limit=6&accept-language=en`)
         const rows = await res.json()
         if (Array.isArray(rows) && rows.length > 0) {
           const remoteMapped = rows.map(r => {
@@ -221,9 +221,19 @@ function AddressPickerSheet({ open, onClose, selectedLocation, onSelectLocation 
             onConfirmPin={(pinData) => {
               sessionStorage.setItem('sv_gps_address_draft', JSON.stringify(pinData))
               localStorage.setItem('sv_last_exact_gps', JSON.stringify({ lat: pinData.lat, lng: pinData.lng, label: pinData.landmark }))
+              const fullText = [pinData.house_no, pinData.landmark, pinData.city, pinData.state].filter(Boolean).join(', ')
+              onSelectLocation({
+                id: 'pinned-' + Date.now(),
+                tag: (pinData.tag || 'HOME').toUpperCase(),
+                title: pinData.house_no + ', ' + pinData.landmark,
+                subtitle: fullText + ' - ' + pinData.pin_code,
+                lat: pinData.lat,
+                lng: pinData.lng,
+                deliverable: true,
+                warning: '',
+              })
               setMapMode(false)
               onClose()
-              history.push('/all-addresses/?autoGps=1')
             }}
           />
         ) : (

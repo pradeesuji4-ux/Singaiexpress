@@ -62,8 +62,6 @@ class ProductView(APIView):
 class ProductDetailView(APIView):
     permission_classes = [permissions.AllowAny]
 
-    permission_classes = [permissions.IsAuthenticated]
-
     def get(self, request, pk):
 
         product = get_object_or_404(
@@ -106,10 +104,12 @@ def _save_uploaded_image_to_db(request, updated_product):
             b64_str = f"data:{ctype};base64,{base64.b64encode(raw).decode('ascii')}"
 
     if b64_str.startswith("data:image"):
-        product.image_data = b64_str
-        product.save(update_fields=["image_data"])
+        updated_product.image_data = b64_str
+        updated_product.save(update_fields=["image_data"])
         with connection.cursor() as cur:
-            cur.execute("UPDATE product_product SET image_data = %s WHERE id = %s;", [b64_str, product.id])
+            cur.execute("UPDATE product_product SET image_data = %s WHERE id = %s;", [b64_str, updated_product.id])
+        return True
+    return False
 
 
 class ProductCreateView(APIView):
@@ -230,7 +230,6 @@ class ProductDeleteView(APIView):
 # ==================================================
 class CategoryListView(APIView):
     permission_classes = [permissions.AllowAny]
-    permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
         categories = Category.objects.filter(

@@ -283,7 +283,7 @@ function ProductsListPage() {
   if (sortBy === 'price_desc') list = [...list].sort((a, b) => Number(b.price) - Number(a.price))
 
   const getCartQty = (prodId) => {
-    const found = cartItems.find(x => String(x.id || x.product) === String(prodId))
+    const found = cartItems.find(x => String(x.id || x.product) === String(prodId) && (x.business_type || 'standard') === bType)
     return Number(found?.qty || 0)
   }
 

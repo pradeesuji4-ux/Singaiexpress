@@ -171,7 +171,7 @@ class DirectOrderCreateView(APIView):
         import uuid
         from decimal import Decimal
         from django.db import transaction
-        from account.models import OrderModel, BillingAddress
+        from account.models import OrderModel, OrderItem, BillingAddress
         from product.models import Product
 
         user = request.user
@@ -248,10 +248,23 @@ class DirectOrderCreateView(APIView):
                 ordered_item=summary_text,
                 payment_reference=ref_code,
                 address=full_addr,
-                paid_status=False,
+                paid_status=(payment_method == "UPI"),
                 total_price=total_amount,
-                status="pending",
+                status="paid" if payment_method == "UPI" else "pending",
             )
+            for entry in raw_items:
+                pid = entry.get("product") or entry.get("id")
+                qty = int(entry.get("qty") or entry.get("quantity") or 1)
+                prod = Product.objects.filter(id=pid).first()
+                if prod and qty >= 1:
+                    OrderItem.objects.create(
+                        order=order,
+                        product=prod,
+                        product_name=prod.name,
+                        quantity=qty,
+                        unit_price=prod.price,
+                        line_total=prod.price * qty,
+                    )
 
         return Response({
             "success": True,
